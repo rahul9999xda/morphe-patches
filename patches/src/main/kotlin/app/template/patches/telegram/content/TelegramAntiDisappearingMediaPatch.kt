@@ -14,7 +14,9 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1340MessageObjectIsSecretMediaInstanceNormalFingerprint
+import app.template.patches.telegram.Telegram1340MessageObjectIsSecretMediaInstanceWebFingerprint
 import app.template.patches.telegram.Telegram1340SecretMediaViewerCloseNormalFingerprint
+import app.template.patches.telegram.Telegram1340SecretMediaViewerCloseWebFingerprint
 import app.template.patches.telegram.Telegram1331MessageObjectIsSecretMediaNormalFingerprint
 import app.template.patches.telegram.Telegram1331MessageObjectIsSecretMediaWebFingerprint
 import app.template.patches.telegram.TelegramR8MessageObjectIsSecretMediaStaticNormalFingerprint
@@ -106,6 +108,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
     execute {
         val currentR8Methods = listOf(
             Telegram1340MessageObjectIsSecretMediaInstanceNormalFingerprint,
+            Telegram1340MessageObjectIsSecretMediaInstanceWebFingerprint,
             Telegram1331MessageObjectIsSecretMediaNormalFingerprint,
             Telegram1331MessageObjectIsSecretMediaWebFingerprint,
             TelegramR8MessageObjectIsSecretMediaStaticNormalFingerprint,
@@ -138,8 +141,11 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         val current1340Android = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Lbw6;"
+        val current1340Web = currentR8Methods.size == 1 &&
+            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().definingClass == "Ldw6;"
         require(
-            current1331 || current1340Android || (currentR8Methods.size == 3 && legacyMethods.isEmpty()) ||
+            current1331 || current1340Android || current1340Web || (currentR8Methods.size == 3 && legacyMethods.isEmpty()) ||
                 (currentR8Methods.isEmpty() && legacyMethods.size == 7)
         ) {
             "Could not uniquely resolve current R8 or complete legacy secret-media classifiers: " +
@@ -150,15 +156,20 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         // layout; retain compatibility without applying an unverified edit.
         if (currentR8Methods.isEmpty()) return@execute
 
-        val closeMethods = listOf(
-            Telegram1340SecretMediaViewerCloseNormalFingerprint,
+        val current1340CloseFingerprint = when {
+            current1340Android -> Telegram1340SecretMediaViewerCloseNormalFingerprint
+            current1340Web -> Telegram1340SecretMediaViewerCloseWebFingerprint
+            else -> null
+        }
+        val closeMethods = listOfNotNull(
+            current1340CloseFingerprint?.methodOrNull,
             // Telegram 13.3.1 uses the same R8 e(ZZ)Z signature as the
             // existing current-R8 fingerprint. Do not register a second,
             // identical fingerprint for the same method.
-            TelegramR8SecretMediaViewerCloseFingerprint,
-            TelegramPlus13221R8SecretMediaViewerCloseFingerprint,
-            TelegramPlusR8SecretMediaViewerCloseFingerprint,
-        ).mapNotNull { it.methodOrNull }
+            TelegramR8SecretMediaViewerCloseFingerprint.methodOrNull,
+            TelegramPlus13221R8SecretMediaViewerCloseFingerprint.methodOrNull,
+            TelegramPlusR8SecretMediaViewerCloseFingerprint.methodOrNull,
+        )
         require(closeMethods.size == 1) {
             "Expected exactly one current R8 SecretMediaViewer close method, found ${closeMethods.size}"
         }
@@ -172,7 +183,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 reference.name == "run" && reference.parameterTypes.isEmpty() && reference.returnType == "V"
         }
 
-        val messageClassifier = if (current1331 || current1340Android) currentR8Methods.single()
+        val messageClassifier = if (current1331 || current1340Android || current1340Web) currentR8Methods.single()
             else currentR8Methods.first { it.name == "l4" || it.name == "A6" }
         val plusClassifier = messageClassifier.definingClass in setOf("Lorg/telegram/messenger/x20;", "Lorg/telegram/messenger/z20;")
         // n0 is the animation/transition completion callback in 13.3.1.

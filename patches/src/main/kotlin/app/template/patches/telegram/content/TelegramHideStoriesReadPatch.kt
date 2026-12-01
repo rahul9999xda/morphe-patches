@@ -7,6 +7,8 @@ import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.StoriesReadReceiptFlowFingerprint
 import app.template.patches.telegram.StoriesReadReceiptFlowLegacyFingerprint
+import app.template.patches.telegram.Telegram1340StoriesReadReceiptNormalFingerprint
+import app.template.patches.telegram.Telegram1340StoriesReadReceiptWebFingerprint
 import app.template.patches.telegram.Telegram1331StoriesReadReceiptNormalFingerprint
 import app.template.patches.telegram.Telegram1331StoriesReadReceiptWebFingerprint
 import app.template.patches.telegram.TelegramR8StoriesReadReceiptNormalFingerprint
@@ -31,12 +33,15 @@ val telegramHideStoriesReadPatch = bytecodePatch(
     execute {
         // The target method returns Z. Returning true preserves its success/handled
         // contract while skipping the local read update and TL_stories_readStories request.
-        // Telegram Android and Web use independently fingerprinted boolean
-        // dispatchers (wg.f5.Y and zg.d5.Y). Plus 13.2.2.1 has two independently verified request paths
+        // Telegram 13.4.0 Android/Web use independently fingerprinted boolean
+        // dispatchers (zta.X and xua.X); Telegram 13.3.1 retains wg.f5.Y and zg.d5.Y.
+        // Plus 13.2.2.1 has two independently verified request paths
         // in StoriesController rc: R1(PeerStories,
         // StoryItem, boolean)Z and O1(long)V. Both construct
         // TL_stories_readStories, so both must be stopped on Plus.
         val currentR8Methods = listOfNotNull(
+            Telegram1340StoriesReadReceiptNormalFingerprint.methodOrNull,
+            Telegram1340StoriesReadReceiptWebFingerprint.methodOrNull,
             Telegram1331StoriesReadReceiptNormalFingerprint.methodOrNull,
             Telegram1331StoriesReadReceiptWebFingerprint.methodOrNull,
             TelegramR8StoriesReadReceiptNormalFingerprint.methodOrNull,

@@ -19,6 +19,7 @@ import app.template.patches.telegram.MessagesControllerDeletePushMessagesPlusFin
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.Telegram1331WebMarkMessagesAsDeletedFingerprint
 import app.template.patches.telegram.Telegram1340ProcessUpdateArrayNormalFingerprint
+import app.template.patches.telegram.Telegram1340ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.Telegram1331ProcessUpdateArrayNormalFingerprint
 import app.template.patches.telegram.Telegram1331ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.TelegramR8ProcessUpdateArrayNormalFingerprint
@@ -110,6 +111,7 @@ val telegramAntiDeletePatch = bytecodePatch(
     execute {
         val currentR8UpdateMethods = listOf(
             Telegram1340ProcessUpdateArrayNormalFingerprint,
+            Telegram1340ProcessUpdateArrayWebFingerprint,
             Telegram1331ProcessUpdateArrayNormalFingerprint,
             Telegram1331ProcessUpdateArrayWebFingerprint,
             TelegramR8ProcessUpdateArrayNormalFingerprint,
@@ -200,6 +202,7 @@ val telegramAntiDeletePatch = bytecodePatch(
             // Telegram/Web use La0/h (f/l, m/n); Plus uses Lu/k (f/l, n/q).
             val expectedMapClass = when (currentR8UpdateMethod.definingClass) {
                 "Le47;" -> "Lh96;"
+                "Li47;" -> "Lk96;"
                 "Lorg/telegram/messenger/wp;", "Lorg/telegram/messenger/sp;",
                 "Lorg/telegram/messenger/tp;", "Lorg/telegram/messenger/pp;" -> "La0/h;"
                 "Lorg/telegram/messenger/ko0;", "Lorg/telegram/messenger/mo0;" -> "Lu/k;"
@@ -264,6 +267,9 @@ val telegramAntiDeletePatch = bytecodePatch(
                 )
                 "Le47;" -> Triple(
                     "Lhg7;", "M", listOf("Lh96;", "Z"),
+                )
+                "Li47;" -> Triple(
+                    "Lkg7;", "M", listOf("Lk96;", "Z"),
                 )
                 "Lorg/telegram/messenger/ko0;" -> Triple(
                     "Lorg/telegram/messenger/f31;", "p1", listOf("Lu/k;", "Z"),

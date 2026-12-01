@@ -9,6 +9,7 @@ import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.PlusApplicationLoaderLoadAdsFingerprint
 import app.template.patches.telegram.PlusApplicationLoaderLoadAdsLegacyFingerprint
 import app.template.patches.telegram.Telegram1340GetSponsoredMessagesNormalFingerprint
+import app.template.patches.telegram.Telegram1340GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1331IsSponsoredDisabledNormalFingerprint
 import app.template.patches.telegram.Telegram1331IsSponsoredDisabledWebFingerprint
 import app.template.patches.telegram.TelegramR8MessagesControllerIsSponsoredDisabledNormalFingerprint
@@ -71,6 +72,7 @@ val telegramRemoveAdsPatch = bytecodePatch(
                 ?: TelegramPlusR8IsSponsoredDisabledFingerprint.methodOrNull
         val getSponsoredMessagesMethod =
             Telegram1340GetSponsoredMessagesNormalFingerprint.methodOrNull
+                ?: Telegram1340GetSponsoredMessagesWebFingerprint.methodOrNull
                 ?: messagesControllerGetSponsoredMessagesFingerprint.methodOrNull
         require(currentControllerMethod != null || getSponsoredMessagesMethod != null) {
             "Missing sponsored-message controller hooks; refusing a partial Remove Ads patch"
@@ -80,9 +82,9 @@ val telegramRemoveAdsPatch = bytecodePatch(
             return v0
         """)
 
-        // Telegram Android 13.4.0 renamed the sponsored-message cache getter to
-        // e47.N1(J)Lb47;. Returning null here prevents both stale cached cards
-        // and a new sponsored-message request from being exposed to the UI.
+        // Telegram 13.4.0 renamed the sponsored-message cache getter separately:
+        // Android e47.N1(J)Lb47; and Web i47.N1(J)Lf47;. Returning null here
+        // prevents stale cached cards from being exposed to the UI.
         getSponsoredMessagesMethod?.addInstructions(0, """
             const/4 v0, 0x0
             return-object v0

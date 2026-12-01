@@ -7,13 +7,27 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.telegram.Telegram1340ApplicationOnCreateFingerprint
+import app.template.patches.telegram.Telegram1340MorpheSettingsRowsNormalFingerprint
+import app.template.patches.telegram.Telegram1340MorpheSettingsRowsWebFingerprint
+import app.template.patches.telegram.TelegramR8ApplicationOnCreateNormalFingerprint
+import app.template.patches.telegram.TelegramR8ApplicationOnCreateWebFingerprint
 import app.template.patches.telegram.TelegramR8MorpheSettingsRowsNormalFingerprint
 import app.template.patches.telegram.TelegramR8MorpheSettingsRowsWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import org.w3c.dom.Element
 
-// Preserve historical fingerprints as an independent fallback.
+// Pre-R8 / earlier named ApplicationLoader startup remains a separate fallback.
+private val postInitApplicationFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/ApplicationLoader;",
+    name = "postInitApplication",
+    returnType = "V",
+    parameters = emptyList(),
+)
+
+// Older named-class row builders retained independently of the 13.3.1 R8 v41/y41
+// and 13.4.0 instance-method d0a/b1a fingerprints.
 private val telegramSettingsRowsLegacyFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/ui/p91;", name = "b0", returnType = "V",
     parameters = listOf("Lorg/telegram/ui/p91;", "Ljava/util/ArrayList;"),
@@ -57,32 +71,39 @@ private val morpheSettingsActivityManifestPatch = resourcePatch(
     }
 }
 
-private fun settingsRowInstructions(componentDescriptor: String, factoryMethod: String): String = """
-    # These are instance Fragment methods: p0 is the Fragment and p1 is the
-    # existing row ArrayList. Resolve the Activity from the Fragment itself.
-    move-object/from16 v0, p0
-    move-object/from16 v1, p1
-    const/4 v4, 0x0
-    invoke-static {v0, v4}, Lapp/template/extension/telegram/MorpheSettingsEntry;->createSettingsRow(Ljava/lang/Object;Landroid/content/Context;)Landroid/view/View;
-    move-result-object v0
-    invoke-static {v0}, $componentDescriptor->$factoryMethod(Landroid/view/View;)$componentDescriptor
-    move-result-object v2
-    # v1 is the low-register alias of the ArrayList parameter (p1), copied
-    # at the beginning of each instance builder. Both verified methods keep v1
-    # below the 35c invoke register limit (24 registers in both APKs).
-    invoke-virtual {v1, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
-""".trimIndent()
+private fun settingsRowInstructions(
+    componentDescriptor: String,
+    factoryMethod: String,
+    contextField: String?,
+): String {
+    val contextLoad = if (contextField == null) {
+        "const/4 v4, 0x0"
+    } else {
+        "sget-object v4, $contextField:Landroid/content/Context;"
+    }
+    return """
+        # p0 is the Fragment (or the explicit Fragment parameter in legacy static helpers).
+        # p1 is the existing row ArrayList. Never reuse the builder's stale v0 as context.
+        move-object/from16 v0, p0
+        move-object/from16 v1, p1
+        $contextLoad
+        invoke-static {v0, v4}, Lapp/template/extension/telegram/MorpheSettingsEntry;->createSettingsRow(Ljava/lang/Object;Landroid/content/Context;)Landroid/view/View;
+        move-result-object v0
+        invoke-static {v0}, $componentDescriptor->$factoryMethod(Landroid/view/View;)$componentDescriptor
+        move-result-object v2
+        invoke-virtual {v1, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+    """.trimIndent()
+}
 
 /**
- * Add the row on every method exit. The audited current row builders each contain
- * two RETURN_VOID sites: one early exit and one normal completion. Insert in reverse
- * index order so earlier instruction indices remain stable.
+ * Patch every exit because each early/normal branch returns its own row list.
+ * Current 13.4.0 instance builders have three exits; the retained legacy builders
+ * have two. Insert in reverse index order so earlier instruction indices stay stable.
  */
-
 @Suppress("unused")
 val telegramMorpheSettingsPatch = bytecodePatch(
     name = "Morphe Settings",
-    description = "Adds the Morphe Settings entry to the Telegram 13.4.0 Android and Web settings lists.",
+    description = "Adds the Morphe Settings entry while preserving the legacy startup hooks.",
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     // Morphe COPY uses Telegram's native copy/drop-author send path. It must receive
@@ -90,73 +111,151 @@ val telegramMorpheSettingsPatch = bytecodePatch(
     dependsOn(telegramSpoofDependency(), morpheSettingsActivityManifestPatch)
 
     execute {
-/**
- * Resolve the editable method through the patcher's mutable class API. Fingerprint.methodOrNull
- * returns a read-only Method in this Morphe Patcher version, so it must only be used to
- * establish that the target exists; mutations are performed on mutableClassDefBy(...).
- */
-fun patchSettingsBuilder(
-    targetClass: String,
-    targetMethod: String,
-    componentClass: String,
-    factoryMethod: String,
-    minRegisters: Int,
-) {
-    var targetFound = false
-    classDefForEach { classDef ->
-        if (classDef.type != targetClass) return@classDefForEach
-        targetFound = true
+        /** Resolve the editable method through the patcher's mutable class API. */
+        fun patchSettingsBuilder(
+            targetClass: String,
+            targetMethod: String,
+            expectedParameters: List<String>,
+            componentDescriptor: String,
+            factoryMethod: String,
+            contextField: String?,
+            minRegisters: Int,
+            expectedReturnCount: Int,
+        ) {
+            var targetFound = false
+            classDefForEach { classDef ->
+                if (classDef.type != targetClass) return@classDefForEach
+                targetFound = true
+                val mutableMethod = mutableClassDefBy(classDef).methods.firstOrNull { method ->
+                    method.name == targetMethod &&
+                        method.parameterTypes.map { it.toString() } == expectedParameters &&
+                        method.returnType == "V"
+                } ?: error("Could not resolve editable settings builder $targetClass->$targetMethod")
 
-        val mutableMethod = mutableClassDefBy(classDef).methods.firstOrNull { method ->
-            method.name == targetMethod &&
-                method.parameterTypes.map { it.toString() } == listOf("Ljava/util/ArrayList;") &&
-                method.returnType == "V"
-        } ?: error("Could not resolve editable settings builder $targetClass->$targetMethod")
+                val implementation = requireNotNull(mutableMethod.instructionsOrNull) {
+                    "Settings builder $targetClass->$targetMethod has no implementation"
+                }
+                val returnIndexes = implementation.mapIndexedNotNull { index, instruction ->
+                    index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
+                }
+                require(returnIndexes.size == expectedReturnCount) {
+                    "Unexpected $targetClass->$targetMethod control flow: expected $expectedReturnCount RETURN_VOID sites, found ${returnIndexes.size}"
+                }
+                require(mutableMethod.implementation!!.registerCount >= minRegisters) {
+                    "Unexpected $targetClass->$targetMethod register layout: expected at least $minRegisters registers, found ${mutableMethod.implementation!!.registerCount}"
+                }
+                val instructions = settingsRowInstructions(componentDescriptor, factoryMethod, contextField)
+                returnIndexes.asReversed().forEach { index -> mutableMethod.addInstructions(index, instructions) }
+            }
+            require(targetFound) { "Could not find Settings builder class $targetClass in the target APK" }
+        }
 
-        val implementation = requireNotNull(mutableMethod.instructionsOrNull) {
-            "Settings builder $targetClass->$targetMethod has no implementation"
-        }
-        val returnIndexes = implementation.mapIndexedNotNull { index, instruction ->
-            index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
-        }
-        require(returnIndexes.size == 2) {
-            "Unexpected $targetClass->$targetMethod control flow: expected 2 RETURN_VOID sites, found ${returnIndexes.size}"
-        }
-        require(mutableMethod.implementation!!.registerCount >= minRegisters) {
-            "Unexpected $targetClass->$targetMethod register layout: expected at least $minRegisters registers, found ${mutableMethod.implementation!!.registerCount}"
-        }
-        val instructions = settingsRowInstructions(componentClass, factoryMethod)
-        returnIndexes.asReversed().forEach { index ->
-            mutableMethod.addInstructions(index, instructions)
-        }
-    }
-    require(targetFound) { "Could not find Settings builder class $targetClass in the target APK" }
-}
-
-
-        val currentAndroid = TelegramR8MorpheSettingsRowsNormalFingerprint.methodOrNull
-        val currentWeb = TelegramR8MorpheSettingsRowsWebFingerprint.methodOrNull
+        val currentAndroid = Telegram1340MorpheSettingsRowsNormalFingerprint.methodOrNull
+        val currentWeb = Telegram1340MorpheSettingsRowsWebFingerprint.methodOrNull
+        val legacyR8Android = TelegramR8MorpheSettingsRowsNormalFingerprint.methodOrNull
+        val legacyR8Web = TelegramR8MorpheSettingsRowsWebFingerprint.methodOrNull
         val legacyAndroid = telegramSettingsRowsLegacyFingerprint.methodOrNull
         val legacyWeb = telegramWebSettingsRowsLegacyFingerprint.methodOrNull
 
-        require(listOf(currentAndroid, currentWeb, legacyAndroid, legacyWeb).count { it != null } == 1) {
+        require(listOf(currentAndroid, currentWeb, legacyR8Android, legacyR8Web, legacyAndroid, legacyWeb).count { it != null } == 1) {
             "Could not uniquely resolve the Telegram Android/Web Morphe Settings row builder"
         }
 
         when {
             currentAndroid != null -> patchSettingsBuilder(
-                "Ld0a;", "a0", "Lnvb;", "m", 24,
+                "Ld0a;", "a0", listOf("Ljava/util/ArrayList;"), "Lnvb;", "m", null, 24, 3,
             )
             currentWeb != null -> patchSettingsBuilder(
-                "Lb1a;", "b0", "Lkwb;", "m", 24,
+                "Lb1a;", "b0", listOf("Ljava/util/ArrayList;"), "Lkwb;", "m", null, 24, 3,
             )
-            currentAndroid == null && currentWeb == null && legacyAndroid != null && legacyWeb == null -> patchSettingsBuilder(
-                "Lorg/telegram/ui/p91;", "b0", "Lorg/telegram/ui/Components/r71;", "l", 22,
+            legacyR8Android != null -> patchSettingsBuilder(
+                "Lorg/telegram/ui/v41;", "f0",
+                listOf("Lorg/telegram/ui/v41;", "Ljava/util/ArrayList;"),
+                "Lorg/telegram/ui/Components/k51;", "m", "Lorg/telegram/messenger/t0;->b", 24, 2,
             )
-            currentAndroid == null && currentWeb == null && legacyWeb != null && legacyAndroid == null -> patchSettingsBuilder(
-                "Lorg/telegram/ui/t91;", "b0", "Lorg/telegram/ui/Components/g71;", "l", 22,
+            legacyR8Web != null -> patchSettingsBuilder(
+                "Lorg/telegram/ui/y41;", "f0",
+                listOf("Lorg/telegram/ui/y41;", "Ljava/util/ArrayList;"),
+                "Lorg/telegram/ui/Components/j51;", "m", "Lorg/telegram/messenger/s0;->b", 24, 2,
+            )
+            legacyAndroid != null -> patchSettingsBuilder(
+                "Lorg/telegram/ui/p91;", "b0",
+                listOf("Lorg/telegram/ui/p91;", "Ljava/util/ArrayList;"),
+                "Lorg/telegram/ui/Components/r71;", "l", "Lorg/telegram/messenger/ApplicationLoader;->applicationContext", 22, 2,
+            )
+            legacyWeb != null -> patchSettingsBuilder(
+                "Lorg/telegram/ui/t91;", "b0",
+                listOf("Lorg/telegram/ui/t91;", "Ljava/util/ArrayList;"),
+                "Lorg/telegram/ui/Components/g71;", "l", "Lorg/telegram/messenger/ApplicationLoader;->applicationContext", 22, 2,
             )
             else -> error("Could not uniquely resolve the Telegram Android or Telegram Web Morphe Settings row builder")
+        }
+
+        fun injectStartup(
+            startupClass: String,
+            startupName: String,
+            runtimeInstallInstructions: String,
+            expectedReturnCount: Int,
+        ) {
+            var startupFound = false
+            classDefForEach { classDef ->
+                if (classDef.type != startupClass) return@classDefForEach
+                startupFound = true
+                val startupMethod = mutableClassDefBy(classDef).methods.firstOrNull {
+                    it.name == startupName && it.parameterTypes.isEmpty() && it.returnType == "V"
+                } ?: error("Could not resolve editable startup method $startupClass->$startupName()V")
+                val startupInstructions = requireNotNull(startupMethod.instructionsOrNull) {
+                    "Startup method $startupClass->$startupName()V has no implementation"
+                }
+                val returnIndexes = startupInstructions.mapIndexedNotNull { index, instruction ->
+                    index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
+                }
+                require(returnIndexes.size == expectedReturnCount) {
+                    "Unexpected startup control flow for $startupClass->$startupName()V: expected $expectedReturnCount RETURN_VOID sites, found ${returnIndexes.size}"
+                }
+                // Legacy R8 Application.onCreate has a widget early-exit plus normal app
+                // startup; inject only on the last return. ApplicationLoader has one return.
+                startupMethod.addInstructions(returnIndexes.last(), runtimeInstallInstructions)
+            }
+            require(startupFound) { "Could not find Telegram Application startup class $startupClass" }
+        }
+
+        when {
+            // Current 13.4.0 UI row mapping is safe, but its observer event and native
+            // send mappings are not yet fully audited. Do not install a stale 13.3.1
+            // runtime profile here; that could silently break Forward and Copy.
+            currentAndroid != null || currentWeb != null -> requireNotNull(Telegram1340ApplicationOnCreateFingerprint.methodOrNull) {
+                "Missing Telegram 13.4.0 Application.onCreate()V"
+            }
+            legacyR8Android != null -> {
+                requireNotNull(TelegramR8ApplicationOnCreateNormalFingerprint.methodOrNull) {
+                    "Missing Telegram Android legacy R8 Application.onCreate()V"
+                }
+                val startupClass = "Lorg/telegram/messenger/t0;"
+                injectStartup(startupClass, "onCreate", """
+                    const/4 v0, 0x0
+                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                """.trimIndent(), 2)
+            }
+            legacyR8Web != null -> {
+                requireNotNull(TelegramR8ApplicationOnCreateWebFingerprint.methodOrNull) {
+                    "Missing Telegram Web legacy R8 Application.onCreate()V"
+                }
+                val startupClass = "Lorg/telegram/messenger/s0;"
+                injectStartup(startupClass, "onCreate", """
+                    const/4 v0, 0x1
+                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                """.trimIndent(), 2)
+            }
+            else -> {
+                requireNotNull(postInitApplicationFingerprint.methodOrNull) {
+                    "Missing legacy ApplicationLoader.postInitApplication()V"
+                }
+                injectStartup(
+                    "Lorg/telegram/messenger/ApplicationLoader;", "postInitApplication",
+                    "invoke-static {}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install()V", 1,
+                )
+            }
         }
     }
 }

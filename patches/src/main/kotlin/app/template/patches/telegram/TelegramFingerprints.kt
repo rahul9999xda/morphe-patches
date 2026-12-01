@@ -1698,17 +1698,42 @@ val TelegramPlusR8CertificateHashFingerprint = Fingerprint(
     parameters = emptyList(),
 )
 
-// Morphe Settings list builders (Telegram 13.4.0 / Web 13.4.0).
-// DEX audit: Android d0a.a0(ArrayList) and Web b1a.b0(ArrayList) are
-// INSTANCE methods (the Fragment is p0 and the row list is p1). The
-// previous v41/y41 descriptors were not present in either APK.
+// Retained Telegram 13.3.1 R8 Settings row builders. These are static
+// Fragment/list helpers and remain independent legacy fallbacks.
 val TelegramR8MorpheSettingsRowsNormalFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/v41;", name = "f0", returnType = "V",
+    parameters = listOf("Lorg/telegram/ui/v41;", "Ljava/util/ArrayList;"),
+)
+val TelegramR8MorpheSettingsRowsWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/y41;", name = "f0", returnType = "V",
+    parameters = listOf("Lorg/telegram/ui/y41;", "Ljava/util/ArrayList;"),
+)
+
+// Telegram Android/Web 13.4.0 current Settings row builders. These are
+// instance methods: p0 is the Fragment and p1 is the row ArrayList.
+val Telegram1340MorpheSettingsRowsNormalFingerprint = Fingerprint(
     definingClass = "Ld0a;", name = "a0", returnType = "V",
     parameters = listOf("Ljava/util/ArrayList;"),
 )
-val TelegramR8MorpheSettingsRowsWebFingerprint = Fingerprint(
+val Telegram1340MorpheSettingsRowsWebFingerprint = Fingerprint(
     definingClass = "Lb1a;", name = "b0", returnType = "V",
     parameters = listOf("Ljava/util/ArrayList;"),
+)
+// Retain the pre-13.4 R8 Application startup fingerprints as legacy fallbacks.
+// These are not the current 13.4.0 Application class (which is a in both APKs).
+val TelegramR8ApplicationOnCreateNormalFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/t0;", name = "onCreate", returnType = "V",
+    parameters = emptyList(),
+)
+val TelegramR8ApplicationOnCreateWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/s0;", name = "onCreate", returnType = "V",
+    parameters = emptyList(),
+)
+
+// Telegram 13.4.0 uses the same Application descriptor in Android and Web APKs.
+val Telegram1340ApplicationOnCreateFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "onCreate", returnType = "V",
+    parameters = emptyList(),
 )
 
 
@@ -1987,6 +2012,28 @@ val Telegram1331StoriesReadReceiptWebFingerprint = Fingerprint(
         "Z",
     ),
 )
+// Telegram 13.4.0 story read receipt dispatchers. The implementation bodies
+// construct TL_stories_readStories and preserve the boolean handled contract.
+val Telegram1340StoriesReadReceiptNormalFingerprint = Fingerprint(
+    definingClass = "Lzta;",
+    name = "X",
+    returnType = "Z",
+    parameters = listOf(
+        "Lorg/telegram/tgnet/tl/TL_stories\$PeerStories;",
+        "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;",
+        "Z",
+    ),
+)
+val Telegram1340StoriesReadReceiptWebFingerprint = Fingerprint(
+    definingClass = "Lxua;",
+    name = "X",
+    returnType = "Z",
+    parameters = listOf(
+        "Lorg/telegram/tgnet/tl/TL_stories\$PeerStories;",
+        "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;",
+        "Z",
+    ),
+)
 
 
 // Telegram Android 13.4.0 (build 73711). The update-array dispatcher was
@@ -1995,6 +2042,12 @@ val Telegram1331StoriesReadReceiptWebFingerprint = Fingerprint(
 val Telegram1340ProcessUpdateArrayNormalFingerprint = Fingerprint(
     definingClass = "Le47;",
     name = "W3",
+    returnType = "Z",
+    parameters = listOf("Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z", "I"),
+)
+val Telegram1340ProcessUpdateArrayWebFingerprint = Fingerprint(
+    definingClass = "Li47;",
+    name = "X3",
     returnType = "Z",
     parameters = listOf("Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z", "I"),
 )
@@ -2008,6 +2061,12 @@ val Telegram1340SendScreenshotNotificationNormalFingerprint = Fingerprint(
     returnType = "Z",
     parameters = listOf("J", "Lbw6;", "Z"),
 )
+val Telegram1340SendScreenshotNotificationWebFingerprint = Fingerprint(
+    definingClass = "Ldy9;",
+    name = "j0",
+    returnType = "Z",
+    parameters = listOf("J", "Ldw6;", "Z"),
+)
 
 
 // Telegram Android 13.4.0 (build 73711): MessageObject's active instance
@@ -2018,7 +2077,18 @@ val Telegram1340MessageObjectIsSecretMediaInstanceNormalFingerprint = Fingerprin
     name = "k4",
     returnType = "Z",
 )
+val Telegram1340MessageObjectIsSecretMediaInstanceWebFingerprint = Fingerprint(
+    definingClass = "Ldw6;",
+    name = "k4",
+    returnType = "Z",
+)
 val Telegram1340SecretMediaViewerCloseNormalFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/SecretMediaViewer;",
+    name = "c",
+    returnType = "Z",
+    parameters = listOf("Z", "Z"),
+)
+val Telegram1340SecretMediaViewerCloseWebFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/ui/SecretMediaViewer;",
     name = "c",
     returnType = "Z",
@@ -2033,9 +2103,21 @@ val Telegram1340DocumentIsMusicNormalFingerprint = Fingerprint(
     returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Document;"),
 )
+val Telegram1340DocumentIsMusicWebFingerprint = Fingerprint(
+    definingClass = "Ldw6;",
+    name = "J3",
+    returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Document;"),
+)
 val Telegram1340SendTypingNormalFingerprint = Fingerprint(
     definingClass = "Le47;",
     name = "P4",
+    returnType = "Z",
+    parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
+)
+val Telegram1340SendTypingWebFingerprint = Fingerprint(
+    definingClass = "Li47;",
+    name = "Q4",
     returnType = "Z",
     parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
 )
@@ -2047,9 +2129,21 @@ val Telegram1340IsChatNoForwardsNormalFingerprint = Fingerprint(
     returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Chat;"),
 )
+val Telegram1340IsChatNoForwardsWebFingerprint = Fingerprint(
+    definingClass = "Li47;",
+    name = "m2",
+    returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Chat;"),
+)
 val Telegram1340IsUserFullNoForwardsNormalFingerprint = Fingerprint(
     definingClass = "Le47;",
     name = "P2",
+    returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$UserFull;"),
+)
+val Telegram1340IsUserFullNoForwardsWebFingerprint = Fingerprint(
+    definingClass = "Li47;",
+    name = "Q2",
     returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$UserFull;"),
 )
@@ -2059,6 +2153,12 @@ val Telegram1340GetSponsoredMessagesNormalFingerprint = Fingerprint(
     returnType = "Lb47;",
     parameters = listOf("J"),
 )
+val Telegram1340GetSponsoredMessagesWebFingerprint = Fingerprint(
+    definingClass = "Li47;",
+    name = "N1",
+    returnType = "Lf47;",
+    parameters = listOf("J"),
+)
 
 
 // Telegram Android 13.4.0 (build 73711) content-restriction gates.
@@ -2066,15 +2166,29 @@ val Telegram1340GetRestrictionReasonNormalFingerprint = Fingerprint(
     definingClass = "Le47;", name = "E1", returnType = "Ljava/lang/String;",
     parameters = listOf("Ljava/util/ArrayList;"),
 )
+val Telegram1340GetRestrictionReasonWebFingerprint = Fingerprint(
+    definingClass = "Li47;", name = "E1", returnType = "Ljava/lang/String;",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
 val Telegram1340IsSensitiveNormalFingerprint = Fingerprint(
     definingClass = "Le47;", name = "H2", returnType = "Z",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1340IsSensitiveWebFingerprint = Fingerprint(
+    definingClass = "Li47;", name = "I2", returnType = "Z",
     parameters = listOf("Ljava/util/ArrayList;"),
 )
 val Telegram1340ShowSensitiveContentNormalFingerprint = Fingerprint(
     definingClass = "Le47;", name = "g5", returnType = "Z",
 )
+val Telegram1340ShowSensitiveContentWebFingerprint = Fingerprint(
+    definingClass = "Li47;", name = "h5", returnType = "Z",
+)
 val Telegram1340MessageObjectIsSensitiveNormalFingerprint = Fingerprint(
     definingClass = "Lbw6;", name = "o4", returnType = "Z",
+)
+val Telegram1340MessageObjectIsSensitiveWebFingerprint = Fingerprint(
+    definingClass = "Ldw6;", name = "o4", returnType = "Z",
 )
 
 
@@ -2082,8 +2196,15 @@ val Telegram1340PremiumUserNormalFingerprint = Fingerprint(
     definingClass = "Le47;", name = "E2", returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
 )
+val Telegram1340PremiumUserWebFingerprint = Fingerprint(
+    definingClass = "Li47;", name = "F2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
+)
 val Telegram1340UserConfigPremiumNormalFingerprint = Fingerprint(
     definingClass = "Lgyb;", name = "p", returnType = "Z",
+)
+val Telegram1340UserConfigPremiumWebFingerprint = Fingerprint(
+    definingClass = "Lizb;", name = "p", returnType = "Z",
 )
 
 

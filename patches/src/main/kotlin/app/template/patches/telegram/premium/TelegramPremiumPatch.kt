@@ -13,7 +13,9 @@ import app.template.patches.telegram.UserConfigGetMaxAccountCountFingerprint
 import app.template.patches.telegram.UserConfigHasPremiumOnAccountsFingerprint
 import app.template.patches.telegram.UserConfigIsPremiumFingerprint
 import app.template.patches.telegram.Telegram1340PremiumUserNormalFingerprint
+import app.template.patches.telegram.Telegram1340PremiumUserWebFingerprint
 import app.template.patches.telegram.Telegram1340UserConfigPremiumNormalFingerprint
+import app.template.patches.telegram.Telegram1340UserConfigPremiumWebFingerprint
 import app.template.patches.telegram.Telegram1331PremiumUserNormalFingerprint
 import app.template.patches.telegram.Telegram1331PremiumUserWebFingerprint
 import app.template.patches.telegram.Telegram1331UserConfigPremiumNormalFingerprint
@@ -57,6 +59,7 @@ val telegramPremiumPatch = bytecodePatch(
         // controller entitlement hook.
         val premiumUserMethod = requireNotNull(
             Telegram1340PremiumUserNormalFingerprint.methodOrNull
+                ?: Telegram1340PremiumUserWebFingerprint.methodOrNull
                 ?: Telegram1331PremiumUserNormalFingerprint.methodOrNull
                 ?: Telegram1331PremiumUserWebFingerprint.methodOrNull
                 ?: TelegramR8MessagesControllerIsPremiumUserNormalFingerprint.methodOrNull
@@ -76,6 +79,7 @@ val telegramPremiumPatch = bytecodePatch(
         // named UserConfig fingerprint remains a legacy-only fallback.
         val userConfigPremium = requireNotNull(
             Telegram1340UserConfigPremiumNormalFingerprint.methodOrNull
+                ?: Telegram1340UserConfigPremiumWebFingerprint.methodOrNull
                 ?: Telegram1331UserConfigPremiumNormalFingerprint.methodOrNull
                 ?: Telegram1331UserConfigPremiumWebFingerprint.methodOrNull
                 ?: TelegramR8UserConfigIsPremiumFingerprint.methodOrNull
