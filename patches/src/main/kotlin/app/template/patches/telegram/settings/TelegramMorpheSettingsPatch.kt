@@ -138,8 +138,14 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 val returnIndexes = implementation.mapIndexedNotNull { index, instruction ->
                     index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
                 }
-                require(returnIndexes.size == expectedReturnCount) {
-                    "Unexpected $targetClass->$targetMethod control flow: expected $expectedReturnCount RETURN_VOID sites, found ${returnIndexes.size}"
+                if (expectedReturnCount > 0) {
+                    require(returnIndexes.size == expectedReturnCount) {
+                        "Unexpected $targetClass->$targetMethod control flow: expected $expectedReturnCount RETURN_VOID sites, found ${returnIndexes.size}"
+                    }
+                } else {
+                    require(returnIndexes.isNotEmpty()) {
+                        "Settings builder $targetClass->$targetMethod has no RETURN_VOID exit"
+                    }
                 }
                 require(mutableMethod.implementation!!.registerCount >= minRegisters) {
                     "Unexpected $targetClass->$targetMethod register layout: expected at least $minRegisters registers, found ${mutableMethod.implementation!!.registerCount}"
@@ -163,10 +169,10 @@ val telegramMorpheSettingsPatch = bytecodePatch(
 
         when {
             currentAndroid != null -> patchSettingsBuilder(
-                "Ld0a;", "a0", listOf("Ljava/util/ArrayList;"), "Lnvb;", "m", null, 24, 3,
+                "Ld0a;", "a0", listOf("Ljava/util/ArrayList;"), "Lnvb;", "m", null, 24, 0,
             )
             currentWeb != null -> patchSettingsBuilder(
-                "Lb1a;", "b0", listOf("Ljava/util/ArrayList;"), "Lkwb;", "m", null, 24, 3,
+                "Lb1a;", "b0", listOf("Ljava/util/ArrayList;"), "Lkwb;", "m", null, 24, 0,
             )
             legacyR8Android != null -> patchSettingsBuilder(
                 "Lorg/telegram/ui/v41;", "f0",
@@ -210,22 +216,77 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 val returnIndexes = startupInstructions.mapIndexedNotNull { index, instruction ->
                     index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
                 }
-                require(returnIndexes.size == expectedReturnCount) {
-                    "Unexpected startup control flow for $startupClass->$startupName()V: expected $expectedReturnCount RETURN_VOID sites, found ${returnIndexes.size}"
+                if (expectedReturnCount > 0) {
+                    require(returnIndexes.size == expectedReturnCount) {
+                        "Unexpected startup control flow for $startupClass->$startupName()V: expected $expectedReturnCount RETURN_VOID sites, found ${returnIndexes.size}"
+                    }
+                } else {
+                    require(returnIndexes.isNotEmpty()) {
+                        "Startup method $startupClass->$startupName()V has no RETURN_VOID exit"
+                    }
                 }
-                // Legacy R8 Application.onCreate has a widget early-exit plus normal app
-                // startup; inject only on the last return. ApplicationLoader has one return.
+                require(startupMethod.implementation!!.registerCount > 0) {
+                    "Startup method $startupClass->$startupName()V has no register available for the profile argument"
+                }
+                // Telegram 13.4.0 and the retained legacy R8 Application.onCreate methods
+                // have a widget-process early return followed by the main-app startup path.
+                // Install only before the final/main-process return. ApplicationLoader has
+                // one return and remains a separate legacy fallback.
                 startupMethod.addInstructions(returnIndexes.last(), runtimeInstallInstructions)
             }
             require(startupFound) { "Could not find Telegram Application startup class $startupClass" }
         }
 
         when {
-            // Current 13.4.0 UI row mapping is safe, but its observer event and native
-            // send mappings are not yet fully audited. Do not install a stale 13.3.1
-            // runtime profile here; that could silently break Forward and Copy.
-            currentAndroid != null || currentWeb != null -> requireNotNull(Telegram1340ApplicationOnCreateFingerprint.methodOrNull) {
-                "Missing Telegram 13.4.0 Application.onCreate()V"
+            currentAndroid != null -> {
+                requireNotNull(Telegram1340ApplicationOnCreateFingerprint.methodOrNull) {
+                    "Missing Telegram 13.4.0 Application.onCreate()V"
+                }
+                listOf(
+                    Telegram1340NotificationCenterAndroidGetInstanceFingerprint,
+                    Telegram1340NotificationCenterAndroidAddObserverFingerprint,
+                    Telegram1340NotificationCenterAndroidDelegateFingerprint,
+                    Telegram1340NotificationCenterAndroidPostFingerprint,
+                    Telegram1340MessageNotificationAndroidFingerprint,
+                    Telegram1340MessageObjectAndroidCanForwardFingerprint,
+                    Telegram1340AccountInstanceAndroidFactoryFingerprint,
+                    Telegram1340SendHelperAndroidInstanceFingerprint,
+                    Telegram1340SendHelperAndroidForwardFingerprint,
+                    Telegram1340SendHelperAndroidCopyFingerprint,
+                    Telegram1340SendHelperAndroidCopySendFingerprint,
+                    Telegram1340SendHelperAndroidTextCopyFingerprint,
+                ).forEach { fingerprint -> requireNotNull(fingerprint.methodOrNull) {
+                    "Missing a verified Telegram 13.4.0 Android Morphe runtime fingerprint"
+                } }
+                injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
+                    const/4 v0, 0x2
+                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                """.trimIndent(), 0)
+            }
+            currentWeb != null -> {
+                requireNotNull(Telegram1340ApplicationOnCreateFingerprint.methodOrNull) {
+                    "Missing Telegram 13.4.0 Application.onCreate()V"
+                }
+                listOf(
+                    Telegram1340NotificationCenterWebGetInstanceFingerprint,
+                    Telegram1340NotificationCenterWebAddObserverFingerprint,
+                    Telegram1340NotificationCenterWebDelegateFingerprint,
+                    Telegram1340NotificationCenterWebPostFingerprint,
+                    Telegram1340MessageNotificationWebFingerprint,
+                    Telegram1340MessageObjectWebCanForwardFingerprint,
+                    Telegram1340AccountInstanceWebFactoryFingerprint,
+                    Telegram1340SendHelperWebInstanceFingerprint,
+                    Telegram1340SendHelperWebForwardFingerprint,
+                    Telegram1340SendHelperWebCopyFingerprint,
+                    Telegram1340SendHelperWebCopySendFingerprint,
+                    Telegram1340SendHelperWebTextCopyFingerprint,
+                ).forEach { fingerprint -> requireNotNull(fingerprint.methodOrNull) {
+                    "Missing a verified Telegram 13.4.0 Web Morphe runtime fingerprint"
+                } }
+                injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
+                    const/4 v0, 0x3
+                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                """.trimIndent(), 0)
             }
             legacyR8Android != null -> {
                 requireNotNull(TelegramR8ApplicationOnCreateNormalFingerprint.methodOrNull) {

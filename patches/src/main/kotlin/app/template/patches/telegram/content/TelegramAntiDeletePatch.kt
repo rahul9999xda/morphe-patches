@@ -329,7 +329,16 @@ val telegramAntiDeletePatch = bytecodePatch(
                 }
                 else -> error("Expected one Web or two legacy push notification calls; found ${notificationCallIndexes.size}")
             }
-            pushDeleteMethod.replaceInstruction(messageDeletedNotificationIndex, "nop")
+            // The target is invoke-virtual (35c), a three-code-unit instruction. Keep its
+            // exact width when suppressing the delete-only callback: collapsing it to a
+            // single nop changes the method's code-unit offsets inside Telegram's large
+            // push handler and needlessly exercises branch/try-range relocation.
+            val deleteInvoke = pushInstructions[messageDeletedNotificationIndex]
+            require(deleteInvoke.opcode == Opcode.INVOKE_VIRTUAL ||
+                deleteInvoke.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
+                "Unexpected push notification opcode at delete callback: ${deleteInvoke.opcode}"
+            }
+            pushDeleteMethod.replaceInstruction(messageDeletedNotificationIndex, "nop\nnop\nnop")
         } else {
             // Historical named-class and Plus variants retain their original
             // independently audited delete worker and storage hook.
