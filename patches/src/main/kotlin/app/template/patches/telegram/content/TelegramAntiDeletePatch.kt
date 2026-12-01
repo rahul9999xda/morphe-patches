@@ -338,7 +338,18 @@ val telegramAntiDeletePatch = bytecodePatch(
                 deleteInvoke.opcode == Opcode.INVOKE_VIRTUAL_RANGE) {
                 "Unexpected push notification opcode at delete callback: ${deleteInvoke.opcode}"
             }
-            pushDeleteMethod.replaceInstruction(messageDeletedNotificationIndex, "nop\nnop\nnop")
+            // replaceInstruction accepts exactly one instruction. Passing three newline-
+            // separated NOPs here silently emitted only the first NOP in the built DEX,
+            // shrinking this 3-code-unit invoke by two code units. Insert two NOPs before
+            // the original call, then replace the shifted call with the third NOP.
+            val pushCallWidth = requireNotNull(pushDeleteMethod.implementation) {
+                "PushListenerController remote-message handler has no implementation"
+            }.instructions.elementAt(messageDeletedNotificationIndex).opcode.format.size
+            require(pushCallWidth == 3) {
+                "Expected a three-code-unit push callback, found width $pushCallWidth"
+            }
+            pushDeleteMethod.addInstructions(messageDeletedNotificationIndex, "nop\nnop")
+            pushDeleteMethod.replaceInstruction(messageDeletedNotificationIndex + 2, "nop")
         } else {
             // Historical named-class and Plus variants retain their original
             // independently audited delete worker and storage hook.
@@ -368,7 +379,17 @@ val telegramAntiDeletePatch = bytecodePatch(
             val deletedMessageUiMatches = deletedMessageUiFingerprint.matchAllOrNull().orEmpty()
             deletedMessageUiMatches.forEach { match ->
                 match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
-                    match.method.replaceInstruction(index, "nop\nnop")
+                    // Keep the original DEX code-unit width. replaceInstruction is a
+                    // single-instruction API; a multiline replacement is truncated to
+                    // one NOP and can invalidate offsets/try ranges in older layouts.
+                    val width = requireNotNull(match.method.implementation) {
+                        "Deleted-message UI worker has no implementation"
+                    }.instructions.elementAt(index).opcode.format.size
+                    require(width > 0) { "Invalid DEX instruction width $width at $index" }
+                    if (width > 1) {
+                        match.method.addInstructions(index, List(width - 1) { "nop" }.joinToString("\n"))
+                    }
+                    match.method.replaceInstruction(index + width - 1, "nop")
                 }
             }
 

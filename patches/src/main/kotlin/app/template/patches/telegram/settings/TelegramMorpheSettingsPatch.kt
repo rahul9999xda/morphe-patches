@@ -28,6 +28,8 @@ import app.template.patches.telegram.Telegram1340NotificationCenterWebAddObserve
 import app.template.patches.telegram.Telegram1340NotificationCenterWebDelegateFingerprint
 import app.template.patches.telegram.Telegram1340NotificationCenterWebGetInstanceFingerprint
 import app.template.patches.telegram.Telegram1340NotificationCenterWebPostFingerprint
+import app.template.patches.telegram.Telegram1340ForwardOptionsAndroidDefaultFingerprint
+import app.template.patches.telegram.Telegram1340ForwardOptionsWebDefaultFingerprint
 import app.template.patches.telegram.Telegram1340SendHelperAndroidCopyFingerprint
 import app.template.patches.telegram.Telegram1340SendHelperAndroidCopySendFingerprint
 import app.template.patches.telegram.Telegram1340SendHelperAndroidForwardFingerprint
@@ -276,6 +278,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     Telegram1340AccountInstanceAndroidFactoryFingerprint,
                     Telegram1340SendHelperAndroidInstanceFingerprint,
                     Telegram1340SendHelperAndroidForwardFingerprint,
+                    Telegram1340ForwardOptionsAndroidDefaultFingerprint,
                     Telegram1340SendHelperAndroidCopyFingerprint,
                     Telegram1340SendHelperAndroidCopySendFingerprint,
                     Telegram1340SendHelperAndroidTextCopyFingerprint,
@@ -301,6 +304,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     Telegram1340AccountInstanceWebFactoryFingerprint,
                     Telegram1340SendHelperWebInstanceFingerprint,
                     Telegram1340SendHelperWebForwardFingerprint,
+                    Telegram1340ForwardOptionsWebDefaultFingerprint,
                     Telegram1340SendHelperWebCopyFingerprint,
                     Telegram1340SendHelperWebCopySendFingerprint,
                     Telegram1340SendHelperWebTextCopyFingerprint,

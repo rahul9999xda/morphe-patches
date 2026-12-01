@@ -1818,6 +1818,14 @@ val Telegram1340SendHelperWebForwardFingerprint = Fingerprint(
     definingClass = "Ldy9;", name = "p0", returnType = "I",
     parameters = listOf("Ljava/util/ArrayList;", "J", "Z", "Z", "Z", "I", "I", "Ldw6;", "I", "J", "J", "Loy6;"),
 )
+// Telegram 13.4.0 native send options default factories. Both forward p0 and
+// the native COPY composer b0 dereference the options object via c(); null is unsafe.
+val Telegram1340ForwardOptionsAndroidDefaultFingerprint = Fingerprint(
+    definingClass = "Lly6;", name = "a", returnType = "Lly6;", parameters = emptyList(),
+)
+val Telegram1340ForwardOptionsWebDefaultFingerprint = Fingerprint(
+    definingClass = "Loy6;", name = "a", returnType = "Loy6;", parameters = emptyList(),
+)
 val Telegram1340SendHelperAndroidCopyFingerprint = Fingerprint(
     definingClass = "Lex9;", name = "b0", returnType = "V",
     parameters = listOf("Lbw6;", "J", "J", "J", "Lly6;"),

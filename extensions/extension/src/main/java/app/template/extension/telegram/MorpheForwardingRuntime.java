@@ -454,8 +454,13 @@ public final class MorpheForwardingRuntime {
                         // separate dropMedia and dropAuthor arguments; COPY never reaches it.
                         boolean firstFlag = dropAuthor;
                         boolean secondFlag = mapping.currentR8 ? dropMedia : false;
+                        // Telegram 13.4.0's p0(...) dereferences the final options
+                        // parameter (ly6/oy6). Build the client's own default object;
+                        // do not pass null. Older 13.3.1 profiles retain their existing
+                        // argument behavior until their own factory is independently audited.
+                        Object options = defaultNativeSendOptions(mapping, loader);
                         method.invoke(helper, messages, destinationChatId,
-                                firstFlag, secondFlag, false, 0, 0, nativeMessage, -1, 0L, 0L, null);
+                                firstFlag, secondFlag, false, 0, 0, nativeMessage, -1, 0L, 0L, options);
                         // The native forward method returns a local message identifier (Int),
                         // not a Boolean success flag. Do not reject zero/negative IDs: Telegram's
                         // send queue may legitimately use them. A thrown exception is the
@@ -541,7 +546,12 @@ public final class MorpheForwardingRuntime {
             }
             if (copy == null) return false;
             copy.setAccessible(true);
-            copy.invoke(helper, nativeMessage, destinationChatId, 0L, 0L, null);
+            // 13.4.0's native b0 COPY composer forwards this options object into
+            // p0(...) for special-media fallback. p0 calls options.c(), so null
+            // breaks those COPY cases even though ordinary q0 SendMessageParams
+            // paths may appear to work.
+            Object options = defaultNativeSendOptions(mapping, loader);
+            copy.invoke(helper, nativeMessage, destinationChatId, 0L, 0L, options);
             return true;
         }
 
@@ -644,6 +654,24 @@ public final class MorpheForwardingRuntime {
             Method send = helperClass.getMethod("sendMessage", paramsClass);
             send.invoke(helper, params);
             return true;
+        }
+
+        private static Object defaultNativeSendOptions(RuntimeProfile mapping, ClassLoader loader)
+                throws Exception {
+            if (!mapping.copyAllViaNativeMessageComposer) return null;
+            Class<?> optionsClass = Class.forName(mapping.forwardOptionsClass, false, loader);
+            Method factory = optionsClass.getMethod("a");
+            if (!java.lang.reflect.Modifier.isStatic(factory.getModifiers())
+                    || factory.getParameterTypes().length != 0
+                    || !optionsClass.isAssignableFrom(factory.getReturnType())) {
+                throw new NoSuchMethodException("Telegram 13.4 native default send-options factory is invalid: "
+                        + optionsClass.getName() + ".a()");
+            }
+            Object options = factory.invoke(null);
+            if (options == null || !optionsClass.isInstance(options)) {
+                throw new IllegalStateException("Telegram 13.4 native default send-options factory returned null/wrong type");
+            }
+            return options;
         }
 
         private static Method currentForwardMethod(Class<?> helperClass,
