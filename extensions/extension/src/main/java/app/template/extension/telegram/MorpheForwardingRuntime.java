@@ -345,6 +345,11 @@ public final class MorpheForwardingRuntime {
                                       final ResultCallback callback) {
             // FORWARD alone uses Telegram's native forwardMessages RPC. The copy path
             // below never enters this method or the q0(...) overload.
+            if (source == null || !source.canForward()) {
+                if (callback != null) callback.onFailure(new IllegalStateException(
+                        "Telegram marks this message as not forwardable"));
+                return;
+            }
             enqueueNativeForward(accountId, source, destinationChatId,
                     false, !showSenderName, callback);
         }
@@ -450,17 +455,21 @@ public final class MorpheForwardingRuntime {
                                 ? currentForwardMethod(helperClass, mapping)
                                 : legacyForwardMethod(helperClass, nativeMessage.getClass());
                         ArrayList<Object> messages = new ArrayList<>(Collections.singletonList(nativeMessage));
-                        // This method is FORWARD-only. The current R8 q0 overload has
-                        // separate dropMedia and dropAuthor arguments; COPY never reaches it.
-                        boolean firstFlag = dropAuthor;
-                        boolean secondFlag = mapping.currentR8 ? dropMedia : false;
+                        // p0's three booleans follow Telegram's native forward API order:
+                        // withMyScore, dropAuthor, dropMedia. The old adapter incorrectly
+                        // put dropAuthor in withMyScore, leaving author attribution enabled
+                        // and toggling the unrelated game-score option instead.
+                        boolean withMyScore = false;
+                        boolean nativeDropAuthor = dropAuthor;
+                        boolean nativeDropMedia = mapping.currentR8 ? dropMedia : false;
                         // Telegram 13.4.0's p0(...) dereferences the final options
                         // parameter (ly6/oy6). Build the client's own default object;
                         // do not pass null. Older 13.3.1 profiles retain their existing
                         // argument behavior until their own factory is independently audited.
                         Object options = defaultNativeSendOptions(mapping, loader);
                         method.invoke(helper, messages, destinationChatId,
-                                firstFlag, secondFlag, false, 0, 0, nativeMessage, -1, 0L, 0L, options);
+                                withMyScore, nativeDropAuthor, nativeDropMedia,
+                                0, 0, nativeMessage, -1, 0L, 0L, options);
                         // The native forward method returns a local message identifier (Int),
                         // not a Boolean success flag. Do not reject zero/negative IDs: Telegram's
                         // send queue may legitimately use them. A thrown exception is the
@@ -810,7 +819,7 @@ public final class MorpheForwardingRuntime {
             // a four-slot Object[] with dialogId and the per-dialog message list first.
             // MessageObject=bw6/dw6. Native SendMessagesHelper=Lex9/Ldy9, singleton=B(int),
             // forward=p0(...), options=ly6/oy6. COPY uses b0(MessageObject, dialogId, 0, 0,
-            // null), which builds SendMessageParams and dispatches through q0(params); its
+            // native default options), which builds SendMessageParams and dispatches through q0(params); its
             // special media fallback invokes p0 with the native copy flags (true,false,true).
             // AccountInstance=h5/i5, factory=a(int).
             if (id == PROFILE_TELEGRAM_ANDROID_1340) return new RuntimeProfile(true,

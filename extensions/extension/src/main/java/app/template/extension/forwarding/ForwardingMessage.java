@@ -50,7 +50,12 @@ public final class ForwardingMessage {
     public boolean isSecretChat() { return secretChat; }
     public boolean isServiceMessage() { return serviceMessage; }
     public boolean isProtectedContent() { return protectedContent; }
-    public boolean canForward() { return forwardable && !protectedContent; }
+    /**
+     * Uses Telegram's native MessageObject eligibility result. Do not combine this
+     * with the raw noforwards bit: the installed Bypass Content Restrictions patch
+     * intentionally changes Telegram's native predicate while the raw field remains set.
+     */
+    public boolean canForward() { return forwardable; }
     /** Opaque original Telegram object; only a version adapter may interpret it. */
     public Object getNativeMessage() { return nativeMessage; }
 }

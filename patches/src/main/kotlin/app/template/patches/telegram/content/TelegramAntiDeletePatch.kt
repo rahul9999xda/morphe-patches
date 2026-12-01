@@ -342,11 +342,17 @@ val telegramAntiDeletePatch = bytecodePatch(
             // separated NOPs here silently emitted only the first NOP in the built DEX,
             // shrinking this 3-code-unit invoke by two code units. Insert two NOPs before
             // the original call, then replace the shifted call with the third NOP.
-            val pushCallWidth = requireNotNull(pushDeleteMethod.implementation) {
+            // dexlib2 Format.size is expressed in BYTES (35c/range invoke = 6),
+            // whereas instruction indexes and addInstructions offsets are code units.
+            val pushCallWidthBytes = requireNotNull(pushDeleteMethod.implementation) {
                 "PushListenerController remote-message handler has no implementation"
             }.instructions.elementAt(messageDeletedNotificationIndex).opcode.format.size
+            require(pushCallWidthBytes > 0 && pushCallWidthBytes % 2 == 0) {
+                "Invalid DEX push callback byte width $pushCallWidthBytes"
+            }
+            val pushCallWidth = pushCallWidthBytes / 2
             require(pushCallWidth == 3) {
-                "Expected a three-code-unit push callback, found width $pushCallWidth"
+                "Expected a three-code-unit push callback, found $pushCallWidth code units ($pushCallWidthBytes bytes)"
             }
             pushDeleteMethod.addInstructions(messageDeletedNotificationIndex, "nop\nnop")
             pushDeleteMethod.replaceInstruction(messageDeletedNotificationIndex + 2, "nop")
@@ -382,10 +388,13 @@ val telegramAntiDeletePatch = bytecodePatch(
                     // Keep the original DEX code-unit width. replaceInstruction is a
                     // single-instruction API; a multiline replacement is truncated to
                     // one NOP and can invalidate offsets/try ranges in older layouts.
-                    val width = requireNotNull(match.method.implementation) {
+                    val widthBytes = requireNotNull(match.method.implementation) {
                         "Deleted-message UI worker has no implementation"
                     }.instructions.elementAt(index).opcode.format.size
-                    require(width > 0) { "Invalid DEX instruction width $width at $index" }
+                    require(widthBytes > 0 && widthBytes % 2 == 0) {
+                        "Invalid DEX instruction byte width $widthBytes at $index"
+                    }
+                    val width = widthBytes / 2
                     if (width > 1) {
                         match.method.addInstructions(index, List(width - 1) { "nop" }.joinToString("\n"))
                     }
