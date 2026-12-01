@@ -15,6 +15,8 @@ import app.template.patches.telegram.TelegramPlus13221R8IsAppUpdateAvailableFing
 import app.template.patches.telegram.PlusR8HasPendingAppUpdateFingerprint
 import app.template.patches.telegram.TelegramPlus13221R8HasPendingAppUpdateFingerprint
 import app.template.patches.telegram.TelegramR8IsAppUpdateAvailableWebFingerprint
+import app.template.patches.telegram.Telegram1340UpdateObjectStoreNormalFingerprint
+import app.template.patches.telegram.Telegram1340UpdateObjectStoreWebFingerprint
 import app.template.patches.telegram.TelegramR8CheckPromoInfoInternalNormalFingerprint
 import app.template.patches.telegram.TelegramR8CheckPromoInfoInternalWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
@@ -43,30 +45,12 @@ private val messagesControllerCheckPromoInfoInternalFingerprint = Fingerprint(
     parameters = listOf("Z"),
 )
 
-// Telegram 13.3.1 uses different update-cache owners in the two APK variants:
-// Android stores the update in pz.j1; Web stores it in rz.j1. These fields and
-// their SPUT_OBJECT writes are present in the supplied DEX files.
-private val telegramR8UpdateObjectStoreAndroidFingerprint = Fingerprint(
-    filters = listOf(
-        fieldAccess(
-            definingClass = "Lorg/telegram/messenger/pz;",
-            name = "j1",
-            type = "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;",
-            opcode = Opcode.SPUT_OBJECT,
-        ),
-    ),
-)
-
-private val telegramR8UpdateObjectStoreWebFingerprint = Fingerprint(
-    filters = listOf(
-        fieldAccess(
-            definingClass = "Lorg/telegram/messenger/rz;",
-            name = "j1",
-            type = "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;",
-            opcode = Opcode.SPUT_OBJECT,
-        ),
-    ),
-)
+// Telegram 13.4.0 current R8 update-cache fields. The previous pz.j1/rz.j1
+// assumptions do not exist in these APKs; retain no false current-build alias.
+private val telegramR8UpdateObjectStoreAndroidFingerprint =
+    Telegram1340UpdateObjectStoreNormalFingerprint
+private val telegramR8UpdateObjectStoreWebFingerprint =
+    Telegram1340UpdateObjectStoreWebFingerprint
 
 @Suppress("unused")
 val telegramDisableAutoUpdatePatch = bytecodePatch(
@@ -92,8 +76,8 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                 return v0
             """)
         } else {
-            // Current Android and Web APKs both inline the update-availability gate.
-            // Their update-object owners differ (pz.j1 vs rz.j1). Replace only
+            // Current Android and Web APKs inline the update-availability gate.
+            // Their update-object owners differ (z2a.f1 vs z3a.f1). Replace only
             // exact SPUT_OBJECT writes to those fields with a null store. This clears
             // any previously cached update instead of leaving stale update state behind. The legacy named predicate remains above.
             val updateStores = (
@@ -127,7 +111,7 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                         TelegramPlus13221UpdateButtonUpdateFingerprint.methodOrNull != null ||
                         PlusUpdateButtonUpdateFingerprint.methodOrNull != null
                 ) {
-                    "Missing current pz.j1/rz.j1 update-store hooks and legacy/Plus update UI hooks"
+                    "Missing current z2a.f1/z3a.f1 update-store hooks and legacy/Plus update UI hooks"
                 }
             }
         }

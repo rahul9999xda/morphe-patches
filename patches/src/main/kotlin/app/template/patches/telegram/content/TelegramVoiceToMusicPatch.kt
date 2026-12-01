@@ -6,6 +6,7 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.MessageObjectIsMusicFingerprint
+import app.template.patches.telegram.Telegram1340DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicWebFingerprint
 import app.template.patches.telegram.TelegramR8DocumentIsMusicNormalFingerprint
@@ -34,7 +35,8 @@ val telegramVoiceToMusicPatch = bytecodePatch(
 
     execute {
         val currentDocumentClassifier =
-            Telegram1331DocumentIsMusicNormalFingerprint.methodOrNull
+            Telegram1340DocumentIsMusicNormalFingerprint.methodOrNull
+                ?: Telegram1331DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: Telegram1331DocumentIsMusicWebFingerprint.methodOrNull
                 ?: TelegramR8DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: TelegramR8DocumentIsMusicWebFingerprint.methodOrNull

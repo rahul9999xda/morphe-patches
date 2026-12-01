@@ -7,6 +7,8 @@ import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1331FileLoadOperationUpdateParamsFingerprint
+import app.template.patches.telegram.Telegram1340FileLoadOperationUpdateParamsNormalFingerprint
+import app.template.patches.telegram.Telegram1340FileLoadOperationUpdateParamsWebFingerprint
 import app.template.patches.telegram.FileLoadOperationUpdateParamsFingerprint
 import app.template.patches.telegram.TelegramR8FileLoadOperationUpdateParamsNormalFingerprint
 import app.template.patches.telegram.TelegramR8FileLoadOperationUpdateParamsWebFingerprint
@@ -23,10 +25,14 @@ val telegramDownloadBoostPatch = bytecodePatch(
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val currentR8Method =
-            Telegram1331FileLoadOperationUpdateParamsFingerprint.methodOrNull
-                ?: TelegramR8FileLoadOperationUpdateParamsNormalFingerprint.methodOrNull
-                ?: TelegramR8FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
+        val current1340AndroidMethod =
+            Telegram1340FileLoadOperationUpdateParamsNormalFingerprint.methodOrNull
+        val current1340WebMethod =
+            Telegram1340FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
+        val currentR8Method = current1340AndroidMethod ?: current1340WebMethod
+            ?: Telegram1331FileLoadOperationUpdateParamsFingerprint.methodOrNull
+            ?: TelegramR8FileLoadOperationUpdateParamsNormalFingerprint.methodOrNull
+            ?: TelegramR8FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
         val plusR8Method = TelegramPlus13221R8FileLoadOperationUpdateParamsFingerprint.methodOrNull
             ?: PlusR8FileLoadOperationUpdateParamsFingerprint.methodOrNull
 
@@ -56,7 +62,20 @@ val telegramDownloadBoostPatch = bytecodePatch(
                     const/16 v0, 0x7D0
                     iput v0, p0, $owner->v:I
                 """
+            } else if (current1340AndroidMethod != null || current1340WebMethod != null) {
+                // Both 13.4.0 variants use n:I, o:B, p:B, q:I. Keep the
+                // byte-typed concurrency fields byte-typed in emitted smali.
+                """
+                    const/high16 v0, 0x100000
+                    iput v0, p0, $owner->n:I
+                    const/16 v0, 0xC
+                    iput-byte v0, p0, $owner->o:B
+                    iput-byte v0, p0, $owner->p:B
+                    const/16 v0, 0x7D0
+                    iput v0, p0, $owner->q:I
+                """
             } else {
+                // Historical R8 layouts are kept separate from 13.4.0.
                 """
                     const/high16 v0, 0x100000
                     iput v0, p0, $owner->n:I

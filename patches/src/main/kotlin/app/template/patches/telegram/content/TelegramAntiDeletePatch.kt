@@ -18,6 +18,7 @@ import app.template.patches.telegram.NotificationsControllerRemoveDeletedMessage
 import app.template.patches.telegram.MessagesControllerDeletePushMessagesPlusFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.Telegram1331WebMarkMessagesAsDeletedFingerprint
+import app.template.patches.telegram.Telegram1340ProcessUpdateArrayNormalFingerprint
 import app.template.patches.telegram.Telegram1331ProcessUpdateArrayNormalFingerprint
 import app.template.patches.telegram.Telegram1331ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.TelegramR8ProcessUpdateArrayNormalFingerprint
@@ -108,6 +109,7 @@ val telegramAntiDeletePatch = bytecodePatch(
 
     execute {
         val currentR8UpdateMethods = listOf(
+            Telegram1340ProcessUpdateArrayNormalFingerprint,
             Telegram1331ProcessUpdateArrayNormalFingerprint,
             Telegram1331ProcessUpdateArrayWebFingerprint,
             TelegramR8ProcessUpdateArrayNormalFingerprint,
@@ -197,6 +199,7 @@ val telegramAntiDeletePatch = bytecodePatch(
             // lookup is the exact map/key pair used to obtain the ArrayList receiver.
             // Telegram/Web use La0/h (f/l, m/n); Plus uses Lu/k (f/l, n/q).
             val expectedMapClass = when (currentR8UpdateMethod.definingClass) {
+                "Le47;" -> "Lh96;"
                 "Lorg/telegram/messenger/wp;", "Lorg/telegram/messenger/sp;",
                 "Lorg/telegram/messenger/tp;", "Lorg/telegram/messenger/pp;" -> "La0/h;"
                 "Lorg/telegram/messenger/ko0;", "Lorg/telegram/messenger/mo0;" -> "Lu/k;"
@@ -258,6 +261,9 @@ val telegramAntiDeletePatch = bytecodePatch(
                 )
                 "Lorg/telegram/messenger/pp;" -> Triple(
                     "Lorg/telegram/messenger/ft;", "M", listOf("La0/h;", "Z"),
+                )
+                "Le47;" -> Triple(
+                    "Lhg7;", "M", listOf("Lh96;", "Z"),
                 )
                 "Lorg/telegram/messenger/ko0;" -> Triple(
                     "Lorg/telegram/messenger/f31;", "p1", listOf("Lu/k;", "Z"),

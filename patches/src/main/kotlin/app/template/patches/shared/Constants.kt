@@ -13,9 +13,7 @@ object Constants {
         packageName = "org.telegram.messenger",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x2CA5E0,
-        targets = listOf(
-            AppTarget(version = "13.3.1", versionCode = 73461),
-        )
+        targets = listOf(AppTarget(version = "13.4.0", versionCode = 73711))
     )
 
     val TELEGRAM_PLUS_COMPATIBILITY = Compatibility(
@@ -23,11 +21,7 @@ object Constants {
         packageName = "org.telegram.plus",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x2CA5E0,
-        targets = listOf(
-            AppTarget(version = "13.2.2.1", versionCode = 22718),
-            // Preserve the earlier Plus Messenger target and its independent legacy hooks.
-            AppTarget(version = "13.2.1.0", versionCode = 22678),
-        )
+        targets = listOf(AppTarget(version = "13.1.1.1", versionCode = 22648))
     )
 
     val TELEGRAM_WEB_COMPATIBILITY = Compatibility(
@@ -35,8 +29,6 @@ object Constants {
         packageName = "org.telegram.messenger.web",
         apkFileType = ApkFileType.APK,
         appIconColor = 0x2CA5E0,
-        targets = listOf(
-            AppTarget(version = "13.3.1", versionCode = 73469),
-        )
+        targets = listOf(AppTarget(version = "13.4.0", versionCode = 73719))
     )
 }
