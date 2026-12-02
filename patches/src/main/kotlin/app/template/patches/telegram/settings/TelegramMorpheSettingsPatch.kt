@@ -402,8 +402,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     Telegram1342NotificationCenterAndroidDelegateFingerprint.methodOrNull,
                     Telegram1342NotificationCenterAndroidPostFingerprint.methodOrNull,
                     Telegram1342MessageNotificationAndroidFingerprint.methodOrNull,
-                    Telegram1342MessageObjectAndroidOwnerFieldFingerprint.methodOrNull,
-                    Telegram1342MessageObjectAndroidTextFieldFingerprint.methodOrNull,
+                    
+                    
                     Telegram1342MessageObjectAndroidCanForwardFingerprint.methodOrNull,
                     Telegram1342AccountInstanceAndroidFactoryFingerprint.methodOrNull,
                     Telegram1342SendHelperAndroidInstanceFingerprint.methodOrNull,
@@ -419,8 +419,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     Telegram1342NotificationCenterWebDelegateFingerprint.methodOrNull,
                     Telegram1342NotificationCenterWebPostFingerprint.methodOrNull,
                     Telegram1342MessageNotificationWebFingerprint.methodOrNull,
-                    Telegram1342MessageObjectWebOwnerFieldFingerprint.methodOrNull,
-                    Telegram1342MessageObjectWebTextFieldFingerprint.methodOrNull,
+                    
+                    
                     Telegram1342MessageObjectWebCanForwardFingerprint.methodOrNull,
                     Telegram1342AccountInstanceWebFactoryFingerprint.methodOrNull,
                     Telegram1342SendHelperWebInstanceFingerprint.methodOrNull,
@@ -430,7 +430,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     Telegram1342SendHelperWebCopySendFingerprint.methodOrNull,
                     Telegram1342SendHelperWebTextCopyFingerprint.methodOrNull,
                 )
-                require(runtimeMethods.size == 16) {
+                require(runtimeMethods.size == 14) {
                     "A Telegram 13.4.2 Morphe runtime fingerprint did not resolve"
                 }
                 val staticRuntimeMethods = if (androidProfile) listOfNotNull(
@@ -540,8 +540,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     Telegram1341NotificationCenterAndroidDelegateFingerprint.methodOrNull,
                     Telegram1341NotificationCenterAndroidPostFingerprint.methodOrNull,
                     Telegram1341MessageNotificationAndroidFingerprint.methodOrNull,
-                    Telegram1341MessageObjectAndroidOwnerFieldFingerprint.methodOrNull,
-                    Telegram1341MessageObjectAndroidTextFieldFingerprint.methodOrNull,
+                    
+                    
                     Telegram1341MessageObjectAndroidCanForwardFingerprint.methodOrNull,
                     Telegram1341AccountInstanceAndroidFactoryFingerprint.methodOrNull,
                     Telegram1341SendHelperAndroidInstanceFingerprint.methodOrNull,
@@ -557,8 +557,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     Telegram1341NotificationCenterWebDelegateFingerprint.methodOrNull,
                     Telegram1341NotificationCenterWebPostFingerprint.methodOrNull,
                     Telegram1341MessageNotificationWebFingerprint.methodOrNull,
-                    Telegram1341MessageObjectWebOwnerFieldFingerprint.methodOrNull,
-                    Telegram1341MessageObjectWebTextFieldFingerprint.methodOrNull,
+                    
+                    
                     Telegram1341MessageObjectWebCanForwardFingerprint.methodOrNull,
                     Telegram1341AccountInstanceWebFactoryFingerprint.methodOrNull,
                     Telegram1341SendHelperWebInstanceFingerprint.methodOrNull,
@@ -568,7 +568,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     Telegram1341SendHelperWebCopySendFingerprint.methodOrNull,
                     Telegram1341SendHelperWebTextCopyFingerprint.methodOrNull,
                 )
-                require(runtimeMethods.size == 16) { "A Telegram 13.4.1 Morphe runtime fingerprint did not resolve" }
+                require(runtimeMethods.size == 14) { "A Telegram 13.4.1 Morphe runtime fingerprint did not resolve" }
                 val staticRuntimeMethods = if (androidProfile) listOfNotNull(
                     Telegram1341NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
                     Telegram1341AccountInstanceAndroidFactoryFingerprint.methodOrNull,
