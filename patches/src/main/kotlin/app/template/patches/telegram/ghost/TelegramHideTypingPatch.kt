@@ -7,6 +7,11 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
+import app.template.patches.telegram.Telegram1342SendTypingAndroidFingerprint
+import app.template.patches.telegram.Telegram1342SendTypingWebFingerprint
+import app.template.patches.telegram.Telegram1341SendTypingAndroidFingerprint
+import app.template.patches.telegram.Telegram1341SendTypingWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400SendTypingFingerprint
 import app.template.patches.telegram.Telegram1340SendTypingNormalFingerprint
 import app.template.patches.telegram.Telegram1340SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1331SendTypingNormalFingerprint
@@ -50,7 +55,12 @@ val telegramHideTypingPatch = bytecodePatch(
 
     execute {
         val currentR8Method =
-            Telegram1340SendTypingNormalFingerprint.methodOrNull
+            Telegram1342SendTypingAndroidFingerprint.methodOrNull
+                ?: Telegram1342SendTypingWebFingerprint.methodOrNull
+                ?: Telegram1341SendTypingAndroidFingerprint.methodOrNull
+                ?: Telegram1341SendTypingWebFingerprint.methodOrNull
+                ?: TelegramPlus13400SendTypingFingerprint.methodOrNull
+                ?: Telegram1340SendTypingNormalFingerprint.methodOrNull
                 ?: Telegram1340SendTypingWebFingerprint.methodOrNull
                 ?: Telegram1331SendTypingNormalFingerprint.methodOrNull
                 ?: Telegram1331SendTypingWebFingerprint.methodOrNull

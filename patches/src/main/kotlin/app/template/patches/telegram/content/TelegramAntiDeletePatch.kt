@@ -18,6 +18,29 @@ import app.template.patches.telegram.NotificationsControllerRemoveDeletedMessage
 import app.template.patches.telegram.MessagesControllerDeletePushMessagesPlusFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.Telegram1331WebMarkMessagesAsDeletedFingerprint
+import app.template.patches.telegram.Telegram1342ProcessUpdateArrayAndroidFingerprint
+import app.template.patches.telegram.Telegram1342WebMarkMessagesAsDeletedFingerprint
+import app.template.patches.telegram.Telegram1342ProcessUpdateArrayWebFingerprint
+import app.template.patches.telegram.Telegram1342DeleteMapGetAndroidFingerprint
+import app.template.patches.telegram.Telegram1342DeleteMapRemoveAndroidFingerprint
+import app.template.patches.telegram.Telegram1342DeleteMapGetWebFingerprint
+import app.template.patches.telegram.Telegram1342DeleteMapRemoveWebFingerprint
+import app.template.patches.telegram.Telegram1342DeleteNotificationAndroidFingerprint
+import app.template.patches.telegram.Telegram1342DeleteNotificationWebFingerprint
+import app.template.patches.telegram.Telegram1341ProcessUpdateArrayAndroidFingerprint
+import app.template.patches.telegram.Telegram1341ProcessUpdateArrayWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400ProcessUpdateArrayFingerprint
+import app.template.patches.telegram.Telegram1341DeleteMapGetAndroidFingerprint
+import app.template.patches.telegram.Telegram1341DeleteMapRemoveAndroidFingerprint
+import app.template.patches.telegram.Telegram1341DeleteMapGetWebFingerprint
+import app.template.patches.telegram.Telegram1341DeleteMapRemoveWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400DeleteMapGetFingerprint
+import app.template.patches.telegram.TelegramPlus13400DeleteMapRemoveFingerprint
+import app.template.patches.telegram.Telegram1341PushRemoteMessageDeleteFingerprint
+import app.template.patches.telegram.Telegram1341DeleteNotificationAndroidFingerprint
+import app.template.patches.telegram.Telegram1341DeleteNotificationWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400DeleteNotificationFingerprint
+import app.template.patches.telegram.Telegram1341WebMarkMessagesAsDeletedFingerprint
 import app.template.patches.telegram.Telegram1340ProcessUpdateArrayNormalFingerprint
 import app.template.patches.telegram.Telegram1340ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.Telegram1331ProcessUpdateArrayNormalFingerprint
@@ -110,6 +133,11 @@ val telegramAntiDeletePatch = bytecodePatch(
 
     execute {
         val currentR8UpdateMethods = listOf(
+            Telegram1342ProcessUpdateArrayAndroidFingerprint,
+            Telegram1342ProcessUpdateArrayWebFingerprint,
+            Telegram1341ProcessUpdateArrayAndroidFingerprint,
+            Telegram1341ProcessUpdateArrayWebFingerprint,
+            TelegramPlus13400ProcessUpdateArrayFingerprint,
             Telegram1340ProcessUpdateArrayNormalFingerprint,
             Telegram1340ProcessUpdateArrayWebFingerprint,
             Telegram1331ProcessUpdateArrayNormalFingerprint,
@@ -143,10 +171,16 @@ val telegramAntiDeletePatch = bytecodePatch(
             // Restore the independently proven Web 13.2.2 private-chat storage guard
             // from telegram-web-antidelete-repair.zip. Keep this separate from push
             // notification handling: do not replace or bypass the update-array logic.
-            if (currentR8UpdateMethod.definingClass == "Lorg/telegram/messenger/sp;" ||
+            if (currentR8UpdateMethod.definingClass == "Ls77;" ||
+                currentR8UpdateMethod.definingClass == "Lt67;" ||
+                currentR8UpdateMethod.definingClass == "Lorg/telegram/messenger/sp;" ||
                 currentR8UpdateMethod.definingClass == "Lorg/telegram/messenger/pp;") {
                 val storageDeleteMethod = requireNotNull(
-                    Telegram1331WebMarkMessagesAsDeletedFingerprint.methodOrNull
+                    (if (currentR8UpdateMethod.definingClass == "Ls77;")
+                        Telegram1342WebMarkMessagesAsDeletedFingerprint.methodOrNull
+                    else null)
+                        ?: Telegram1341WebMarkMessagesAsDeletedFingerprint.methodOrNull
+                        ?: Telegram1331WebMarkMessagesAsDeletedFingerprint.methodOrNull
                         ?: TelegramWebR8MarkMessagesAsDeletedFingerprint.methodOrNull
                 ) {
                     "Failed to match Telegram Web MessagesStorage P0"
@@ -201,12 +235,49 @@ val telegramAntiDeletePatch = bytecodePatch(
             // lookup is the exact map/key pair used to obtain the ArrayList receiver.
             // Telegram/Web use La0/h (f/l, m/n); Plus uses Lu/k (f/l, n/q).
             val expectedMapClass = when (currentR8UpdateMethod.definingClass) {
+                "Lo77;" -> "Lmc6;"
+                "Ls77;" -> "Loc6;"
+                "Lq67;" -> "Lpb6;"
+                "Lt67;" -> "Lsb6;"
+                "Lgk8;" -> "Lal7;"
                 "Le47;" -> "Lh96;"
                 "Li47;" -> "Lk96;"
                 "Lorg/telegram/messenger/wp;", "Lorg/telegram/messenger/sp;",
                 "Lorg/telegram/messenger/tp;", "Lorg/telegram/messenger/pp;" -> "La0/h;"
                 "Lorg/telegram/messenger/ko0;", "Lorg/telegram/messenger/mo0;" -> "Lu/k;"
                 else -> error("Unrecognized current R8 delete dispatcher ${currentR8UpdateMethod.definingClass}")
+            }
+            val mapGetFingerprint = when (expectedMapClass) {
+                "Lmc6;" -> Telegram1342DeleteMapGetAndroidFingerprint
+                "Loc6;" -> Telegram1342DeleteMapGetWebFingerprint
+                "Lpb6;" -> Telegram1341DeleteMapGetAndroidFingerprint
+                "Lsb6;" -> Telegram1341DeleteMapGetWebFingerprint
+                "Lal7;" -> TelegramPlus13400DeleteMapGetFingerprint
+                else -> null
+            }
+            val mapRemoveFingerprint = when (expectedMapClass) {
+                "Lmc6;" -> Telegram1342DeleteMapRemoveAndroidFingerprint
+                "Loc6;" -> Telegram1342DeleteMapRemoveWebFingerprint
+                "Lpb6;" -> Telegram1341DeleteMapRemoveAndroidFingerprint
+                "Lsb6;" -> Telegram1341DeleteMapRemoveWebFingerprint
+                "Lal7;" -> TelegramPlus13400DeleteMapRemoveFingerprint
+                else -> null
+            }
+            if (mapGetFingerprint != null) {
+                val mapGetMethod = requireNotNull(mapGetFingerprint.methodOrNull) {
+                    "Missing local ${expectedMapClass}->f(J)Object delete-map getter"
+                }
+                require(mapGetMethod.accessFlags and 0x8 == 0) {
+                    "Delete-map getter ${expectedMapClass}->f(J)Object must be an instance method"
+                }
+            }
+            if (mapRemoveFingerprint != null) {
+                val mapRemoveMethod = requireNotNull(mapRemoveFingerprint.methodOrNull) {
+                    "Missing local ${expectedMapClass}->l(J)V delete-map remover"
+                }
+                require(mapRemoveMethod.accessFlags and 0x8 == 0) {
+                    "Delete-map remover ${expectedMapClass}->l(J)V must be an instance method"
+                }
             }
             fun invokeRegisters(instruction: Instruction): List<Int>? = when (instruction) {
                 is FiveRegisterInstruction -> when (instruction.registerCount) {
@@ -232,6 +303,22 @@ val telegramAntiDeletePatch = bytecodePatch(
                 require(registers.size == 3) {
                     "Expected map + wide-key registers for delete-map lookup; got $registers"
                 }
+                require(registers.all { it in 0..15 }) {
+                    "Delete-map remove invoke cannot encode registers $registers in the 35c format"
+                }
+                require(instructions[index].opcode.format.size == 6) {
+                    "Expected a three-code-unit ArrayList.addAll invoke at $index, found ${instructions[index].opcode.format.size} bytes"
+                }
+                val lookupResultInstruction = instructions.getOrNull(mapLookupIndex + 1)
+                require(lookupResultInstruction?.opcode == Opcode.MOVE_RESULT_OBJECT) {
+                    "Delete-map lookup at $mapLookupIndex is not followed by move-result-object"
+                }
+                val lookupResult = lookupResultInstruction as OneRegisterInstruction
+                val addAllRegisters = invokeRegisters(instructions[index])
+                    ?: error("Could not read ArrayList.addAll receiver at instruction $index")
+                require(addAllRegisters.isNotEmpty() && lookupResult.registerA == addAllRegisters.first()) {
+                    "Delete-map lookup result v${lookupResult.registerA} does not feed addAll receiver $addAllRegisters"
+                }
                 require(instructions.getOrNull(index + 1)?.opcode !in setOf(
                     Opcode.MOVE_RESULT, Opcode.MOVE_RESULT_OBJECT, Opcode.MOVE_RESULT_WIDE,
                 )) {
@@ -249,10 +336,29 @@ val telegramAntiDeletePatch = bytecodePatch(
             // only the notification-removal call whose boolean argument is false
             // inside this handler. The true-flag READ_REACTION branch is deliberately
             // left intact, as are the storage/update callbacks and pts processing.
-            val pushDeleteMethod = requireNotNull(TelegramR8PushRemoteMessageDeleteFingerprint.methodOrNull) {
+            val pushDeleteMethod = requireNotNull(
+                if (currentR8UpdateMethod.definingClass in setOf("Lo77;", "Ls77;", "Lq67;", "Lt67;", "Lgk8;"))
+                    Telegram1341PushRemoteMessageDeleteFingerprint.methodOrNull
+                else TelegramR8PushRemoteMessageDeleteFingerprint.methodOrNull
+            ) {
                 "Failed to match PushListenerController.lambda\$processRemoteMessage\$6(String, String, long)"
             }
+            val deleteNotificationMethod = when (currentR8UpdateMethod.definingClass) {
+                "Lo77;" -> Telegram1342DeleteNotificationAndroidFingerprint.methodOrNull
+                "Ls77;" -> Telegram1342DeleteNotificationWebFingerprint.methodOrNull
+                else -> null
+            }
+            if (currentR8UpdateMethod.definingClass in setOf("Lo77;", "Ls77;")) {
+                requireNotNull(deleteNotificationMethod) {
+                    "Missing 13.4.2 delete notification controller callback"
+                }
+            }
             val notificationCall = when (currentR8UpdateMethod.definingClass) {
+                "Lo77;" -> Triple("Lmk7;", "M", listOf("Lmc6;", "Z"))
+                "Ls77;" -> Triple("Lqk7;", "M", listOf("Loc6;", "Z"))
+                "Lq67;" -> Triple("Lkj7;", "M", listOf("Lpb6;", "Z"))
+                "Lt67;" -> Triple("Loj7;", "M", listOf("Lsb6;", "Z"))
+                "Lgk8;" -> Triple("Loy8;", "M", listOf("Lal7;", "Z"))
                 "Lorg/telegram/messenger/wp;" -> Triple(
                     "Lorg/telegram/messenger/nt;", "M", listOf("La0/h;", "Z"),
                 )
@@ -289,8 +395,8 @@ val telegramAntiDeletePatch = bytecodePatch(
                     reference.parameterTypes == notificationCall.third && reference.returnType == "V"
             }
             val messageDeletedNotificationIndex = when (notificationCallIndexes.size) {
-                // Earlier Android/Plus DEX layouts expose two calls. The false-flag
-                // call is the delete route; retain the true-flag reaction route.
+                // Telegram/Web/Plus 13.4.1 DEX layouts expose two calls. The
+                // false-flag call is the delete route; retain the true-flag reaction route.
                 2 -> {
                     val falseFlagCalls = notificationCallIndexes.filter { index ->
                         val registers = invokeRegisters(pushInstructions[index]) ?: return@filter false

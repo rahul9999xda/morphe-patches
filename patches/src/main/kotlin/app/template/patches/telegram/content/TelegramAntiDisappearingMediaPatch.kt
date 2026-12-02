@@ -13,6 +13,16 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.telegram.Telegram1342MessageObjectSecretMediaAndroidFingerprint
+import app.template.patches.telegram.Telegram1342MessageObjectSecretMediaWebFingerprint
+import app.template.patches.telegram.Telegram1342SecretMediaViewerCloseAndroidFingerprint
+import app.template.patches.telegram.Telegram1342SecretMediaViewerCloseWebFingerprint
+import app.template.patches.telegram.Telegram1341MessageObjectSecretMediaAndroidFingerprint
+import app.template.patches.telegram.Telegram1341MessageObjectSecretMediaWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400MessageObjectSecretMediaFingerprint
+import app.template.patches.telegram.Telegram1341SecretMediaViewerCloseAndroidFingerprint
+import app.template.patches.telegram.Telegram1341SecretMediaViewerCloseWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400SecretMediaViewerCloseFingerprint
 import app.template.patches.telegram.Telegram1340MessageObjectIsSecretMediaInstanceNormalFingerprint
 import app.template.patches.telegram.Telegram1340MessageObjectIsSecretMediaInstanceWebFingerprint
 import app.template.patches.telegram.Telegram1340SecretMediaViewerCloseNormalFingerprint
@@ -107,6 +117,11 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
 
     execute {
         val currentR8Methods = listOf(
+            Telegram1342MessageObjectSecretMediaAndroidFingerprint,
+            Telegram1342MessageObjectSecretMediaWebFingerprint,
+            Telegram1341MessageObjectSecretMediaAndroidFingerprint,
+            Telegram1341MessageObjectSecretMediaWebFingerprint,
+            TelegramPlus13400MessageObjectSecretMediaFingerprint,
             Telegram1340MessageObjectIsSecretMediaInstanceNormalFingerprint,
             Telegram1340MessageObjectIsSecretMediaInstanceWebFingerprint,
             Telegram1331MessageObjectIsSecretMediaNormalFingerprint,
@@ -144,8 +159,23 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         val current1340Web = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Ldw6;"
+        val current1341Android = currentR8Methods.size == 1 &&
+            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().definingClass == "Lmy6;"
+        val current1341Web = currentR8Methods.size == 1 &&
+            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().definingClass == "Lny6;"
+        val current1341Plus = currentR8Methods.size == 1 &&
+            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().definingClass == "Lob8;"
+        val current1342Android = currentR8Methods.size == 1 &&
+            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().definingClass == "Ljz6;"
+        val current1342Web = currentR8Methods.size == 1 &&
+            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().definingClass == "Llz6;"
         require(
-            current1331 || current1340Android || current1340Web || (currentR8Methods.size == 3 && legacyMethods.isEmpty()) ||
+            current1331 || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || current1342Android || current1342Web || (currentR8Methods.size == 3 && legacyMethods.isEmpty()) ||
                 (currentR8Methods.isEmpty() && legacyMethods.size == 7)
         ) {
             "Could not uniquely resolve current R8 or complete legacy secret-media classifiers: " +
@@ -161,7 +191,20 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             current1340Web -> Telegram1340SecretMediaViewerCloseWebFingerprint
             else -> null
         }
+        val current1342CloseFingerprint = when {
+            current1342Android -> Telegram1342SecretMediaViewerCloseAndroidFingerprint
+            current1342Web -> Telegram1342SecretMediaViewerCloseWebFingerprint
+            else -> null
+        }
+        val current1341CloseFingerprint = when {
+            current1341Android -> Telegram1341SecretMediaViewerCloseAndroidFingerprint
+            current1341Web -> Telegram1341SecretMediaViewerCloseWebFingerprint
+            current1341Plus -> TelegramPlus13400SecretMediaViewerCloseFingerprint
+            else -> null
+        }
         val closeMethods = listOfNotNull(
+            current1342CloseFingerprint?.methodOrNull,
+            current1341CloseFingerprint?.methodOrNull,
             current1340CloseFingerprint?.methodOrNull,
             // Telegram 13.3.1 uses the same R8 e(ZZ)Z signature as the
             // existing current-R8 fingerprint. Do not register a second,
@@ -174,6 +217,14 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             "Expected exactly one current R8 SecretMediaViewer close method, found ${closeMethods.size}"
         }
         val closeMethod = closeMethods.single()
+        if (current1342Android || current1342Web || current1341Android || current1341Web || current1341Plus || current1340Android || current1340Web) {
+            require(closeMethod.accessFlags and 0x8 == 0) {
+                "Current SecretMediaViewer close callback must be an instance method"
+            }
+            require(closeMethod.implementation!!.registerCount >= 4) {
+                "Current SecretMediaViewer close callback has insufficient scratch registers"
+            }
+        }
         val instructions = requireNotNull(closeMethod.implementation) {
             "SecretMediaViewer close method has no implementation"
         }.instructions.toList()
@@ -183,32 +234,55 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 reference.name == "run" && reference.parameterTypes.isEmpty() && reference.returnType == "V"
         }
 
-        val messageClassifier = if (current1331 || current1340Android || current1340Web) currentR8Methods.single()
-            else currentR8Methods.first { it.name == "l4" || it.name == "A6" }
-        val plusClassifier = messageClassifier.definingClass in setOf("Lorg/telegram/messenger/x20;", "Lorg/telegram/messenger/z20;")
+        val messageClassifier = if (
+            current1331 || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || current1342Android || current1342Web
+        ) currentR8Methods.single() else currentR8Methods.first { it.name == "l4" || it.name == "A6" }
+        require(messageClassifier.accessFlags and 0x8 == 0) {
+            "MessageObject secret-media classifier must be an instance method"
+        }
+        val plusClassifier = messageClassifier.definingClass in setOf(
+            "Lorg/telegram/messenger/x20;", "Lorg/telegram/messenger/z20;", "Lob8;",
+        )
         // n0 is the animation/transition completion callback in 13.3.1.
-        // The one-shot close callback remains o1 in both current and legacy
-        // Android/Web builds; selecting n0 also sees a second Runnable.run().
-        val callbackFieldName = "o1"
-        val callbackIndex = if (plusClassifier) {
+        // The one-shot close callback is o1 in Telegram/Web and D0 in Plus 13.4.0.0.
+        // Plus 13.4.0.0's c(ZZ)Z close method has boolean p1/p2 parameters; its
+        // callback is loaded from D0 and its active MessageObject is viewer.w0.
+        val callbackFieldName = if (current1341Plus) "D0" else "o1"
+        val callbackIndex = if (plusClassifier && !current1341Plus) {
             require(runIndexes.size == 1) {
-                "Expected one Plus close-time Runnable.run() callback, found ${runIndexes.size}"
+                "Expected one legacy Plus close-time Runnable.run() callback, found ${runIndexes.size}"
             }
             runIndexes.single()
         } else {
+            // Current Android/Web use SecretMediaViewer.g0 + o1. Plus 13.4.0.0
+            // uses w0 + D0. Verify both exact fields and their receiver register.
+            val activeMessageFieldName = if (current1341Plus) "w0" else "g0"
+            val activeMessageFieldIndexes = instructions.indices.filter { index ->
+                val instruction = instructions[index]
+                val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                instruction.opcode == Opcode.IGET_OBJECT &&
+                    (instruction as? TwoRegisterInstruction)?.registerB == 0 &&
+                    reference?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
+                    reference.name == activeMessageFieldName &&
+                    reference.type == messageClassifier.definingClass
+            }
+            require(activeMessageFieldIndexes.isNotEmpty()) {
+                "Could not verify SecretMediaViewer.$activeMessageFieldName as the active MessageObject field"
+            }
+
             val callbackFieldIndexes = instructions.indices.filter { index ->
                 val reference = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
                 val registers = instructions[index] as? TwoRegisterInstruction
-                instructions[index].opcode == Opcode.IGET_OBJECT && registers?.registerA == 1 &&
+                instructions[index].opcode == Opcode.IGET_OBJECT &&
+                    registers?.registerA == 1 && registers?.registerB == 0 &&
                     reference?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
                     reference.name == callbackFieldName && reference.type == "Ljava/lang/Runnable;"
             }
             require(callbackFieldIndexes.size == 1) {
-                "Expected one SecretMediaViewer.o1 close-callback read, found ${callbackFieldIndexes.size}"
+                "Expected one SecretMediaViewer.$callbackFieldName close-callback read, found ${callbackFieldIndexes.size}"
             }
             val callbackFieldIndex = callbackFieldIndexes.single()
-            val callbackReceiverRegister =
-                (instructions[callbackFieldIndex] as TwoRegisterInstruction).registerA
+            val callbackReceiverRegister = (instructions[callbackFieldIndex] as TwoRegisterInstruction).registerA
             val closeCallbackRuns = runIndexes.filter { index ->
                 val instruction = instructions[index]
                 val receiver = when (instruction) {
@@ -218,26 +292,46 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 }
                 index > callbackFieldIndex && receiver == callbackReceiverRegister
             }
-            require(closeCallbackRuns.size == 1) {
-                "Expected exactly one close callback Runnable.run() using the active callback register, found ${closeCallbackRuns.size}"
+            require(closeCallbackRuns.isNotEmpty()) {
+                "No close callback Runnable.run() follows the active callback field register"
             }
-            closeCallbackRuns.single()
+            // Plus 13.4.0.0 has a second Runnable.run() for E1. Bind D0 to the
+            // nearest call after its field load so the later animation callback is untouched.
+            closeCallbackRuns.minByOrNull { it - callbackFieldIndex }!!
         }
         require(callbackIndex in runIndexes) { "Resolved callback index is not a Runnable.run() call" }
 
-        val replacement = if (plusClassifier) {
-            // Plus synthetic close animation receives the active MessageObject as p2.
-            """
-                if-eqz p1, :morphe_skip_expiry_callback
-                if-eqz p2, :morphe_run_expiry_callback
-                invoke-virtual {p2}, ${messageClassifier.definingClass}->A6()Z
-                move-result v2
-                if-nez v2, :morphe_skip_expiry_callback
-                :morphe_run_expiry_callback
-                invoke-interface {p1}, Ljava/lang/Runnable;->run()V
-                :morphe_skip_expiry_callback
-            """.trimIndent()
-        } else {
+        val replacement = when {
+            current1341Plus -> {
+                // Plus 13.4.0.0 stores the active MessageObject in SecretMediaViewer.w0
+                // and the close callback in D0. Do not treat p1/p2 as objects: c(ZZ)Z
+                // receives two booleans there, which would create a verifier failure.
+                """
+                    iget-object v2, v0, Lorg/telegram/ui/SecretMediaViewer;->w0:Lob8;
+                    if-eqz v2, :morphe_run_expiry_callback
+                    invoke-virtual {v2}, ${messageClassifier.definingClass}->${messageClassifier.name}()Z
+                    move-result v2
+                    if-nez v2, :morphe_skip_expiry_callback
+                    :morphe_run_expiry_callback
+                    invoke-interface {v1}, Ljava/lang/Runnable;->run()V
+                    :morphe_skip_expiry_callback
+                """.trimIndent()
+            }
+            plusClassifier -> {
+                // Historical Plus synthetic close animation receives its active
+                // MessageObject and callback in the original p2/p1 parameter slots.
+                """
+                    if-eqz p1, :morphe_skip_expiry_callback
+                    if-eqz p2, :morphe_run_expiry_callback
+                    invoke-virtual {p2}, ${messageClassifier.definingClass}->A6()Z
+                    move-result v2
+                    if-nez v2, :morphe_skip_expiry_callback
+                    :morphe_run_expiry_callback
+                    invoke-interface {p1}, Ljava/lang/Runnable;->run()V
+                    :morphe_skip_expiry_callback
+                """.trimIndent()
+            }
+            else -> {
             val messageClass = messageClassifier.definingClass
             val classifierName = messageClassifier.name
             """
@@ -250,6 +344,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 invoke-interface {v1}, Ljava/lang/Runnable;->run()V
                 :morphe_skip_expiry_callback
             """.trimIndent()
+            }
         }
         // Secret-media callback is skipped, but the surrounding close method
         // still clears the callback field and completes the viewer lifecycle normally.

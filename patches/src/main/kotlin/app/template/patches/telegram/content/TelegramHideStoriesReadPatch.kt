@@ -7,6 +7,12 @@ import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.StoriesReadReceiptFlowFingerprint
 import app.template.patches.telegram.StoriesReadReceiptFlowLegacyFingerprint
+import app.template.patches.telegram.Telegram1342StoriesReadReceiptAndroidFingerprint
+import app.template.patches.telegram.Telegram1342StoriesReadReceiptWebFingerprint
+import app.template.patches.telegram.Telegram1341StoriesReadReceiptAndroidFingerprint
+import app.template.patches.telegram.Telegram1341StoriesReadReceiptWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400StoriesReadReceiptFingerprint
+import app.template.patches.telegram.TelegramPlus13400StoriesReadReceiptByDialogFingerprint
 import app.template.patches.telegram.Telegram1340StoriesReadReceiptNormalFingerprint
 import app.template.patches.telegram.Telegram1340StoriesReadReceiptWebFingerprint
 import app.template.patches.telegram.Telegram1331StoriesReadReceiptNormalFingerprint
@@ -40,6 +46,11 @@ val telegramHideStoriesReadPatch = bytecodePatch(
         // StoryItem, boolean)Z and O1(long)V. Both construct
         // TL_stories_readStories, so both must be stopped on Plus.
         val currentR8Methods = listOfNotNull(
+            Telegram1342StoriesReadReceiptAndroidFingerprint.methodOrNull,
+            Telegram1342StoriesReadReceiptWebFingerprint.methodOrNull,
+            Telegram1341StoriesReadReceiptAndroidFingerprint.methodOrNull,
+            Telegram1341StoriesReadReceiptWebFingerprint.methodOrNull,
+            TelegramPlus13400StoriesReadReceiptFingerprint.methodOrNull,
             Telegram1340StoriesReadReceiptNormalFingerprint.methodOrNull,
             Telegram1340StoriesReadReceiptWebFingerprint.methodOrNull,
             Telegram1331StoriesReadReceiptNormalFingerprint.methodOrNull,
@@ -49,7 +60,8 @@ val telegramHideStoriesReadPatch = bytecodePatch(
             TelegramPlus13221R8StoriesReadReceiptFingerprint.methodOrNull
                 ?: TelegramPlusR8StoriesReadReceiptFingerprint.methodOrNull,
         ).distinct()
-        val plusDialogMethod = TelegramPlus13221R8StoriesReadReceiptByDialogFingerprint.methodOrNull
+        val plusDialogMethod = TelegramPlus13400StoriesReadReceiptByDialogFingerprint.methodOrNull
+            ?: TelegramPlus13221R8StoriesReadReceiptByDialogFingerprint.methodOrNull
             ?: TelegramPlusR8StoriesReadReceiptByDialogFingerprint.methodOrNull
 
         if (currentR8Methods.isNotEmpty() || plusDialogMethod != null) {

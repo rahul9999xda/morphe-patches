@@ -12,6 +12,18 @@ import app.template.patches.telegram.SharedConfigGetDevicePerformanceClassFinger
 import app.template.patches.telegram.UserConfigGetMaxAccountCountFingerprint
 import app.template.patches.telegram.UserConfigHasPremiumOnAccountsFingerprint
 import app.template.patches.telegram.UserConfigIsPremiumFingerprint
+import app.template.patches.telegram.Telegram1342PremiumUserAndroidFingerprint
+import app.template.patches.telegram.Telegram1342PremiumUserWebFingerprint
+import app.template.patches.telegram.Telegram1342UserConfigPremiumAndroidFingerprint
+import app.template.patches.telegram.Telegram1342UserConfigPremiumWebFingerprint
+import app.template.patches.telegram.Telegram1341PremiumUserAndroidFingerprint
+import app.template.patches.telegram.Telegram1341PremiumUserWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400PremiumUserFingerprint
+import app.template.patches.telegram.Telegram1341UserConfigPremiumAndroidFingerprint
+import app.template.patches.telegram.Telegram1341UserConfigPremiumWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400UserConfigPremiumFingerprint
+import app.template.patches.telegram.TelegramPlus13400UserConfigHasPremiumOnAccountsFingerprint
+import app.template.patches.telegram.TelegramPlus13400UserConfigGetMaxAccountCountFingerprint
 import app.template.patches.telegram.Telegram1340PremiumUserNormalFingerprint
 import app.template.patches.telegram.Telegram1340PremiumUserWebFingerprint
 import app.template.patches.telegram.Telegram1340UserConfigPremiumNormalFingerprint
@@ -58,7 +70,12 @@ val telegramPremiumPatch = bytecodePatch(
         // non-null method across targets: doing so used to leave Plus without a
         // controller entitlement hook.
         val premiumUserMethod = requireNotNull(
-            Telegram1340PremiumUserNormalFingerprint.methodOrNull
+            Telegram1342PremiumUserAndroidFingerprint.methodOrNull
+                ?: Telegram1342PremiumUserWebFingerprint.methodOrNull
+                ?: Telegram1341PremiumUserAndroidFingerprint.methodOrNull
+                ?: Telegram1341PremiumUserWebFingerprint.methodOrNull
+                ?: TelegramPlus13400PremiumUserFingerprint.methodOrNull
+                ?: Telegram1340PremiumUserNormalFingerprint.methodOrNull
                 ?: Telegram1340PremiumUserWebFingerprint.methodOrNull
                 ?: Telegram1331PremiumUserNormalFingerprint.methodOrNull
                 ?: Telegram1331PremiumUserWebFingerprint.methodOrNull
@@ -78,7 +95,12 @@ val telegramPremiumPatch = bytecodePatch(
         // state. Plus 13.2.2.1 uses lm1.H()Z; the older Plus jm1.H()Z fingerprint remains independent. The old
         // named UserConfig fingerprint remains a legacy-only fallback.
         val userConfigPremium = requireNotNull(
-            Telegram1340UserConfigPremiumNormalFingerprint.methodOrNull
+            Telegram1342UserConfigPremiumAndroidFingerprint.methodOrNull
+                ?: Telegram1342UserConfigPremiumWebFingerprint.methodOrNull
+                ?: Telegram1341UserConfigPremiumAndroidFingerprint.methodOrNull
+                ?: Telegram1341UserConfigPremiumWebFingerprint.methodOrNull
+                ?: TelegramPlus13400UserConfigPremiumFingerprint.methodOrNull
+                ?: Telegram1340UserConfigPremiumNormalFingerprint.methodOrNull
                 ?: Telegram1340UserConfigPremiumWebFingerprint.methodOrNull
                 ?: Telegram1331UserConfigPremiumNormalFingerprint.methodOrNull
                 ?: Telegram1331UserConfigPremiumWebFingerprint.methodOrNull
@@ -117,7 +139,8 @@ val telegramPremiumPatch = bytecodePatch(
         // account-count initialization side effect (lm1.z0) when overriding
         // the getter; simply returning 999 left the cached count stale.
         val hasPremiumOnAccounts =
-            TelegramPlus13221R8UserConfigHasPremiumOnAccountsFingerprint.methodOrNull
+            TelegramPlus13400UserConfigHasPremiumOnAccountsFingerprint.methodOrNull
+                ?: TelegramPlus13221R8UserConfigHasPremiumOnAccountsFingerprint.methodOrNull
                 ?: TelegramPlusR8UserConfigHasPremiumOnAccountsFingerprint.methodOrNull
                 ?: UserConfigHasPremiumOnAccountsFingerprint.methodOrNull
         hasPremiumOnAccounts?.addInstructions(0, """
@@ -126,7 +149,8 @@ val telegramPremiumPatch = bytecodePatch(
         """)
 
         val plusMaxAccountCount =
-            TelegramPlus13221R8UserConfigGetMaxAccountCountFingerprint.methodOrNull
+            TelegramPlus13400UserConfigGetMaxAccountCountFingerprint.methodOrNull
+                ?: TelegramPlus13221R8UserConfigGetMaxAccountCountFingerprint.methodOrNull
                 ?: TelegramPlusR8UserConfigGetMaxAccountCountFingerprint.methodOrNull
         if (plusMaxAccountCount != null) {
             // Keep the stock SharedPreferences initialization and one-time
@@ -139,7 +163,7 @@ val telegramPremiumPatch = bytecodePatch(
             require(returnIndex >= 0) { "Plus UserConfig max-account-count method has no RETURN" }
             plusMaxAccountCount.addInstructions(returnIndex, """
                 const/16 v0, 0x3E7
-                sput v0, ${plusMaxAccountCount.definingClass}->z0:I
+                sput v0, ${plusMaxAccountCount.definingClass}->${if (plusMaxAccountCount.definingClass == "Luae;") "O0" else "z0"}:I
             """)
         } else {
             UserConfigGetMaxAccountCountFingerprint.methodOrNull?.addInstructions(0, """

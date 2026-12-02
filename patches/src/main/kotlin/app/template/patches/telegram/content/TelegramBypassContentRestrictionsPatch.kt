@@ -10,6 +10,16 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
+import app.template.patches.telegram.Telegram1342ChatNoForwardsAndroidFingerprint
+import app.template.patches.telegram.Telegram1342ChatNoForwardsWebFingerprint
+import app.template.patches.telegram.Telegram1342UserFullNoForwardsAndroidFingerprint
+import app.template.patches.telegram.Telegram1342UserFullNoForwardsWebFingerprint
+import app.template.patches.telegram.Telegram1341ChatNoForwardsAndroidFingerprint
+import app.template.patches.telegram.Telegram1341ChatNoForwardsWebFingerprint
+import app.template.patches.telegram.Telegram1341UserFullNoForwardsAndroidFingerprint
+import app.template.patches.telegram.Telegram1341UserFullNoForwardsWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400ChatNoForwardsFingerprint
+import app.template.patches.telegram.TelegramPlus13400UserFullNoForwardsFingerprint
 import app.template.patches.telegram.Telegram1340IsChatNoForwardsNormalFingerprint
 import app.template.patches.telegram.Telegram1340IsChatNoForwardsWebFingerprint
 import app.template.patches.telegram.Telegram1340IsUserFullNoForwardsNormalFingerprint
@@ -102,6 +112,16 @@ val telegramBypassContentRestrictionsPatch = bytecodePatch(
 
     execute {
         val currentR8Methods = listOf(
+            Telegram1342ChatNoForwardsAndroidFingerprint,
+            Telegram1342ChatNoForwardsWebFingerprint,
+            Telegram1342UserFullNoForwardsAndroidFingerprint,
+            Telegram1342UserFullNoForwardsWebFingerprint,
+            Telegram1341ChatNoForwardsAndroidFingerprint,
+            Telegram1341ChatNoForwardsWebFingerprint,
+            Telegram1341UserFullNoForwardsAndroidFingerprint,
+            Telegram1341UserFullNoForwardsWebFingerprint,
+            TelegramPlus13400ChatNoForwardsFingerprint,
+            TelegramPlus13400UserFullNoForwardsFingerprint,
             Telegram1340IsChatNoForwardsNormalFingerprint,
             Telegram1340IsChatNoForwardsWebFingerprint,
             Telegram1340IsUserFullNoForwardsNormalFingerprint,

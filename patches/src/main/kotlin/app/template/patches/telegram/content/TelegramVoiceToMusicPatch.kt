@@ -6,6 +6,11 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.MessageObjectIsMusicFingerprint
+import app.template.patches.telegram.Telegram1342DocumentIsMusicAndroidFingerprint
+import app.template.patches.telegram.Telegram1342DocumentIsMusicWebFingerprint
+import app.template.patches.telegram.Telegram1341DocumentIsMusicAndroidFingerprint
+import app.template.patches.telegram.Telegram1341DocumentIsMusicWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400DocumentIsMusicFingerprint
 import app.template.patches.telegram.Telegram1340DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1340DocumentIsMusicWebFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicNormalFingerprint
@@ -36,7 +41,12 @@ val telegramVoiceToMusicPatch = bytecodePatch(
 
     execute {
         val currentDocumentClassifier =
-            Telegram1340DocumentIsMusicNormalFingerprint.methodOrNull
+            Telegram1342DocumentIsMusicAndroidFingerprint.methodOrNull
+                ?: Telegram1342DocumentIsMusicWebFingerprint.methodOrNull
+                ?: Telegram1341DocumentIsMusicAndroidFingerprint.methodOrNull
+                ?: Telegram1341DocumentIsMusicWebFingerprint.methodOrNull
+                ?: TelegramPlus13400DocumentIsMusicFingerprint.methodOrNull
+                ?: Telegram1340DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: Telegram1340DocumentIsMusicWebFingerprint.methodOrNull
                 ?: Telegram1331DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: Telegram1331DocumentIsMusicWebFingerprint.methodOrNull
@@ -46,32 +56,73 @@ val telegramVoiceToMusicPatch = bytecodePatch(
                 ?: TelegramPlusR8DocumentIsMusicFingerprint.methodOrNull
 
         if (currentDocumentClassifier != null) {
-            // The audited Android/Web J3(Document) and Plus R5(Document) classifiers
-            // return false for voice audio attributes. Promote only that case; all other
-            // documents fall through to the original native classifier.
-            currentDocumentClassifier.addInstructions(0, """
-                if-eqz p0, :morphe_voice_music_original
-                iget-object v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
-                if-eqz v0, :morphe_voice_music_original
-                const/4 v1, 0x0
-                :morphe_voice_music_loop
-                invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
-                move-result v2
-                if-ge v1, v2, :morphe_voice_music_original
-                invoke-virtual {v0, v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
-                move-result-object v2
-                instance-of v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}TL_documentAttributeAudio;
-                if-eqz v3, :morphe_voice_music_next
-                iget-boolean v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}DocumentAttribute;->voice:Z
-                if-eqz v3, :morphe_voice_music_original
-                const/4 v0, 0x1
-                return v0
-                :morphe_voice_music_next
-                add-int/lit8 v1, v1, 0x1
-                goto :morphe_voice_music_loop
-                :morphe_voice_music_original
-                nop
-            """)
+            // The audited Android/Web J3(Document) methods have five local registers.
+            // Plus Y2(Document) has only three locals, so its parameter p0 aliases v3.
+            // Use p0 as a temporary there only after saving the original Document in v2,
+            // and restore p0 on every fall-through path before the native classifier runs.
+            if (currentDocumentClassifier.definingClass == "Lob8;") {
+                require(currentDocumentClassifier.accessFlags and 0x8 != 0) {
+                    "Plus 13.4.0.0 Y2(Document) must be static for the compact p0 restore path"
+                }
+                require(currentDocumentClassifier.implementation!!.registerCount >= 4) {
+                    "Plus 13.4.0.0 Y2(Document) has insufficient registers for the compact voice classifier"
+                }
+                currentDocumentClassifier.addInstructions(0, """
+                    move-object v2, p0
+                    if-eqz p0, :morphe_voice_music_restore
+                    iget-object v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
+                    if-eqz v0, :morphe_voice_music_restore
+                    const/4 v1, 0x0
+                    :morphe_voice_music_plus_loop
+                    invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
+                    move-result p0
+                    if-ge v1, p0, :morphe_voice_music_restore
+                    invoke-virtual {v0, v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+                    move-result-object p0
+                    add-int/lit8 v1, v1, 0x1
+                    instance-of v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}TL_documentAttributeAudio;
+                    if-eqz v0, :morphe_voice_music_plus_reload
+                    iget-boolean v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}DocumentAttribute;->voice:Z
+                    if-nez v0, :morphe_voice_music_plus_true
+                    goto :morphe_voice_music_restore
+                    :morphe_voice_music_plus_reload
+                    iget-object v0, v2, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
+                    goto :morphe_voice_music_plus_loop
+                    :morphe_voice_music_plus_true
+                    const/4 v0, 0x1
+                    return v0
+                    :morphe_voice_music_restore
+                    move-object p0, v2
+                    nop
+                """)
+            } else {
+                require(currentDocumentClassifier.implementation!!.registerCount >= 6) {
+                    "Telegram 13.4.1 J3(Document) has insufficient scratch registers"
+                }
+                currentDocumentClassifier.addInstructions(0, """
+                    if-eqz p0, :morphe_voice_music_original
+                    iget-object v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
+                    if-eqz v0, :morphe_voice_music_original
+                    const/4 v1, 0x0
+                    :morphe_voice_music_loop
+                    invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
+                    move-result v2
+                    if-ge v1, v2, :morphe_voice_music_original
+                    invoke-virtual {v0, v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+                    move-result-object v2
+                    instance-of v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}TL_documentAttributeAudio;
+                    if-eqz v3, :morphe_voice_music_next
+                    iget-boolean v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}DocumentAttribute;->voice:Z
+                    if-eqz v3, :morphe_voice_music_original
+                    const/4 v0, 0x1
+                    return v0
+                    :morphe_voice_music_next
+                    add-int/lit8 v1, v1, 0x1
+                    goto :morphe_voice_music_loop
+                    :morphe_voice_music_original
+                    nop
+                """)
+            }
         } else {
             // Older named-class builds retain their independent MessageObject hook.
             MessageObjectIsMusicFingerprint.method.addInstructions(

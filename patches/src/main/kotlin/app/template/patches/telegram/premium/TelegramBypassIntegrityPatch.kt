@@ -14,6 +14,12 @@ import app.template.patches.telegram.SafetyNetCheckFingerprint
 import app.template.patches.telegram.TelegramR8ConnectionManagerCertificateFingerprint
 import app.template.patches.telegram.TelegramPlusR8CertificateHashFingerprint
 import app.template.patches.telegram.TelegramPlus13221R8CertificateHashFingerprint
+import app.template.patches.telegram.TelegramPlus13400ConnectionManagerCertificateFingerprint
+import app.template.patches.telegram.Telegram1342SafetyNetCheckAndroidFingerprint
+import app.template.patches.telegram.Telegram1342SafetyNetCheckWebFingerprint
+import app.template.patches.telegram.Telegram1341SafetyNetCheckAndroidFingerprint
+import app.template.patches.telegram.Telegram1341SafetyNetCheckWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400SafetyNetCheckFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -82,6 +88,8 @@ val telegramBypassIntegrityPatch = bytecodePatch(
         val certMethod = AndroidUtilitiesGetCertFingerprintFingerprint.methodOrNull
         val plusCertMethod = TelegramPlus13221R8CertificateHashFingerprint.methodOrNull
             ?: TelegramPlusR8CertificateHashFingerprint.methodOrNull
+        val currentPlusCertificateMethod = TelegramPlus13400ConnectionManagerCertificateFingerprint.methodOrNull
+        val currentR8CertificateMethod = TelegramR8ConnectionManagerCertificateFingerprint.methodOrNull
         if (certMethod != null) {
             certMethod.addInstructions(0, """
                 const-string v0, "$certHash"
@@ -94,34 +102,89 @@ val telegramBypassIntegrityPatch = bytecodePatch(
                 const-string v0, "$certHash"
                 return-object v0
             """)
+        } else if (currentPlusCertificateMethod != null) {
+            // Plus 13.4.0.0 computes its certificate hash inline through Utilities.g([B).
+            // Replace only that exact call; do not match other Utilities.g overloads.
+            val method = currentPlusCertificateMethod
+            val instructions = method.implementation!!.instructions
+            val certificateCallIndexes = instructions.mapIndexedNotNull { index, instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                index.takeIf {
+                    reference?.definingClass == "Lorg/telegram/messenger/Utilities;" &&
+                        reference.name == "g" && reference.parameterTypes == listOf("[B") &&
+                        reference.returnType == "Ljava/lang/String;"
+                }
+            }
+            require(certificateCallIndexes.size == 1) {
+                "Expected one Plus 13.4.0.0 Utilities.g([B)String certificate call, found ${certificateCallIndexes.size}"
+            }
+            val index = certificateCallIndexes.single()
+            require(instructions.elementAt(index + 1).opcode == Opcode.MOVE_RESULT_OBJECT) {
+                "Plus 13.4.0.0 certificate helper result is not move-result-object"
+            }
+            val resultRegister = (instructions.elementAt(index + 1) as OneRegisterInstruction).registerA
+            require(resultRegister in 0..255) { "Certificate result register v$resultRegister cannot be encoded by const-string" }
+            method.replaceInstruction(index, "const-string v$resultRegister, \"$certHash\"")
+            method.replaceInstruction(index + 1, "nop")
+        } else if (currentR8CertificateMethod != null) {
+            // Telegram/Web 13.4.1 computes the certificate hash inline through Utilities.f([B).
+            // Replace only the exact SHA-256 call and preserve the constructor's TLS setup.
+            val method = currentR8CertificateMethod
+            val instructions = method.implementation!!.instructions
+            val certificateCallIndexes = instructions.mapIndexedNotNull { index, instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                index.takeIf {
+                    reference?.definingClass == "Lorg/telegram/messenger/Utilities;" &&
+                        reference.name == "f" && reference.parameterTypes == listOf("[B") &&
+                        reference.returnType == "Ljava/lang/String;"
+                }
+            }
+            require(certificateCallIndexes.size == 1) {
+                "Expected one Telegram/Web Utilities.f([B)String certificate call, found ${certificateCallIndexes.size}"
+            }
+            val index = certificateCallIndexes.single()
+            require(instructions.elementAt(index + 1).opcode == Opcode.MOVE_RESULT_OBJECT) {
+                "Telegram/Web certificate helper result is not move-result-object"
+            }
+            val resultRegister = (instructions.elementAt(index + 1) as OneRegisterInstruction).registerA
+            require(resultRegister in 0..255) { "Certificate result register v$resultRegister cannot be encoded by const-string" }
+            method.replaceInstruction(index, "const-string v$resultRegister, \"$certHash\"")
+            method.replaceInstruction(index + 1, "nop")
         } else {
-            // Telegram/Web 13.2.2 computes the certificate hash inline in the
-            // ConnectionsManager constructor. Replace only the SHA-256 hex call's
-            // result register, leaving the surrounding X.509 parsing and TLS setup intact.
-            val currentMatches = TelegramR8ConnectionManagerCertificateFingerprint.matchAllOrNull().orEmpty()
-            val callMatches = if (currentMatches.isNotEmpty()) currentMatches
-                else plusCertificateFingerprintCallSite.matchAllOrNull().orEmpty()
+            val callMatches = plusCertificateFingerprintCallSite.matchAllOrNull().orEmpty()
             if (callMatches.isEmpty()) {
                 error("Certificate fingerprint method/call-site not found for '$detectedPackageName'")
             }
             callMatches.forEach { match ->
                 match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
-                    val resultInstruction = match.method.getInstruction<OneRegisterInstruction>(index + 1)
                     require(match.method.getInstruction(index + 1).opcode == Opcode.MOVE_RESULT_OBJECT) {
                         "Certificate fingerprint call is not followed by move-result-object"
                     }
-                    val resultRegister = resultInstruction.registerA
+                    val resultRegister = match.method.getInstruction<OneRegisterInstruction>(index + 1).registerA
+                    require(resultRegister in 0..255) {
+                        "Certificate result register v$resultRegister cannot be encoded by const-string"
+                    }
                     match.method.replaceInstruction(index, "const-string v$resultRegister, \"$certHash\"")
                     match.method.replaceInstruction(index + 1, "nop")
                 }
             }
         }
 
+        // Current Android/Web 13.4.1/13.4.2 and Plus 13.4.0.0 callbacks are explicitly
+        // identified; retain the generic fingerprint as a legacy fallback.
+        val safetyNetCheckMethod = requireNotNull(
+            Telegram1342SafetyNetCheckAndroidFingerprint.methodOrNull
+                ?: Telegram1342SafetyNetCheckWebFingerprint.methodOrNull
+                ?: Telegram1341SafetyNetCheckAndroidFingerprint.methodOrNull
+                ?: TelegramPlus13400SafetyNetCheckFingerprint.methodOrNull
+                ?: SafetyNetCheckFingerprint.methodOrNull
+        ) { "Missing attestation callback with basicIntegrity/ctsProfileMatch parsing" }
+
         // Force only the boolean results of JSONObject.optBoolean("basicIntegrity")
         // and optBoolean("ctsProfileMatch") to true. Do not match diagnostic strings:
         // replacing an arbitrary instruction two slots after those strings can corrupt
         // a later String argument and fail verification.
-        SafetyNetCheckFingerprint.method.apply {
+        safetyNetCheckMethod.apply {
             val instructions = implementation!!.instructions
             val resultIndices = instructions.mapIndexedNotNull { index, instruction ->
                 if (instruction.opcode != Opcode.CONST_STRING) return@mapIndexedNotNull null
@@ -136,6 +199,8 @@ val telegramBypassIntegrityPatch = bytecodePatch(
                     methodRef != null &&
                     methodRef.definingClass == "Lorg/json/JSONObject;" &&
                     methodRef.name == "optBoolean" &&
+                    methodRef.parameterTypes == listOf("Ljava/lang/String;") &&
+                    methodRef.returnType == "Z" &&
                     result?.opcode == Opcode.MOVE_RESULT
                 ) index + 2 else null
             }.distinct().sortedDescending()
@@ -145,6 +210,9 @@ val telegramBypassIntegrityPatch = bytecodePatch(
             }
             resultIndices.forEach { patchIndex ->
                 val register = getInstruction<OneRegisterInstruction>(patchIndex).registerA
+                require(register in 0..15) {
+                    "SafetyNet optBoolean result register v$register cannot be encoded by const/4"
+                }
                 replaceInstruction(patchIndex, "const/4 v$register, 0x1")
             }
         }

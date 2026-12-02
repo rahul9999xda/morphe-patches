@@ -15,6 +15,11 @@ import app.template.patches.telegram.TelegramPlus13221R8IsAppUpdateAvailableFing
 import app.template.patches.telegram.PlusR8HasPendingAppUpdateFingerprint
 import app.template.patches.telegram.TelegramPlus13221R8HasPendingAppUpdateFingerprint
 import app.template.patches.telegram.TelegramR8IsAppUpdateAvailableWebFingerprint
+import app.template.patches.telegram.Telegram1342UpdateObjectStoreAndroidFingerprint
+import app.template.patches.telegram.Telegram1342UpdateObjectStoreWebFingerprint
+import app.template.patches.telegram.Telegram1341UpdateObjectStoreAndroidFingerprint
+import app.template.patches.telegram.Telegram1341UpdateObjectStoreWebFingerprint
+import app.template.patches.telegram.TelegramPlus13400UpdateObjectStoreFingerprint
 import app.template.patches.telegram.Telegram1340UpdateObjectStoreNormalFingerprint
 import app.template.patches.telegram.Telegram1340UpdateObjectStoreWebFingerprint
 import app.template.patches.telegram.TelegramR8CheckPromoInfoInternalNormalFingerprint
@@ -81,7 +86,12 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
             // exact SPUT_OBJECT writes to those fields with a null store. This clears
             // any previously cached update instead of leaving stale update state behind. The legacy named predicate remains above.
             val updateStores = (
-                telegramR8UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
+                Telegram1342UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
+                    Telegram1342UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
+                    Telegram1341UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
+                    Telegram1341UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
+                    TelegramPlus13400UpdateObjectStoreFingerprint.matchAllOrNull().orEmpty() +
+                    telegramR8UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
                     telegramR8UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty()
                 ).distinctBy { match -> match.method to match.instructionMatches.map { it.index } }
             if (updateStores.isNotEmpty()) {
