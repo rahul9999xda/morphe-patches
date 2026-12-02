@@ -619,6 +619,12 @@ val telegramMorpheSettingsPatch = bytecodePatch(
 
 
         when {
+            // The 13.4.2 and 13.4.1 branches above already validate their own
+            // Application.onCreate fingerprint and inject MorpheForwardingRuntime.
+            // Do not fall through to the pre-R8 ApplicationLoader fallback here:
+            // modern Telegram builds do not contain postInitApplication().
+            current1342Profile != null -> Unit
+            current1341Profile != null -> Unit
             currentAndroid != null -> {
                 requireNotNull(Telegram1340ApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.4.0 Application.onCreate()V"
