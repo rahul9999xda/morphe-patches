@@ -742,20 +742,21 @@ public final class MorpheForwardingRuntime {
                 ? ((InvocationTargetException) error).getCause() : error;
     }
 
-    public final class MorpheForwardingRuntime {
-
-    // Existing outer-class fields and methods...
-
-    /** Resolves an exact obfuscated method regardless of Java visibility. */
+       /** Resolves an exact method regardless of Java visibility or inheritance. */
     private static Method findExactMethod(Class<?> owner, String name, Class<?>... parameters)
             throws NoSuchMethodException {
-        // Keep the complete existing method body unchanged.
+        for (Class<?> type = owner; type != null && type != Object.class; type = type.getSuperclass()) {
+            try {
+                Method method = type.getDeclaredMethod(name, parameters);
+                method.setAccessible(true);
+                return method;
+            } catch (NoSuchMethodException ignored) {
+                // Continue through the superclass chain.
+            }
+        }
+        throw new NoSuchMethodException(owner.getName() + "." + name
+                + java.util.Arrays.toString(parameters));
     }
-
-    private static final class RuntimeProfile {
-        // Existing RuntimeProfile implementation...
-    }
-}
     
     private static final class RuntimeProfile {
         final boolean currentR8;
