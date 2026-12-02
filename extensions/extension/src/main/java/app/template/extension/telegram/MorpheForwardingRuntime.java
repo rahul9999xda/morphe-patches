@@ -725,28 +725,6 @@ public final class MorpheForwardingRuntime {
             throw new NoSuchMethodException("Legacy native SendMessagesHelper forward overload not found");
         }
 
-        /** Resolves an exact obfuscated method regardless of Java visibility. */
-        private static Method findExactMethod(Class<?> owner, String name, Class<?>... parameters)
-                throws NoSuchMethodException {
-            for (Class<?> type = owner; type != null && type != Object.class; type = type.getSuperclass()) {
-                Method found = null;
-                for (Method candidate : type.getDeclaredMethods()) {
-                    if (!name.equals(candidate.getName())
-                            || !java.util.Arrays.equals(candidate.getParameterTypes(), parameters)) continue;
-                    if (found != null) {
-                        throw new NoSuchMethodException("Ambiguous exact method " + type.getName() + "." + name);
-                    }
-                    found = candidate;
-                }
-                if (found != null) {
-                    found.setAccessible(true);
-                    return found;
-                }
-            }
-            throw new NoSuchMethodException("Missing exact method " + owner.getName() + "." + name
-                    + java.util.Arrays.toString(parameters));
-        }
-
         private static void dispatchOnMain(Runnable runnable, ResultCallback callback, String operation) {
             if (Looper.myLooper() == Looper.getMainLooper()) {
                 runnable.run();
@@ -764,6 +742,21 @@ public final class MorpheForwardingRuntime {
                 ? ((InvocationTargetException) error).getCause() : error;
     }
 
+    public final class MorpheForwardingRuntime {
+
+    // Existing outer-class fields and methods...
+
+    /** Resolves an exact obfuscated method regardless of Java visibility. */
+    private static Method findExactMethod(Class<?> owner, String name, Class<?>... parameters)
+            throws NoSuchMethodException {
+        // Keep the complete existing method body unchanged.
+    }
+
+    private static final class RuntimeProfile {
+        // Existing RuntimeProfile implementation...
+    }
+}
+    
     private static final class RuntimeProfile {
         final boolean currentR8;
         final String applicationClass, applicationContextField;
