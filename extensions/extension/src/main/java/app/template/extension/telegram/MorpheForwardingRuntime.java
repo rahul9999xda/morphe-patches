@@ -351,7 +351,7 @@ public final class MorpheForwardingRuntime {
                                       final ResultCallback callback) {
             // FORWARD alone uses Telegram's native forwardMessages RPC. The copy path
             // below never enters this method or the q0(...) overload.
-            if (source == null || !source.isTelegramForwardable()) {
+            if (source == null || !source.canForward()) {
                 if (callback != null) callback.onFailure(new IllegalStateException(
                         "Telegram marks this message as not forwardable"));
                 return;
