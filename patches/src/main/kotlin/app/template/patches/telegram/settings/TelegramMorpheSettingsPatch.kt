@@ -264,6 +264,47 @@ val telegramMorpheSettingsPatch = bytecodePatch(
         val legacyAndroid = telegramSettingsRowsLegacyFingerprint.methodOrNull
         val legacyWeb = telegramWebSettingsRowsLegacyFingerprint.methodOrNull
 
+        fun injectStartup(
+            startupClass: String,
+            startupName: String,
+            runtimeInstallInstructions: String,
+            expectedReturnCount: Int,
+        ) {
+            var startupFound = false
+            classDefForEach { classDef ->
+                if (classDef.type != startupClass) return@classDefForEach
+                startupFound = true
+                val startupMethod = mutableClassDefBy(classDef).methods.firstOrNull {
+                    it.name == startupName && it.parameterTypes.isEmpty() && it.returnType == "V"
+                } ?: error("Could not resolve editable startup method $startupClass->$startupName()V")
+                val startupInstructions = requireNotNull(startupMethod.instructionsOrNull) {
+                    "Startup method $startupClass->$startupName()V has no implementation"
+                }
+                val returnIndexes = startupInstructions.mapIndexedNotNull { index, instruction ->
+                    index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
+                }
+                if (expectedReturnCount > 0) {
+                    require(returnIndexes.size == expectedReturnCount) {
+                        "Unexpected startup control flow for $startupClass->$startupName()V: expected $expectedReturnCount RETURN_VOID sites, found ${returnIndexes.size}"
+                    }
+                } else {
+                    require(returnIndexes.isNotEmpty()) {
+                        "Startup method $startupClass->$startupName()V has no RETURN_VOID exit"
+                    }
+                }
+                require(startupMethod.implementation!!.registerCount > 0) {
+                    "Startup method $startupClass->$startupName()V has no register available for the profile argument"
+                }
+                // Telegram 13.4.2/13.4.1/13.4.0 and the retained legacy R8 Application.onCreate methods
+                // have a widget-process early return followed by the main-app startup path.
+                // Install only before the final/main-process return. ApplicationLoader has
+                // one return and remains a separate legacy fallback.
+                startupMethod.addInstructions(returnIndexes.last(), runtimeInstallInstructions)
+            }
+            require(startupFound) { "Could not find Telegram Application startup class $startupClass" }
+        }
+
+
         val legacyRowBuilderMatches = listOf(
             currentAndroid, currentWeb, legacyR8Android, legacyR8Web, legacyAndroid, legacyWeb,
         ).count { it != null }
@@ -354,84 +395,80 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                         userConfigFieldMethod.parameterTypes.map { it.toString() } == current1342Profile.parameterTypes.map { it.toString() } &&
                         userConfigFieldMethod.returnType == current1342Profile.returnType
                 ) { "UserConfig.n field fingerprint resolved outside ProfileActivity.createView(Context)" }
-                val runtimeFingerprints = if (androidProfile) listOf(
-                    Telegram1342UserConfigClientIdAndroidFieldFingerprint,
-                    Telegram1342NotificationCenterAndroidGetInstanceFingerprint,
-                    Telegram1342NotificationCenterAndroidAddObserverFingerprint,
-                    Telegram1342NotificationCenterAndroidDelegateFingerprint,
-                    Telegram1342NotificationCenterAndroidPostFingerprint,
-                    Telegram1342MessageNotificationAndroidFingerprint,
-                    Telegram1342MessageObjectAndroidOwnerFieldFingerprint,
-                    Telegram1342MessageObjectAndroidTextFieldFingerprint,
-                    Telegram1342MessageObjectAndroidCanForwardFingerprint,
-                    Telegram1342AccountInstanceAndroidFactoryFingerprint,
-                    Telegram1342SendHelperAndroidInstanceFingerprint,
-                    Telegram1342SendHelperAndroidForwardFingerprint,
-                    Telegram1342ForwardOptionsAndroidDefaultFingerprint,
-                    Telegram1342SendHelperAndroidCopyFingerprint,
-                    Telegram1342SendHelperAndroidCopySendFingerprint,
-                    Telegram1342SendHelperAndroidTextCopyFingerprint,
-                ) else listOf(
-                    Telegram1342UserConfigClientIdWebFieldFingerprint,
-                    Telegram1342NotificationCenterWebGetInstanceFingerprint,
-                    Telegram1342NotificationCenterWebAddObserverFingerprint,
-                    Telegram1342NotificationCenterWebDelegateFingerprint,
-                    Telegram1342NotificationCenterWebPostFingerprint,
-                    Telegram1342MessageNotificationWebFingerprint,
-                    Telegram1342MessageObjectWebOwnerFieldFingerprint,
-                    Telegram1342MessageObjectWebTextFieldFingerprint,
-                    Telegram1342MessageObjectWebCanForwardFingerprint,
-                    Telegram1342AccountInstanceWebFactoryFingerprint,
-                    Telegram1342SendHelperWebInstanceFingerprint,
-                    Telegram1342SendHelperWebForwardFingerprint,
-                    Telegram1342ForwardOptionsWebDefaultFingerprint,
-                    Telegram1342SendHelperWebCopyFingerprint,
-                    Telegram1342SendHelperWebCopySendFingerprint,
-                    Telegram1342SendHelperWebTextCopyFingerprint,
+                val runtimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1342UserConfigClientIdAndroidFieldFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterAndroidAddObserverFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterAndroidDelegateFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterAndroidPostFingerprint.methodOrNull,
+                    Telegram1342MessageNotificationAndroidFingerprint.methodOrNull,
+                    Telegram1342MessageObjectAndroidOwnerFieldFingerprint.methodOrNull,
+                    Telegram1342MessageObjectAndroidTextFieldFingerprint.methodOrNull,
+                    Telegram1342MessageObjectAndroidCanForwardFingerprint.methodOrNull,
+                    Telegram1342AccountInstanceAndroidFactoryFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidInstanceFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidForwardFingerprint.methodOrNull,
+                    Telegram1342ForwardOptionsAndroidDefaultFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidCopyFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidCopySendFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidTextCopyFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1342UserConfigClientIdWebFieldFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterWebGetInstanceFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterWebAddObserverFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterWebDelegateFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterWebPostFingerprint.methodOrNull,
+                    Telegram1342MessageNotificationWebFingerprint.methodOrNull,
+                    Telegram1342MessageObjectWebOwnerFieldFingerprint.methodOrNull,
+                    Telegram1342MessageObjectWebTextFieldFingerprint.methodOrNull,
+                    Telegram1342MessageObjectWebCanForwardFingerprint.methodOrNull,
+                    Telegram1342AccountInstanceWebFactoryFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebInstanceFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebForwardFingerprint.methodOrNull,
+                    Telegram1342ForwardOptionsWebDefaultFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebCopyFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebCopySendFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebTextCopyFingerprint.methodOrNull,
                 )
-                runtimeFingerprints.forEach { fingerprint -> requireNotNull(fingerprint.methodOrNull) {
-                    "Missing a verified Telegram 13.4.2 Morphe runtime fingerprint"
-                } }
-                val staticRuntimeFingerprints = if (androidProfile) listOf(
-                    Telegram1342NotificationCenterAndroidGetInstanceFingerprint,
-                    Telegram1342AccountInstanceAndroidFactoryFingerprint,
-                    Telegram1342SendHelperAndroidInstanceFingerprint,
-                    Telegram1342ForwardOptionsAndroidDefaultFingerprint,
-                    Telegram1342SendHelperAndroidTextCopyFingerprint,
-                ) else listOf(
-                    Telegram1342NotificationCenterWebGetInstanceFingerprint,
-                    Telegram1342AccountInstanceWebFactoryFingerprint,
-                    Telegram1342SendHelperWebInstanceFingerprint,
-                    Telegram1342ForwardOptionsWebDefaultFingerprint,
-                    Telegram1342SendHelperWebTextCopyFingerprint,
+                require(runtimeMethods.size == 16) {
+                    "A Telegram 13.4.2 Morphe runtime fingerprint did not resolve"
+                }
+                val staticRuntimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1342NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
+                    Telegram1342AccountInstanceAndroidFactoryFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidInstanceFingerprint.methodOrNull,
+                    Telegram1342ForwardOptionsAndroidDefaultFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidTextCopyFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1342NotificationCenterWebGetInstanceFingerprint.methodOrNull,
+                    Telegram1342AccountInstanceWebFactoryFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebInstanceFingerprint.methodOrNull,
+                    Telegram1342ForwardOptionsWebDefaultFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebTextCopyFingerprint.methodOrNull,
                 )
-                staticRuntimeFingerprints.forEach { fingerprint ->
-                    val method = requireNotNull(fingerprint.methodOrNull) {
-                        "Missing static Telegram 13.4.2 runtime factory"
-                    }
+                require(staticRuntimeMethods.size == 5) { "A Telegram 13.4.2 static runtime fingerprint did not resolve" }
+                staticRuntimeMethods.forEach { method ->
                     require(method.accessFlags and 0x8 != 0) {
                         "Telegram 13.4.2 runtime factory ${method.definingClass}->${method.name} is not static"
                     }
                 }
-                val instanceRuntimeFingerprints = if (androidProfile) listOf(
-                    Telegram1342NotificationCenterAndroidAddObserverFingerprint,
-                    Telegram1342NotificationCenterAndroidPostFingerprint,
-                    Telegram1342MessageObjectAndroidCanForwardFingerprint,
-                    Telegram1342SendHelperAndroidForwardFingerprint,
-                    Telegram1342SendHelperAndroidCopyFingerprint,
-                    Telegram1342SendHelperAndroidCopySendFingerprint,
-                ) else listOf(
-                    Telegram1342NotificationCenterWebAddObserverFingerprint,
-                    Telegram1342NotificationCenterWebPostFingerprint,
-                    Telegram1342MessageObjectWebCanForwardFingerprint,
-                    Telegram1342SendHelperWebForwardFingerprint,
-                    Telegram1342SendHelperWebCopyFingerprint,
-                    Telegram1342SendHelperWebCopySendFingerprint,
+                val instanceRuntimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1342NotificationCenterAndroidAddObserverFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterAndroidPostFingerprint.methodOrNull,
+                    Telegram1342MessageObjectAndroidCanForwardFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidForwardFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidCopyFingerprint.methodOrNull,
+                    Telegram1342SendHelperAndroidCopySendFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1342NotificationCenterWebAddObserverFingerprint.methodOrNull,
+                    Telegram1342NotificationCenterWebPostFingerprint.methodOrNull,
+                    Telegram1342MessageObjectWebCanForwardFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebForwardFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebCopyFingerprint.methodOrNull,
+                    Telegram1342SendHelperWebCopySendFingerprint.methodOrNull,
                 )
-                instanceRuntimeFingerprints.forEach { fingerprint ->
-                    val method = requireNotNull(fingerprint.methodOrNull) {
-                        "Missing instance Telegram 13.4.2 runtime method"
-                    }
+                require(instanceRuntimeMethods.size == 6) { "A Telegram 13.4.2 instance runtime fingerprint did not resolve" }
+                instanceRuntimeMethods.forEach { method ->
                     require(method.accessFlags and 0x8 == 0) {
                         "Telegram 13.4.2 runtime method ${method.definingClass}->${method.name} unexpectedly static"
                     }
@@ -496,84 +533,78 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                         userConfigFieldMethod.parameterTypes.map { it.toString() } == current1341Profile.parameterTypes.map { it.toString() } &&
                         userConfigFieldMethod.returnType == current1341Profile.returnType
                 ) { "UserConfig.n field fingerprint resolved outside ProfileActivity.createView(Context)" }
-                val runtimeFingerprints = if (androidProfile) listOf(
-                    Telegram1341UserConfigClientIdAndroidFieldFingerprint,
-                    Telegram1341NotificationCenterAndroidGetInstanceFingerprint,
-                    Telegram1341NotificationCenterAndroidAddObserverFingerprint,
-                    Telegram1341NotificationCenterAndroidDelegateFingerprint,
-                    Telegram1341NotificationCenterAndroidPostFingerprint,
-                    Telegram1341MessageNotificationAndroidFingerprint,
-                    Telegram1341MessageObjectAndroidOwnerFieldFingerprint,
-                    Telegram1341MessageObjectAndroidTextFieldFingerprint,
-                    Telegram1341MessageObjectAndroidCanForwardFingerprint,
-                    Telegram1341AccountInstanceAndroidFactoryFingerprint,
-                    Telegram1341SendHelperAndroidInstanceFingerprint,
-                    Telegram1341SendHelperAndroidForwardFingerprint,
-                    Telegram1341ForwardOptionsAndroidDefaultFingerprint,
-                    Telegram1341SendHelperAndroidCopyFingerprint,
-                    Telegram1341SendHelperAndroidCopySendFingerprint,
-                    Telegram1341SendHelperAndroidTextCopyFingerprint,
-                ) else listOf(
-                    Telegram1341UserConfigClientIdWebFieldFingerprint,
-                    Telegram1341NotificationCenterWebGetInstanceFingerprint,
-                    Telegram1341NotificationCenterWebAddObserverFingerprint,
-                    Telegram1341NotificationCenterWebDelegateFingerprint,
-                    Telegram1341NotificationCenterWebPostFingerprint,
-                    Telegram1341MessageNotificationWebFingerprint,
-                    Telegram1341MessageObjectWebOwnerFieldFingerprint,
-                    Telegram1341MessageObjectWebTextFieldFingerprint,
-                    Telegram1341MessageObjectWebCanForwardFingerprint,
-                    Telegram1341AccountInstanceWebFactoryFingerprint,
-                    Telegram1341SendHelperWebInstanceFingerprint,
-                    Telegram1341SendHelperWebForwardFingerprint,
-                    Telegram1341ForwardOptionsWebDefaultFingerprint,
-                    Telegram1341SendHelperWebCopyFingerprint,
-                    Telegram1341SendHelperWebCopySendFingerprint,
-                    Telegram1341SendHelperWebTextCopyFingerprint,
+                val runtimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1341UserConfigClientIdAndroidFieldFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterAndroidAddObserverFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterAndroidDelegateFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterAndroidPostFingerprint.methodOrNull,
+                    Telegram1341MessageNotificationAndroidFingerprint.methodOrNull,
+                    Telegram1341MessageObjectAndroidOwnerFieldFingerprint.methodOrNull,
+                    Telegram1341MessageObjectAndroidTextFieldFingerprint.methodOrNull,
+                    Telegram1341MessageObjectAndroidCanForwardFingerprint.methodOrNull,
+                    Telegram1341AccountInstanceAndroidFactoryFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidInstanceFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidForwardFingerprint.methodOrNull,
+                    Telegram1341ForwardOptionsAndroidDefaultFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidCopyFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidCopySendFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidTextCopyFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1341UserConfigClientIdWebFieldFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterWebGetInstanceFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterWebAddObserverFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterWebDelegateFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterWebPostFingerprint.methodOrNull,
+                    Telegram1341MessageNotificationWebFingerprint.methodOrNull,
+                    Telegram1341MessageObjectWebOwnerFieldFingerprint.methodOrNull,
+                    Telegram1341MessageObjectWebTextFieldFingerprint.methodOrNull,
+                    Telegram1341MessageObjectWebCanForwardFingerprint.methodOrNull,
+                    Telegram1341AccountInstanceWebFactoryFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebInstanceFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebForwardFingerprint.methodOrNull,
+                    Telegram1341ForwardOptionsWebDefaultFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebCopyFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebCopySendFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebTextCopyFingerprint.methodOrNull,
                 )
-                runtimeFingerprints.forEach { fingerprint -> requireNotNull(fingerprint.methodOrNull) {
-                    "Missing a verified Telegram 13.4.1 Morphe runtime fingerprint"
-                } }
-                val staticRuntimeFingerprints = if (androidProfile) listOf(
-                    Telegram1341NotificationCenterAndroidGetInstanceFingerprint,
-                    Telegram1341AccountInstanceAndroidFactoryFingerprint,
-                    Telegram1341SendHelperAndroidInstanceFingerprint,
-                    Telegram1341ForwardOptionsAndroidDefaultFingerprint,
-                    Telegram1341SendHelperAndroidTextCopyFingerprint,
-                ) else listOf(
-                    Telegram1341NotificationCenterWebGetInstanceFingerprint,
-                    Telegram1341AccountInstanceWebFactoryFingerprint,
-                    Telegram1341SendHelperWebInstanceFingerprint,
-                    Telegram1341ForwardOptionsWebDefaultFingerprint,
-                    Telegram1341SendHelperWebTextCopyFingerprint,
+                require(runtimeMethods.size == 16) { "A Telegram 13.4.1 Morphe runtime fingerprint did not resolve" }
+                val staticRuntimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1341NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
+                    Telegram1341AccountInstanceAndroidFactoryFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidInstanceFingerprint.methodOrNull,
+                    Telegram1341ForwardOptionsAndroidDefaultFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidTextCopyFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1341NotificationCenterWebGetInstanceFingerprint.methodOrNull,
+                    Telegram1341AccountInstanceWebFactoryFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebInstanceFingerprint.methodOrNull,
+                    Telegram1341ForwardOptionsWebDefaultFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebTextCopyFingerprint.methodOrNull,
                 )
-                staticRuntimeFingerprints.forEach { fingerprint ->
-                    val method = requireNotNull(fingerprint.methodOrNull) {
-                        "Missing static Telegram 13.4.1 runtime factory"
-                    }
+                require(staticRuntimeMethods.size == 5) { "A Telegram 13.4.1 static runtime fingerprint did not resolve" }
+                staticRuntimeMethods.forEach { method ->
                     require(method.accessFlags and 0x8 != 0) {
                         "Telegram 13.4.1 runtime factory ${method.definingClass}->${method.name} is not static"
                     }
                 }
-                val instanceRuntimeFingerprints = if (androidProfile) listOf(
-                    Telegram1341NotificationCenterAndroidAddObserverFingerprint,
-                    Telegram1341NotificationCenterAndroidPostFingerprint,
-                    Telegram1341MessageObjectAndroidCanForwardFingerprint,
-                    Telegram1341SendHelperAndroidForwardFingerprint,
-                    Telegram1341SendHelperAndroidCopyFingerprint,
-                    Telegram1341SendHelperAndroidCopySendFingerprint,
-                ) else listOf(
-                    Telegram1341NotificationCenterWebAddObserverFingerprint,
-                    Telegram1341NotificationCenterWebPostFingerprint,
-                    Telegram1341MessageObjectWebCanForwardFingerprint,
-                    Telegram1341SendHelperWebForwardFingerprint,
-                    Telegram1341SendHelperWebCopyFingerprint,
-                    Telegram1341SendHelperWebCopySendFingerprint,
+                val instanceRuntimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1341NotificationCenterAndroidAddObserverFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterAndroidPostFingerprint.methodOrNull,
+                    Telegram1341MessageObjectAndroidCanForwardFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidForwardFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidCopyFingerprint.methodOrNull,
+                    Telegram1341SendHelperAndroidCopySendFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1341NotificationCenterWebAddObserverFingerprint.methodOrNull,
+                    Telegram1341NotificationCenterWebPostFingerprint.methodOrNull,
+                    Telegram1341MessageObjectWebCanForwardFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebForwardFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebCopyFingerprint.methodOrNull,
+                    Telegram1341SendHelperWebCopySendFingerprint.methodOrNull,
                 )
-                instanceRuntimeFingerprints.forEach { fingerprint ->
-                    val method = requireNotNull(fingerprint.methodOrNull) {
-                        "Missing instance Telegram 13.4.1 runtime method"
-                    }
+                require(instanceRuntimeMethods.size == 6) { "A Telegram 13.4.1 instance runtime fingerprint did not resolve" }
+                instanceRuntimeMethods.forEach { method ->
                     require(method.accessFlags and 0x8 == 0) {
                         "Telegram 13.4.1 runtime method ${method.definingClass}->${method.name} unexpectedly static"
                     }
@@ -586,45 +617,6 @@ val telegramMorpheSettingsPatch = bytecodePatch(
             else -> error("Could not uniquely resolve the Telegram Android or Telegram Web Morphe Settings row builder")
         }
 
-        fun injectStartup(
-            startupClass: String,
-            startupName: String,
-            runtimeInstallInstructions: String,
-            expectedReturnCount: Int,
-        ) {
-            var startupFound = false
-            classDefForEach { classDef ->
-                if (classDef.type != startupClass) return@classDefForEach
-                startupFound = true
-                val startupMethod = mutableClassDefBy(classDef).methods.firstOrNull {
-                    it.name == startupName && it.parameterTypes.isEmpty() && it.returnType == "V"
-                } ?: error("Could not resolve editable startup method $startupClass->$startupName()V")
-                val startupInstructions = requireNotNull(startupMethod.instructionsOrNull) {
-                    "Startup method $startupClass->$startupName()V has no implementation"
-                }
-                val returnIndexes = startupInstructions.mapIndexedNotNull { index, instruction ->
-                    index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
-                }
-                if (expectedReturnCount > 0) {
-                    require(returnIndexes.size == expectedReturnCount) {
-                        "Unexpected startup control flow for $startupClass->$startupName()V: expected $expectedReturnCount RETURN_VOID sites, found ${returnIndexes.size}"
-                    }
-                } else {
-                    require(returnIndexes.isNotEmpty()) {
-                        "Startup method $startupClass->$startupName()V has no RETURN_VOID exit"
-                    }
-                }
-                require(startupMethod.implementation!!.registerCount > 0) {
-                    "Startup method $startupClass->$startupName()V has no register available for the profile argument"
-                }
-                // Telegram 13.4.1/13.4.0 and the retained legacy R8 Application.onCreate methods
-                // have a widget-process early return followed by the main-app startup path.
-                // Install only before the final/main-process return. ApplicationLoader has
-                // one return and remains a separate legacy fallback.
-                startupMethod.addInstructions(returnIndexes.last(), runtimeInstallInstructions)
-            }
-            require(startupFound) { "Could not find Telegram Application startup class $startupClass" }
-        }
 
         when {
             currentAndroid != null -> {
