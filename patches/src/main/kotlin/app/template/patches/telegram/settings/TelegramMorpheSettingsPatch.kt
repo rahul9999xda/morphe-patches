@@ -150,6 +150,11 @@ import app.template.patches.telegram.Telegram1340SendHelperWebTextCopyFingerprin
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
 // Pre-R8 / earlier named ApplicationLoader startup remains a separate fallback.
@@ -307,6 +312,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
             startupName: String,
             runtimeInstallInstructions: String,
             expectedReturnCount: Int,
+            expectedProfileId: Int? = null
         ) {
             var startupFound = false
             classDefForEach { classDef ->
@@ -338,6 +344,56 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 // Install only before the final/main-process return. ApplicationLoader has
                 // one return and remains a separate legacy fallback.
                 startupMethod.addInstructions(returnIndexes.last(), runtimeInstallInstructions)
+
+                // Validate the emitted DEX, not only the source string. The previous 13.4.3
+                // APK called install(I) with v0 still holding a NotificationCenter object.
+                // const/4 cannot encode positive profile IDs 8 and 9; use const/16 for them.
+                if (expectedProfileId != null) {
+                    val patchedInstructions = requireNotNull(startupMethod.instructionsOrNull) {
+                        "Startup method $startupClass->$startupName()V lost its instructions after injection"
+                    }
+                    val installIndexes = patchedInstructions.mapIndexedNotNull { index, instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                        index.takeIf {
+                            reference?.definingClass == "Lapp/template/extension/telegram/MorpheForwardingRuntime;" &&
+                                reference.name == "install" && reference.returnType == "V" &&
+                                reference.parameterTypes == listOf("I")
+                        }
+                    }
+                    require(installIndexes.size == 1) {
+                        "Expected exactly one MorpheForwardingRuntime.install(I)V call in $startupClass->$startupName()V; found $installIndexes"
+                    }
+                    val installIndex = installIndexes.single()
+                    require(installIndex > 0) { "Morphe startup install call has no profile constant" }
+                    val invoke = patchedInstructions[installIndex]
+                    val invokeRegisters = when (invoke) {
+                        is FiveRegisterInstruction -> when (invoke.registerCount) {
+                            1 -> listOf(invoke.registerC)
+                            2 -> listOf(invoke.registerC, invoke.registerD)
+                            3 -> listOf(invoke.registerC, invoke.registerD, invoke.registerE)
+                            4 -> listOf(invoke.registerC, invoke.registerD, invoke.registerE, invoke.registerF)
+                            5 -> listOf(invoke.registerC, invoke.registerD, invoke.registerE, invoke.registerF, invoke.registerG)
+                            else -> emptyList()
+                        }
+                        is RegisterRangeInstruction -> (0 until invoke.registerCount)
+                            .map { invoke.startRegister + it }
+                        else -> emptyList()
+                    }
+                    require(invoke.opcode == Opcode.INVOKE_STATIC && invokeRegisters.size == 1) {
+                        "Morphe startup install must be invoke-static with one int register; found $invokeRegisters"
+                    }
+                    val constant = patchedInstructions[installIndex - 1]
+                    val constantRegister = constant as? OneRegisterInstruction
+                    val constantLiteral = constant as? NarrowLiteralInstruction
+                    require(
+                        constant.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) &&
+                            constantRegister?.registerA == invokeRegisters.single() &&
+                            constantLiteral?.narrowLiteral == expectedProfileId.toLong()
+                    ) {
+                        "Invalid Morphe startup profile injection: expected const profile $expectedProfileId " +
+                            "into v${invokeRegisters.single()} immediately before install(I); found $constant"
+                    }
+                }
             }
             require(startupFound) { "Could not find Telegram Application startup class $startupClass" }
         }
@@ -512,9 +568,9 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     }
                 }
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
-                    const/4 v0, 0x${if (androidProfile) "8" else "9"}
+                    const/16 v0, 0x${if (androidProfile) "8" else "9"}
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
-                """.trimIndent(), 2)
+                """.trimIndent(), 2, if (androidProfile) 8 else 9)
             }
             current1342Profile != null -> {
                 val profileInstructions = requireNotNull(current1342Profile.instructionsOrNull) {
@@ -652,7 +708,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/4 v0, 0x${if (androidProfile) "6" else "7"}
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
-                """.trimIndent(), 2)
+                """.trimIndent(), 2, if (androidProfile) 6 else 7)
             }
             current1341Profile != null -> {
                 val profileInstructions = requireNotNull(current1341Profile.instructionsOrNull) {
@@ -788,7 +844,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/4 v0, 0x${if (androidProfile) "4" else "5"}
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
-                """.trimIndent(), 2)
+                """.trimIndent(), 2, if (androidProfile) 4 else 5)
             }
             else -> error("Could not uniquely resolve the Telegram Android or Telegram Web Morphe Settings row builder")
         }
@@ -826,7 +882,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/4 v0, 0x2
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
-                """.trimIndent(), 0)
+                """.trimIndent(), 0, 2)
             }
             currentWeb != null -> {
                 requireNotNull(Telegram1340ApplicationOnCreateFingerprint.methodOrNull) {
@@ -852,7 +908,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/4 v0, 0x3
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
-                """.trimIndent(), 0)
+                """.trimIndent(), 0, 3)
             }
             legacyR8Android != null -> {
                 requireNotNull(TelegramR8ApplicationOnCreateNormalFingerprint.methodOrNull) {
@@ -862,7 +918,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 injectStartup(startupClass, "onCreate", """
                     const/4 v0, 0x0
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
-                """.trimIndent(), 2)
+                """.trimIndent(), 2, 0)
             }
             legacyR8Web != null -> {
                 requireNotNull(TelegramR8ApplicationOnCreateWebFingerprint.methodOrNull) {
@@ -872,7 +928,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 injectStartup(startupClass, "onCreate", """
                     const/4 v0, 0x1
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
-                """.trimIndent(), 2)
+                """.trimIndent(), 2, 1)
             }
             else -> {
                 requireNotNull(postInitApplicationFingerprint.methodOrNull) {

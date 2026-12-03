@@ -320,8 +320,8 @@ val telegramAntiDeletePatch = bytecodePatch(
                 val mapReference = (instructions[mapLookupIndex] as ReferenceInstruction).reference as MethodReference
                 val registers = invokeRegisters(instructions[mapLookupIndex])
                     ?: error("Could not read delete-map lookup registers at instruction $mapLookupIndex")
-                require(registers.size == 3) {
-                    "Expected map + wide-key registers for delete-map lookup; got $registers"
+                require(registers.size == 3 && registers[2] == registers[1] + 1) {
+                    "Expected map + contiguous wide-key registers for delete-map lookup; got $registers"
                 }
                 require(registers.all { it in 0..15 }) {
                     "Delete-map remove invoke cannot encode registers $registers in the 35c format"
@@ -348,6 +348,20 @@ val telegramAntiDeletePatch = bytecodePatch(
                     index,
                     "invoke-virtual {${registers.joinToString(", ") { "v$it" }}}, ${mapReference.definingClass}->l(J)V",
                 )
+                val verifiedRemoval = currentR8UpdateMethod.implementation!!.instructions.elementAt(index)
+                val verifiedRemovalReference =
+                    (verifiedRemoval as? ReferenceInstruction)?.reference as? MethodReference
+                require(
+                    verifiedRemoval.opcode == Opcode.INVOKE_VIRTUAL &&
+                        verifiedRemoval.opcode.format.size == 6 &&
+                        verifiedRemovalReference != null &&
+                        verifiedRemovalReference.definingClass == expectedMapClass &&
+                        verifiedRemovalReference.name == "l" &&
+                        verifiedRemovalReference.parameterTypes == listOf("J") &&
+                        verifiedRemovalReference.returnType == "V"
+                ) {
+                    "Remote-delete map removal did not preserve the original three-code-unit invoke shape"
+                }
             }
 
             // Remote MESSAGE_DELETED push payloads take a second route that bypasses
@@ -486,6 +500,28 @@ val telegramAntiDeletePatch = bytecodePatch(
             }
             pushDeleteMethod.addInstructions(messageDeletedNotificationIndex, "nop\nnop")
             pushDeleteMethod.replaceInstruction(messageDeletedNotificationIndex + 2, "nop")
+
+            val verifiedPushInstructions = requireNotNull(pushDeleteMethod.implementation) {
+                "PushListenerController remote-message handler lost its implementation after suppression"
+            }.instructions.toList()
+            val suppressedCallback = verifiedPushInstructions.drop(messageDeletedNotificationIndex).take(3)
+            require(
+                suppressedCallback.size == 3 &&
+                    suppressedCallback.all { it.opcode == Opcode.NOP } &&
+                    suppressedCallback.sumOf { it.opcode.format.size } == pushCallWidthBytes
+            ) {
+                "Delete notification suppression did not preserve the original three-code-unit callback width"
+            }
+            val remainingDeleteNotificationCalls = verifiedPushInstructions.count { instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                reference?.definingClass == notificationCall.first &&
+                    reference.name == notificationCall.second &&
+                    reference.parameterTypes == notificationCall.third &&
+                    reference.returnType == "V"
+            }
+            require(remainingDeleteNotificationCalls == notificationCallIndexes.size - 1) {
+                "Unexpected notification callback count after Anti-Delete suppression: $remainingDeleteNotificationCalls"
+            }
         } else {
             // Historical named-class and Plus variants retain their original
             // independently audited delete worker and storage hook.
