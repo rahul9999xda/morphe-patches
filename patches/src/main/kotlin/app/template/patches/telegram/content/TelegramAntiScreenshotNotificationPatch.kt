@@ -9,6 +9,8 @@ import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.SendScreenshotMessageSecretFingerprint
 import app.template.patches.telegram.SendScreenshotMessageUserFingerprint
+import app.template.patches.telegram.Telegram1343ScreenshotNotificationAndroidFingerprint
+import app.template.patches.telegram.Telegram1343ScreenshotNotificationWebFingerprint
 import app.template.patches.telegram.Telegram1342ScreenshotNotificationAndroidFingerprint
 import app.template.patches.telegram.Telegram1342ScreenshotNotificationWebFingerprint
 import app.template.patches.telegram.Telegram1341ScreenshotNotificationAndroidFingerprint
@@ -38,6 +40,8 @@ val telegramAntiScreenshotNotificationPatch = bytecodePatch(
         // Telegram/Web use boolean dispatchers; Plus 13.2.2.1 uses the void
         // rg1.H4(User, int, Message) sender. The Plus hook returns void before
         // TL_messages_sendScreenshotNotification is constructed.
+        val currentAndroid1343 = Telegram1343ScreenshotNotificationAndroidFingerprint.methodOrNull
+        val currentWeb1343 = Telegram1343ScreenshotNotificationWebFingerprint.methodOrNull
         val currentAndroid1342 = Telegram1342ScreenshotNotificationAndroidFingerprint.methodOrNull
         val currentWeb1342 = Telegram1342ScreenshotNotificationWebFingerprint.methodOrNull
         val currentAndroid1341 = Telegram1341ScreenshotNotificationAndroidFingerprint.methodOrNull
@@ -52,11 +56,39 @@ val telegramAntiScreenshotNotificationPatch = bytecodePatch(
         val plusCurrent = TelegramPlus13221R8SendScreenshotNotificationFingerprint.methodOrNull
             ?: TelegramPlusSendScreenshotNotificationFingerprint.methodOrNull
 
-        require(listOf(currentAndroid1342, currentWeb1342, currentAndroid1341, currentWeb1341, plus13400, currentAndroid1340, currentWeb1340, currentAndroid, currentWeb, plusCurrent).count { it != null } <= 1) {
+        require(listOf(currentAndroid1343, currentWeb1343, currentAndroid1342, currentWeb1342, currentAndroid1341, currentWeb1341, plus13400, currentAndroid1340, currentWeb1340, currentAndroid, currentWeb, plusCurrent).count { it != null } <= 1) {
             "Ambiguous screenshot-notification dispatcher: more than one target profile matched"
         }
 
         when {
+            currentAndroid1343 != null -> {
+                val method = currentAndroid1343
+                val instructions = requireNotNull(method.implementation) { "Telegram 13.4.3 Android screenshot action method has no implementation" }.instructions.toList()
+                val requestIndexes = instructions.indices.filter { index ->
+                    val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+                    reference?.definingClass == "Lj2a;" && reference.name == "M" &&
+                        reference.parameterTypes == listOf("Lorg/telegram/tgnet/TLObject;", "Lyz6;", "Ljava/lang/String;", "Lv1a;", "Ljava/lang/Object;", "Ljava/util/HashMap;", "Z") && reference.returnType == "V"
+                }
+                require(requestIndexes.size == 1) { "Expected one screenshot-notification request dispatch in Telegram 13.4.3 Android; found ${requestIndexes.size}" }
+                val index = requestIndexes.single()
+                require(method.implementation!!.instructions.elementAt(index).opcode.format.size == 6) { "Telegram 13.4.3 Android screenshot request invoke width changed" }
+                method.addInstructions(index, "nop\nnop")
+                method.replaceInstruction(index + 2, "nop")
+            }
+            currentWeb1343 != null -> {
+                val method = currentWeb1343
+                val instructions = requireNotNull(method.implementation) { "Telegram Web 13.4.3 screenshot action method has no implementation" }.instructions.toList()
+                val requestIndexes = instructions.indices.filter { index ->
+                    val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+                    reference?.definingClass == "Lj3a;" && reference.name == "M" &&
+                        reference.parameterTypes == listOf("Lorg/telegram/tgnet/TLObject;", "Ld07;", "Ljava/lang/String;", "Lv2a;", "Ljava/lang/Object;", "Ljava/util/HashMap;", "Z") && reference.returnType == "V"
+                }
+                require(requestIndexes.size == 1) { "Expected one screenshot-notification request dispatch in Telegram Web 13.4.3; found ${requestIndexes.size}" }
+                val index = requestIndexes.single()
+                require(method.implementation!!.instructions.elementAt(index).opcode.format.size == 6) { "Telegram Web 13.4.3 screenshot request invoke width changed" }
+                method.addInstructions(index, "nop\nnop")
+                method.replaceInstruction(index + 2, "nop")
+            }
             currentAndroid1342 != null -> {
                 val method = currentAndroid1342
                 val instructions = requireNotNull(method.implementation) { "Telegram 13.4.2 screenshot action method has no implementation" }.instructions.toList()

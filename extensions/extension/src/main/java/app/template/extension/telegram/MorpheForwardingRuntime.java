@@ -42,6 +42,8 @@ public final class MorpheForwardingRuntime {
     private static final int PROFILE_TELEGRAM_WEB_1341 = 5;
     private static final int PROFILE_TELEGRAM_ANDROID_1342 = 6;
     private static final int PROFILE_TELEGRAM_WEB_1342 = 7;
+    private static final int PROFILE_TELEGRAM_ANDROID_1343 = 8;
+    private static final int PROFILE_TELEGRAM_WEB_1343 = 9;
 
     private static final ArrayList<Object> OBSERVERS = new ArrayList<>();
     private static final Set<Integer> REGISTERED_ACCOUNTS = new HashSet<>();
@@ -70,7 +72,8 @@ public final class MorpheForwardingRuntime {
         if (profile != PROFILE_TELEGRAM_ANDROID_1331 && profile != PROFILE_TELEGRAM_WEB_1331
                 && profile != PROFILE_TELEGRAM_ANDROID_1340 && profile != PROFILE_TELEGRAM_WEB_1340
                 && profile != PROFILE_TELEGRAM_ANDROID_1341 && profile != PROFILE_TELEGRAM_WEB_1341
-                && profile != PROFILE_TELEGRAM_ANDROID_1342 && profile != PROFILE_TELEGRAM_WEB_1342) {
+                && profile != PROFILE_TELEGRAM_ANDROID_1342 && profile != PROFILE_TELEGRAM_WEB_1342
+                && profile != PROFILE_TELEGRAM_ANDROID_1343 && profile != PROFILE_TELEGRAM_WEB_1343) {
             installInternal(PROFILE_LEGACY);
             return;
         }
@@ -282,7 +285,10 @@ public final class MorpheForwardingRuntime {
 
     private static boolean isNativeMessageObject(Object value, RuntimeProfile mapping) {
         if (value == null) return false;
-        return findField(value.getClass(), mapping.messageOwnerField) != null;
+        try {
+            value.getClass().getField(mapping.messageOwnerField);
+            return true;
+        } catch (Throwable ignored) { return false; }
     }
 
     private static ForwardingMessage toForwardingMessage(int accountId, long dialogId,
@@ -290,31 +296,31 @@ public final class MorpheForwardingRuntime {
         if (messageObject == null) return null;
         try {
             Class<?> messageType = messageObject.getClass();
-            Object owner = requireField(messageType, mapping.messageOwnerField).get(messageObject);
+            Object owner = messageType.getField(mapping.messageOwnerField).get(messageObject);
             if (owner == null) return null;
             Class<?> ownerType = owner.getClass();
-            if (requireField(ownerType, "out").getBoolean(owner)) return null;
-            if (requireField(ownerType, "action").get(owner) != null) return null;
-            boolean protectedContent = requireField(ownerType, "noforwards").getBoolean(owner);
+            if (ownerType.getField("out").getBoolean(owner)) return null;
+            if (ownerType.getField("action").get(owner) != null) return null;
+            boolean protectedContent = ownerType.getField("noforwards").getBoolean(owner);
             if (isSecretDialog(dialogId, mapping, messageType.getClassLoader())) return null;
 
-            Object idValue = requireField(ownerType, "id").get(owner);
+            Object idValue = ownerType.getField("id").get(owner);
             int messageId = ((Number) idValue).intValue();
             CharSequence richText = null;
             try {
-                Object value = requireField(messageType, mapping.messageTextField).get(messageObject);
+                Object value = messageType.getField(mapping.messageTextField).get(messageObject);
                 if (value instanceof CharSequence) richText = (CharSequence) value;
             } catch (Throwable ignored) { }
             String text = richText == null ? "" : richText.toString();
             if (text.isEmpty()) {
-                Object raw = requireField(ownerType, "message").get(owner);
+                Object raw = ownerType.getField("message").get(owner);
                 if (raw != null) text = String.valueOf(raw);
             }
             // FORWARD follows Telegram's own eligibility predicate. COPY remains a
             // separate text-resend operation and does not claim to be a native forward.
             boolean canForward = false;
             try {
-                canForward = Boolean.TRUE.equals(findExactMethod(messageType, mapping.messageCanForwardMethod).invoke(messageObject));
+                canForward = Boolean.TRUE.equals(messageType.getMethod(mapping.messageCanForwardMethod).invoke(messageObject));
             } catch (Throwable ignored) { /* fail closed for forward mode */ }
             // The Bypass content restrictions patch changes Telegram's native noforwards
             // predicates/field reads. Trust MessageObject.canForwardMessage() after that
@@ -339,13 +345,6 @@ public final class MorpheForwardingRuntime {
         return null;
     }
 
-    private static Field requireField(Class<?> type, String name) throws NoSuchFieldException {
-        Field field = findField(type, name);
-        if (field == null) throw new NoSuchFieldException(type.getName() + "." + name);
-        field.setAccessible(true);
-        return field;
-    }
-
     private static final class NativeGateway implements TelegramMessageGateway {
         private final RuntimeProfile mapping;
         NativeGateway(int profile) { mapping = RuntimeProfile.forId(profile); }
@@ -355,6 +354,11 @@ public final class MorpheForwardingRuntime {
                                       final ResultCallback callback) {
             // FORWARD alone uses Telegram's native forwardMessages RPC. The copy path
             // below never enters this method or the q0(...) overload.
+            if (source == null || !source.canForward()) {
+                if (callback != null) callback.onFailure(new IllegalStateException(
+                        "Telegram marks this message as not forwardable"));
+                return;
+            }
             enqueueNativeForward(accountId, source, destinationChatId,
                     false, !showSenderName, callback);
         }
@@ -382,7 +386,7 @@ public final class MorpheForwardingRuntime {
                             // copy-mode flag and drop-author enabled. This is intentionally
                             // separate from the user's Forward action and preserves Telegram's
                             // native webpage, entity, caption and media handling.
-                            Object helper = findExactMethod(helperClass, mapping.sendHelperInstance, int.class)
+                            Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
                                     .invoke(null, accountId);
                             if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
                                     destinationChatId, mapping, loader)) {
@@ -394,7 +398,7 @@ public final class MorpheForwardingRuntime {
                             // must use Telegram's MessageObject composer. The CharSequence-only
                             // text path can lose TL_messageEntityTextUrl targets. c0/b0 creates
                             // a new-message copy; Telegram 13.3.1 and 13.4.x use different names.
-                            Object helper = findExactMethod(helperClass, mapping.sendHelperInstance, int.class)
+                            Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
                                     .invoke(null, accountId);
                             if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
                                     destinationChatId, mapping, loader)) {
@@ -408,7 +412,7 @@ public final class MorpheForwardingRuntime {
                                 throw new IllegalStateException("Original Telegram rich text is unavailable for COPY");
                             }
                             Class<?> accountClass = Class.forName(mapping.accountInstanceClass, false, loader);
-                            Object account = findExactMethod(accountClass, mapping.accountInstanceFactory, int.class).invoke(null, accountId);
+                            Object account = accountClass.getMethod(mapping.accountInstanceFactory, int.class).invoke(null, accountId);
                             Method textCopy = helperClass.getDeclaredMethod(mapping.copyMethod, accountClass,
                                     CharSequence.class, long.class, long.class, boolean.class, int.class, int.class);
                             if (!java.lang.reflect.Modifier.isStatic(textCopy.getModifiers())) {
@@ -424,7 +428,7 @@ public final class MorpheForwardingRuntime {
                         } else {
                             // Native media COPY still uses the independent new-message
                             // SendMessageParams path. It never falls back to q0/forwardMessages.
-                            Object helper = findExactMethod(helperClass, mapping.sendHelperInstance, int.class).invoke(null, accountId);
+                            Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class).invoke(null, accountId);
                             if (mapping.currentR8) {
                                 if (!trySendParamsCopy(helperClass, helper, nativeMessage,
                                         destinationChatId, source.getSourceChatId())) {
@@ -454,28 +458,27 @@ public final class MorpheForwardingRuntime {
                         ClassLoader loader = nativeMessage.getClass().getClassLoader();
                         Class<?> helperClass = Class.forName(mapping.sendHelperClass, false, loader);
                         Object helper = mapping.currentR8
-                                ? findExactMethod(helperClass, mapping.sendHelperInstance, int.class).invoke(null, accountId)
+                                ? helperClass.getMethod(mapping.sendHelperInstance, int.class).invoke(null, accountId)
                                 : helperClass.getMethod("getInstance", int.class).invoke(null, accountId);
                         Method method = mapping.currentR8
                                 ? currentForwardMethod(helperClass, mapping)
                                 : legacyForwardMethod(helperClass, nativeMessage.getClass());
                         ArrayList<Object> messages = new ArrayList<>(Collections.singletonList(nativeMessage));
-                        // Verified against the 13.4.2 DEX implementation of p0(...):
-                        // boolean argument 1 -> TL_messages_forwardMessages.drop_author,
-                        // argument 2 -> drop_media_captions, argument 3 -> with_my_score.
-                        // Keep these semantic positions aligned with Main's working path.
-                        if (mapping.copyAllViaNativeMessageComposer) {
-                            Object options = defaultNativeSendOptions(mapping, loader);
-                            method.invoke(helper, messages, destinationChatId,
-                                    dropAuthor, dropMedia, false,
-                                    0, 0, nativeMessage, -1, 0L, 0L, options);
-                        } else {
-                            // Preserve the known-working Main-repository implementation for
-                            // 13.3.1 and legacy targets. Do not silently reorder its flags.
-                            method.invoke(helper, messages, destinationChatId,
-                                    dropAuthor, false, false,
-                                    0, 0, nativeMessage, -1, 0L, 0L, null);
-                        }
+                        // p0's three booleans follow Telegram's native forward API order:
+                        // withMyScore, dropAuthor, dropMedia. The old adapter incorrectly
+                        // put dropAuthor in withMyScore, leaving author attribution enabled
+                        // and toggling the unrelated game-score option instead.
+                        boolean withMyScore = false;
+                        boolean nativeDropAuthor = dropAuthor;
+                        boolean nativeDropMedia = mapping.currentR8 ? dropMedia : false;
+                        // Telegram 13.4.x's p0(...) dereferences the final options
+                        // parameter (ly6/oy6). Build the client's own default object;
+                        // do not pass null. Older 13.3.1 profiles retain their existing
+                        // argument behavior until their own factory is independently audited.
+                        Object options = defaultNativeSendOptions(mapping, loader);
+                        method.invoke(helper, messages, destinationChatId,
+                                withMyScore, nativeDropAuthor, nativeDropMedia,
+                                0, 0, nativeMessage, -1, 0L, 0L, options);
                         // The native forward method returns a local message identifier (Int),
                         // not a Boolean success flag. Do not reject zero/negative IDs: Telegram's
                         // send queue may legitimately use them. A thrown exception is the
@@ -675,7 +678,7 @@ public final class MorpheForwardingRuntime {
                 throws Exception {
             if (!mapping.copyAllViaNativeMessageComposer) return null;
             Class<?> optionsClass = Class.forName(mapping.forwardOptionsClass, false, loader);
-            Method factory = findExactMethod(optionsClass, "a");
+            Method factory = optionsClass.getMethod("a");
             if (!java.lang.reflect.Modifier.isStatic(factory.getModifiers())
                     || factory.getParameterTypes().length != 0
                     || !optionsClass.isAssignableFrom(factory.getReturnType())) {
@@ -701,7 +704,7 @@ public final class MorpheForwardingRuntime {
                         ? (mapping.applicationClass.endsWith(".t0") ? "org.telegram.messenger.jj" : "org.telegram.messenger.fj")
                         : mapping.messageObjectClass)
                     : "org.telegram.messenger.MessageObject", false, loader);
-            Method method = findExactMethod(helperClass, mapping.forwardMethod, ArrayList.class, long.class,
+            Method method = helperClass.getMethod(mapping.forwardMethod, ArrayList.class, long.class,
                     boolean.class, boolean.class, boolean.class, int.class, int.class,
                     messageClass, int.class, long.class, long.class, forwardOptionsClass);
             method.setAccessible(true);
@@ -740,22 +743,6 @@ public final class MorpheForwardingRuntime {
                 ? ((InvocationTargetException) error).getCause() : error;
     }
 
-       /** Resolves an exact method regardless of Java visibility or inheritance. */
-    private static Method findExactMethod(Class<?> owner, String name, Class<?>... parameters)
-            throws NoSuchMethodException {
-        for (Class<?> type = owner; type != null && type != Object.class; type = type.getSuperclass()) {
-            try {
-                Method method = type.getDeclaredMethod(name, parameters);
-                method.setAccessible(true);
-                return method;
-            } catch (NoSuchMethodException ignored) {
-                // Continue through the superclass chain.
-            }
-        }
-        throw new NoSuchMethodException(owner.getName() + "." + name
-                + java.util.Arrays.toString(parameters));
-    }
-    
     private static final class RuntimeProfile {
         final boolean currentR8;
         final String applicationClass, applicationContextField;
@@ -878,6 +865,20 @@ public final class MorpheForwardingRuntime {
                     "org.telegram.messenger.a", "b", "ri7", "ni7", "f", "a", 1, 4,
                     "k", "v", "w", "", "", "y2a", "B", "p0", "x17", "",
                     "i5", "a", "Z", "w2a", "lz6", "b0", true);
+            // Telegram 13.4.3 exact DEX profiles (Android 74031 / Web 74039):
+            // NotificationCenter xi7/fj7, delegates ti7/bj7; getInstance=f,
+            // addObserver=a, post=k, event=didReceivedNewMessages (1).
+            // MessageObject=yz6/d07; SendMessagesHelper=j2a/j3a; singleton=B,
+            // native forward=p0, native copy composer=b0, enqueue=q0; options=j27/p27.
+            // AccountInstance=h5/i5; static factory=a; text composer=Z.
+            if (id == PROFILE_TELEGRAM_ANDROID_1343) return new RuntimeProfile(true,
+                    "org.telegram.messenger.a", "b", "xi7", "ti7", "f", "a", 1, 4,
+                    "k", "v", "w", "", "", "j2a", "B", "p0", "j27", "",
+                    "h5", "a", "Z", "h2a", "yz6", "b0", true);
+            if (id == PROFILE_TELEGRAM_WEB_1343) return new RuntimeProfile(true,
+                    "org.telegram.messenger.a", "b", "fj7", "bj7", "f", "a", 1, 4,
+                    "k", "v", "w", "", "", "j3a", "B", "p0", "p27", "",
+                    "i5", "a", "Z", "h3a", "d07", "b0", true);
             return new RuntimeProfile(false,
                     "org.telegram.messenger.ApplicationLoader", "applicationContext",
                     "org.telegram.messenger.NotificationCenter",

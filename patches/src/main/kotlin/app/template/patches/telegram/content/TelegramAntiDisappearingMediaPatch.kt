@@ -13,6 +13,10 @@ import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.telegram.Telegram1343MessageObjectSecretMediaAndroidFingerprint
+import app.template.patches.telegram.Telegram1343MessageObjectSecretMediaWebFingerprint
+import app.template.patches.telegram.Telegram1343SecretMediaViewerCloseAndroidFingerprint
+import app.template.patches.telegram.Telegram1343SecretMediaViewerCloseWebFingerprint
 import app.template.patches.telegram.Telegram1342MessageObjectSecretMediaAndroidFingerprint
 import app.template.patches.telegram.Telegram1342MessageObjectSecretMediaWebFingerprint
 import app.template.patches.telegram.Telegram1342SecretMediaViewerCloseAndroidFingerprint
@@ -117,6 +121,8 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
 
     execute {
         val currentR8Methods = listOf(
+            Telegram1343MessageObjectSecretMediaAndroidFingerprint,
+            Telegram1343MessageObjectSecretMediaWebFingerprint,
             Telegram1342MessageObjectSecretMediaAndroidFingerprint,
             Telegram1342MessageObjectSecretMediaWebFingerprint,
             Telegram1341MessageObjectSecretMediaAndroidFingerprint,
@@ -168,6 +174,12 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         val current1341Plus = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Lob8;"
+        val current1343Android = currentR8Methods.size == 1 &&
+            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().definingClass == "Lyz6;"
+        val current1343Web = currentR8Methods.size == 1 &&
+            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().definingClass == "Ld07;"
         val current1342Android = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Ljz6;"
@@ -175,7 +187,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Llz6;"
         require(
-            current1331 || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || current1342Android || current1342Web || (currentR8Methods.size == 3 && legacyMethods.isEmpty()) ||
+            current1331 || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || current1342Android || current1342Web || current1343Android || current1343Web || (currentR8Methods.size == 3 && legacyMethods.isEmpty()) ||
                 (currentR8Methods.isEmpty() && legacyMethods.size == 7)
         ) {
             "Could not uniquely resolve current R8 or complete legacy secret-media classifiers: " +
@@ -191,6 +203,11 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             current1340Web -> Telegram1340SecretMediaViewerCloseWebFingerprint
             else -> null
         }
+        val current1343CloseFingerprint = when {
+            current1343Android -> Telegram1343SecretMediaViewerCloseAndroidFingerprint
+            current1343Web -> Telegram1343SecretMediaViewerCloseWebFingerprint
+            else -> null
+        }
         val current1342CloseFingerprint = when {
             current1342Android -> Telegram1342SecretMediaViewerCloseAndroidFingerprint
             current1342Web -> Telegram1342SecretMediaViewerCloseWebFingerprint
@@ -203,6 +220,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             else -> null
         }
         val closeMethods = listOfNotNull(
+            current1343CloseFingerprint?.methodOrNull,
             current1342CloseFingerprint?.methodOrNull,
             current1341CloseFingerprint?.methodOrNull,
             current1340CloseFingerprint?.methodOrNull,
@@ -217,7 +235,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             "Expected exactly one current R8 SecretMediaViewer close method, found ${closeMethods.size}"
         }
         val closeMethod = closeMethods.single()
-        if (current1342Android || current1342Web || current1341Android || current1341Web || current1341Plus || current1340Android || current1340Web) {
+        if (current1343Android || current1343Web || current1342Android || current1342Web || current1341Android || current1341Web || current1341Plus || current1340Android || current1340Web) {
             require(closeMethod.accessFlags and 0x8 == 0) {
                 "Current SecretMediaViewer close callback must be an instance method"
             }
@@ -235,7 +253,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         }
 
         val messageClassifier = if (
-            current1331 || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || current1342Android || current1342Web
+            current1331 || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || current1342Android || current1342Web || current1343Android || current1343Web
         ) currentR8Methods.single() else currentR8Methods.first { it.name == "l4" || it.name == "A6" }
         require(messageClassifier.accessFlags and 0x8 == 0) {
             "MessageObject secret-media classifier must be an instance method"

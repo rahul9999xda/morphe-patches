@@ -7,6 +7,8 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
+import app.template.patches.telegram.Telegram1343SendTypingAndroidFingerprint
+import app.template.patches.telegram.Telegram1343SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1342SendTypingAndroidFingerprint
 import app.template.patches.telegram.Telegram1342SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1341SendTypingAndroidFingerprint
@@ -44,7 +46,7 @@ private val sendTypingActionFingerprint = Fingerprint(
 @Suppress("unused")
 val telegramHideTypingPatch = bytecodePatch(
     name = "Hide typing indicator",
-    description = "Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.2.2 and Plus 13.2.2.1 builds.",
+    description = "Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.4.3 and supported legacy builds.",
 ) {
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
@@ -55,7 +57,9 @@ val telegramHideTypingPatch = bytecodePatch(
 
     execute {
         val currentR8Method =
-            Telegram1342SendTypingAndroidFingerprint.methodOrNull
+            Telegram1343SendTypingAndroidFingerprint.methodOrNull
+                ?: Telegram1343SendTypingWebFingerprint.methodOrNull
+                ?: Telegram1342SendTypingAndroidFingerprint.methodOrNull
                 ?: Telegram1342SendTypingWebFingerprint.methodOrNull
                 ?: Telegram1341SendTypingAndroidFingerprint.methodOrNull
                 ?: Telegram1341SendTypingWebFingerprint.methodOrNull

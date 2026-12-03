@@ -50,7 +50,13 @@ public final class ForwardingMessage {
     public boolean isSecretChat() { return secretChat; }
     public boolean isServiceMessage() { return serviceMessage; }
     public boolean isProtectedContent() { return protectedContent; }
-    public boolean canForward() { return forwardable && !protectedContent; }
+    /**
+     * The adapter's forwardable value comes from Telegram's effective
+     * MessageObject.canForwardMessage() predicate. Do not re-apply the raw
+     * noforwards bit here: the optional content-restriction bypass deliberately
+     * changes Telegram's effective policy while the raw TL field remains true.
+     */
+    public boolean canForward() { return forwardable; }
     /** Opaque original Telegram object; only a version adapter may interpret it. */
     public Object getNativeMessage() { return nativeMessage; }
 }

@@ -17,6 +17,7 @@ object Constants {
             AppTarget(version = "13.4.0", versionCode = 73711),
             AppTarget(version = "13.4.1", versionCode = 73821),
             AppTarget(version = "13.4.2", versionCode = 73941),
+            AppTarget(version = "13.4.3", versionCode = 74031),
         )
     )
 
@@ -40,6 +41,7 @@ object Constants {
             AppTarget(version = "13.4.0", versionCode = 73719),
             AppTarget(version = "13.4.1", versionCode = 73829),
             AppTarget(version = "13.4.2", versionCode = 73949),
+            AppTarget(version = "13.4.3", versionCode = 74039),
         )
     )
 }

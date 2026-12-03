@@ -16,7 +16,9 @@ import app.template.patches.telegram.PlusR8HasPendingAppUpdateFingerprint
 import app.template.patches.telegram.TelegramPlus13221R8HasPendingAppUpdateFingerprint
 import app.template.patches.telegram.TelegramR8IsAppUpdateAvailableWebFingerprint
 import app.template.patches.telegram.Telegram1342UpdateObjectStoreAndroidFingerprint
+import app.template.patches.telegram.Telegram1343UpdateObjectStoreAndroidFingerprint
 import app.template.patches.telegram.Telegram1342UpdateObjectStoreWebFingerprint
+import app.template.patches.telegram.Telegram1343UpdateObjectStoreWebFingerprint
 import app.template.patches.telegram.Telegram1341UpdateObjectStoreAndroidFingerprint
 import app.template.patches.telegram.Telegram1341UpdateObjectStoreWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400UpdateObjectStoreFingerprint
@@ -86,7 +88,9 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
             // exact SPUT_OBJECT writes to those fields with a null store. This clears
             // any previously cached update instead of leaving stale update state behind. The legacy named predicate remains above.
             val updateStores = (
-                Telegram1342UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
+                Telegram1343UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
+                    Telegram1343UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
+                    Telegram1342UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
                     Telegram1342UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
                     Telegram1341UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
                     Telegram1341UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
