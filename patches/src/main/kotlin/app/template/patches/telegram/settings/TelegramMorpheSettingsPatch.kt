@@ -388,7 +388,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     require(
                         constant.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) &&
                             constantRegister?.registerA == invokeRegisters.single() &&
-                            constantLiteral?.narrowLiteral == expectedProfileId.toLong()
+                            constantLiteral?.narrowLiteral == expectedProfileId
                     ) {
                         "Invalid Morphe startup profile injection: expected const profile $expectedProfileId " +
                             "into v${invokeRegisters.single()} immediately before install(I); found $constant"
