@@ -460,16 +460,14 @@ public final class MorpheForwardingRuntime {
                                 ? currentForwardMethod(helperClass, mapping)
                                 : legacyForwardMethod(helperClass, nativeMessage.getClass());
                         ArrayList<Object> messages = new ArrayList<>(Collections.singletonList(nativeMessage));
-                        // p0's three booleans follow Telegram's native forward API order:
-                        // withMyScore, dropAuthor, dropMedia. The old adapter incorrectly
-                        // put dropAuthor in withMyScore, leaving author attribution enabled
-                        // and toggling the unrelated game-score option instead.
+                        // Verified against the 13.4.2 DEX implementation of p0(...):
+                        // boolean argument 1 -> TL_messages_forwardMessages.drop_author,
+                        // argument 2 -> drop_media_captions, argument 3 -> with_my_score.
+                        // Keep these semantic positions aligned with Main's working path.
                         if (mapping.copyAllViaNativeMessageComposer) {
-                            // Telegram 13.4.0–13.4.2 use the independently audited native
-                            // p0 argument order and require the profile's default options.
                             Object options = defaultNativeSendOptions(mapping, loader);
                             method.invoke(helper, messages, destinationChatId,
-                                    false, dropAuthor, dropMedia,
+                                    dropAuthor, dropMedia, false,
                                     0, 0, nativeMessage, -1, 0L, 0L, options);
                         } else {
                             // Preserve the known-working Main-repository implementation for
