@@ -692,7 +692,13 @@ public final class MorpheForwardingRuntime {
 
         private static Object defaultNativeSendOptions(RuntimeProfile mapping, ClassLoader loader)
                 throws Exception {
-            if (!mapping.copyAllViaNativeMessageComposer) return null;
+            // copyAllViaNativeMessageComposer selects the COPY dispatch strategy; it does
+            // not indicate whether p0/b0 requires its options argument. Telegram 13.4.3
+            // uses b0 only for rich-text/webpage/media COPY, but that method can fall back
+            // into p0(...), which dereferences the options object. The same non-null
+            // profile-default object is required by native FORWARD on 13.4.x.
+            // Keep the older 13.3.1 c0 profile unchanged until its options factory is audited.
+            if (!mapping.currentR8 || !"b0".equals(mapping.copyMessageObjectMethod)) return null;
             Class<?> optionsClass = Class.forName(mapping.forwardOptionsClass, false, loader);
             Method factory = optionsClass.getMethod("a");
             if (!java.lang.reflect.Modifier.isStatic(factory.getModifiers())
