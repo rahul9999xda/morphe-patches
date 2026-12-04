@@ -578,36 +578,53 @@ public final class MorpheSettingsActivity extends Activity {
         final int account;
         try {
             int selectedAccount;
-            // Telegram 13.3.1 moved the selected-account slot into the current
-            // UserConfig R8 classes. The previous d20.t0 lookup belongs to 13.2.x.
+            // Telegram 13.4.3 AccountInstance.h5/i5 exposes UserConfig.b4c/e5c.
+            // DEX confirms both variants store the selected account in static t0:I.
             try {
-                Class<?> config = Class.forName("org.telegram.messenger.y10", false, cl);
+                Class<?> config = Class.forName("org.telegram.messenger.b4c", false, cl);
                 Field selected = findField(config, "t0");
-                if (selected == null) throw new NoSuchFieldException("y10.t0");
+                if (selected == null) throw new NoSuchFieldException("b4c.t0");
                 selected.setAccessible(true);
                 selectedAccount = selected.getInt(null);
-            } catch (Throwable notAndroid1331) {
+            } catch (Throwable notAndroid1343) {
                 try {
-                    Class<?> config = Class.forName("org.telegram.messenger.a20", false, cl);
+                    Class<?> config = Class.forName("org.telegram.messenger.e5c", false, cl);
                     Field selected = findField(config, "t0");
-                    if (selected == null) throw new NoSuchFieldException("a20.t0");
+                    if (selected == null) throw new NoSuchFieldException("e5c.t0");
                     selected.setAccessible(true);
                     selectedAccount = selected.getInt(null);
-                } catch (Throwable notWeb1331) {
+                } catch (Throwable notWeb1343) {
+                    // Telegram 13.3.1 moved the selected-account slot into y10/a20.
                     try {
-                        // Telegram Android/Web 13.2.2 legacy profile.
-                        Class<?> config = Class.forName("org.telegram.messenger.d20", false, cl);
+                        Class<?> config = Class.forName("org.telegram.messenger.y10", false, cl);
                         Field selected = findField(config, "t0");
-                        if (selected == null) throw new NoSuchFieldException("d20.t0");
+                        if (selected == null) throw new NoSuchFieldException("y10.t0");
                         selected.setAccessible(true);
                         selectedAccount = selected.getInt(null);
-                    } catch (Throwable notAndroidWeb) {
-                        // Plus 13.2.1.0: jm1.y0 is the persisted selectedAccount value.
-                        Class<?> config = Class.forName("org.telegram.messenger.jm1", false, cl);
-                        Field selected = findField(config, "y0");
-                        if (selected == null) throw new NoSuchFieldException("jm1.y0");
-                        selected.setAccessible(true);
-                        selectedAccount = selected.getInt(null);
+                    } catch (Throwable notAndroid1331) {
+                        try {
+                            Class<?> config = Class.forName("org.telegram.messenger.a20", false, cl);
+                            Field selected = findField(config, "t0");
+                            if (selected == null) throw new NoSuchFieldException("a20.t0");
+                            selected.setAccessible(true);
+                            selectedAccount = selected.getInt(null);
+                        } catch (Throwable notWeb1331) {
+                            try {
+                                // Telegram Android/Web 13.2.2 legacy profile.
+                                Class<?> config = Class.forName("org.telegram.messenger.d20", false, cl);
+                                Field selected = findField(config, "t0");
+                                if (selected == null) throw new NoSuchFieldException("d20.t0");
+                                selected.setAccessible(true);
+                                selectedAccount = selected.getInt(null);
+                            } catch (Throwable notAndroidWeb) {
+                                // Plus 13.2.1.0: jm1.y0 is the persisted selectedAccount value.
+                                Class<?> config = Class.forName("org.telegram.messenger.jm1", false, cl);
+                                Field selected = findField(config, "y0");
+                                if (selected == null) throw new NoSuchFieldException("jm1.y0");
+                                selected.setAccessible(true);
+                                selectedAccount = selected.getInt(null);
+                            }
+                        }
                     }
                 }
             }
