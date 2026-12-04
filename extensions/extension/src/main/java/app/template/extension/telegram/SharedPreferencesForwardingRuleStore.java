@@ -77,7 +77,9 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
                     throw new IllegalArgumentException("Unknown keyword match mode");
                 if (!("COPY".equals(delivery) || "FORWARD".equals(delivery)))
                     throw new IllegalArgumentException("Unknown delivery mode");
-                if (!isBoolean(r, "enabled") || !isBoolean(r, "caseSensitive") || !isBoolean(r, "showSenderName"))
+                if (!isBoolean(r, "enabled")
+                        || (r.has("caseSensitive") && !isBoolean(r, "caseSensitive"))
+                        || (r.has("showSenderName") && !isBoolean(r, "showSenderName")))
                     throw new IllegalArgumentException("Invalid rule boolean setting");
                 JSONArray include = r.optJSONArray("include");
                 JSONArray exclude = r.optJSONArray("exclude");

@@ -3388,3 +3388,42 @@ val Telegram1343GetSponsoredMessagesAndroidFingerprint = Fingerprint(
 val Telegram1343GetSponsoredMessagesWebFingerprint = Fingerprint(
     definingClass = "Lk87;", name = "N1", returnType = "Lh87;", parameters = listOf("J"),
 )
+
+
+// Telegram 13.4.3 Settings-list row models, verified against both clean APK DEX files.
+val Telegram1343SettingsRowsAndroidFingerprint = Fingerprint(
+    definingClass = "Lkn8;", name = "H", returnType = "[Ljn8;",
+    parameters = listOf("Lorg/telegram/ui/ActionBar/e;"),
+)
+val Telegram1343SettingsRowsWebFingerprint = Fingerprint(
+    definingClass = "Lj6a;", name = "a0", returnType = "V",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1343SettingsRowClickWebFingerprint = Fingerprint(
+    definingClass = "Lj6a;", name = "i0", returnType = "V",
+    parameters = listOf("Lg2c;"),
+)
+val Telegram1343SettingsRowBindWebFingerprint = Fingerprint(
+    definingClass = "Lf6a;", name = "b", returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Lg2c;", "Z", "Lp3c;", "Lu3c;"),
+)
+
+
+val Telegram1343SettingsRowConstructorAndroidFingerprint = Fingerprint(
+    definingClass = "Ljn8;",
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("I", "Ljava/lang/String;", "Ljava/lang/String;", "I", "Ljava/lang/Runnable;"),
+)
+
+val Telegram1343SettingsRowFactoryWebFingerprint = Fingerprint(
+    definingClass = "Lf6a;",
+    name = "i",
+    returnType = "Lg2c;",
+    parameters = listOf(
+        "I", "I", "I", "I",
+        "Ljava/lang/CharSequence;",
+        "Ljava/lang/CharSequence;",
+        "Ljava/lang/CharSequence;",
+    ),
+)

@@ -10,6 +10,12 @@ import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1340ApplicationOnCreateFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityCreateViewAndroidFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityCreateViewWebFingerprint
+import app.template.patches.telegram.Telegram1343SettingsRowsAndroidFingerprint
+import app.template.patches.telegram.Telegram1343SettingsRowsWebFingerprint
+import app.template.patches.telegram.Telegram1343SettingsRowClickWebFingerprint
+import app.template.patches.telegram.Telegram1343SettingsRowBindWebFingerprint
+import app.template.patches.telegram.Telegram1343SettingsRowConstructorAndroidFingerprint
+import app.template.patches.telegram.Telegram1343SettingsRowFactoryWebFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityUserIdFieldFingerprint
 import app.template.patches.telegram.Telegram1343UserConfigClientIdAndroidFieldFingerprint
 import app.template.patches.telegram.Telegram1343UserConfigClientIdWebFieldFingerprint
@@ -435,15 +441,143 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 "Lorg/telegram/ui/Components/g71;", "l", "Lorg/telegram/messenger/ApplicationLoader;->applicationContext", 22, 2,
             )
             current1343Profile != null -> {
-                // Telegram 13.4.3 ProfileActivity.createView(Context) renders a
-                // user-profile screen, not the root Settings list. The former
-                // injection placed Morphe Settings in the profile menu. Retain
-                // this method only as an Android/Web profile discriminator for
-                // automation startup; do not inject a Settings row here.
+                // ProfileActivity.createView(Context) remains the Android/Web discriminator
+                // and automation startup hook. The entry itself is inserted into the native
+                // Settings-list model above, not into the root view or profile overlay.
                 val androidProfile = Telegram1343MessageNotificationAndroidFingerprint.methodOrNull != null
                 val webProfile = Telegram1343MessageNotificationWebFingerprint.methodOrNull != null
                 require(androidProfile.xor(webProfile)) {
                     "Could not uniquely identify Telegram Android vs Web 13.4.3 Morphe runtime profile"
+                }
+
+                // Add Morphe into the native Settings-list data model, never the profile overlay.
+                if (androidProfile) {
+                    val fp = requireNotNull(Telegram1343SettingsRowsAndroidFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.3 Android Settings row-array builder Lkn8.H"
+                    }
+                    val rowConstructor = requireNotNull(Telegram1343SettingsRowConstructorAndroidFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.3 Android Settings row constructor jn8.<init>(I,String,String,I,Runnable)"
+                    }
+                    require(rowConstructor.accessFlags and 0x8 == 0) {
+                        "Telegram 13.4.3 Android Settings row constructor unexpectedly became static"
+                    }
+                    var patched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != fp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == fp.name && it.parameterTypes.map { t -> t.toString() } == fp.parameterTypes.map { t -> t.toString() } && it.returnType == fp.returnType
+                        } ?: error("Could not mutate Android Settings row-array builder")
+                        val instructions = requireNotNull(method.instructionsOrNull)
+                        val returns = instructions.mapIndexedNotNull { i, ins -> i.takeIf { ins.opcode == Opcode.RETURN_OBJECT } }
+                        require(returns.size == 1) { "Android Settings row-array control flow changed: expected 1 return, found ${returns.size}" }
+                        require(method.accessFlags and 0x8 != 0 && method.implementation!!.registerCount == 164) {
+                            "Android Settings row builder static/register layout changed"
+                        }
+                        returns.asReversed().forEach { i ->
+                            val resultReg = (instructions[i] as? OneRegisterInstruction)?.registerA
+                                ?: error("Could not resolve Android Settings array return register")
+                            require(resultReg < 160) { "Android Settings array return overlaps scratch registers" }
+                            method.addInstructions(i, """
+                                move-object/from16 v160, p0
+                                move-object/from16 v161, v$resultReg
+                                invoke-static/range {v160 .. v161}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                                move-result-object v$resultReg
+                                check-cast v$resultReg, [Ljn8;
+                            """.trimIndent())
+                        }
+                        patched = true
+                    }
+                    require(patched) { "Android Settings row-array builder Lkn8.H was not patched" }
+                } else {
+                    val fp = requireNotNull(Telegram1343SettingsRowsWebFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.3 Web Settings row-list builder Lj6a.a0"
+                    }
+                    val rowFactory = requireNotNull(Telegram1343SettingsRowFactoryWebFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.3 Web Settings row factory Lf6a.i"
+                    }
+                    require(rowFactory.accessFlags and 0x8 != 0) {
+                        "Telegram 13.4.3 Web Settings row factory unexpectedly became an instance method"
+                    }
+                    var patched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != fp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == fp.name && it.parameterTypes.map { t -> t.toString() } == fp.parameterTypes.map { t -> t.toString() } && it.returnType == fp.returnType
+                        } ?: error("Could not mutate Web Settings row-list builder")
+                        val instructions = requireNotNull(method.instructionsOrNull)
+                        val returns = instructions.mapIndexedNotNull { i, ins -> i.takeIf { ins.opcode == Opcode.RETURN_VOID } }
+                        require(returns.size == 2) { "Web Settings row-list control flow changed: expected 2 returns, found ${returns.size}" }
+                        returns.asReversed().forEach { i ->
+                            method.addInstructions(i, """
+                                move-object/from16 v0, p0
+                                move-object/from16 v1, p1
+                                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendWebSettingsRow(Ljava/lang/Object;Ljava/util/ArrayList;)V
+                            """.trimIndent())
+                        }
+                        patched = true
+                    }
+                    require(patched) { "Web Settings row-list builder Lj6a.a0 was not patched" }
+
+                    val clickFp = requireNotNull(Telegram1343SettingsRowClickWebFingerprint.methodOrNull) {
+                        "Missing Web Settings row click handler Lj6a.i0"
+                    }
+                    var clickPatched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != clickFp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == clickFp.name && it.parameterTypes.map { t -> t.toString() } == clickFp.parameterTypes.map { t -> t.toString() } && it.returnType == clickFp.returnType
+                        } ?: error("Could not mutate Web Settings row click handler")
+                        require(method.accessFlags and 0x8 == 0 && method.implementation!!.registerCount == 8) {
+                            "Web Settings click handler instance/register layout changed"
+                        }
+                        method.addInstructions(0, """
+                            move-object/from16 v0, p1
+                            iget v1, v0, Lg2c;->d:I
+                            const v2, 0x4d4f5250
+                            if-ne v1, v2, :morphe_settings_click_continue
+                            invoke-static/range {p0 .. p0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->openSettings(Ljava/lang/Object;)V
+                            return-void
+                            :morphe_settings_click_continue
+                        """.trimIndent())
+                        clickPatched = true
+                    }
+                    require(clickPatched) { "Web Settings row click handler Lj6a.i0 was not patched" }
+
+                    val bindFp = requireNotNull(Telegram1343SettingsRowBindWebFingerprint.methodOrNull) {
+                        "Missing Web Settings row binder Lf6a.b"
+                    }
+                    var bindPatched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != bindFp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == bindFp.name && it.parameterTypes.map { t -> t.toString() } == bindFp.parameterTypes.map { t -> t.toString() } && it.returnType == bindFp.returnType
+                        } ?: error("Could not mutate Web Settings row binder")
+                        val instructions = requireNotNull(method.instructionsOrNull)
+                        val imageCalls = instructions.mapIndexedNotNull { i, ins ->
+                            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
+                            i.takeIf { ref?.definingClass == "Landroid/widget/ImageView;" && ref.name == "setImageResource" && ref.parameterTypes.map { t -> t.toString() } == listOf("I") }
+                        }
+                        require(imageCalls.size == 1) { "Web Settings row binder ImageView call count changed: ${imageCalls.size}" }
+                        val imageReg = (instructions[imageCalls.single()] as? FiveRegisterInstruction)?.registerC
+                            ?: error("Could not resolve Web Settings row icon register")
+                        require(imageReg == 8 && method.accessFlags and 0x8 == 0 && method.implementation!!.registerCount == 14) {
+                            "Web Settings row icon register layout changed"
+                        }
+                        // v4/v6/v7 are dead after this original icon call in the verified
+                        // 14-register binder; v8 is the ImageView receiver and p2 is Lg2c.
+                        method.addInstructions(imageCalls.single() + 1, """
+                            move-object/from16 v4, p2
+                            iget v4, v4, Lg2c;->d:I
+                            const v6, 0x4d4f5250
+                            if-ne v4, v6, :morphe_settings_icon_continue
+                            invoke-static {v$imageReg}, Lapp/template/extension/telegram/MorpheSettingsEntry;->getSettingsIconResourceId(Landroid/view/View;)I
+                            move-result v7
+                            invoke-virtual {v$imageReg, v7}, Landroid/widget/ImageView;->setImageResource(I)V
+                            :morphe_settings_icon_continue
+                        """.trimIndent())
+                        bindPatched = true
+                    }
+                    require(bindPatched) { "Web Settings row binder Lf6a.b was not patched" }
                 }
                 requireNotNull(Telegram1343ApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.4.3 Application.onCreate()V"

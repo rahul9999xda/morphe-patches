@@ -1,5 +1,6 @@
 package app.template.extension.telegram;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
@@ -11,12 +12,17 @@ import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import java.lang.reflect.Array;
+import java.lang.reflect.Constructor;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 /**
- * Adds a Telegram Help-card-style Morphe section to the Settings screen.
+ * Builds the native Morphe Settings-list entry, with a legacy card fallback.
  *
  * The public factory name and return type intentionally remain unchanged so
  * the bytecode injection can call this stable extension API.
@@ -131,7 +137,7 @@ public final class MorpheSettingsEntry {
 
     /**
      * Telegram-style filled app tile: a single solid brand colour with a simple,
-     * high-contrast white Morphe "M" mark. Avoids emoji fonts and puzzle silhouettes.
+     * high-contrast white Morphe "M" mark. Avoids font-dependent glyphs and puzzle silhouettes.
      */
     private static final class MorpheMarkView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -179,6 +185,162 @@ public final class MorpheSettingsEntry {
             paint.setStyle(Paint.Style.FILL);
             canvas.drawPath(mark, paint);
             canvas.restore();
+        }
+    }
+
+    private static final String SETTINGS_TITLE = "Morphe Settings";
+    private static final String SETTINGS_SUBTITLE = "Automatic forwarding and custom options";
+    private static final int SETTINGS_ROW_ID = 0x4d4f5250;
+
+    /** Appends a native jn8 row to Telegram 13.4.3 Android's Settings adapter data. */
+    public static Object appendAndroidSettingsItem(Object parentFragment, Object rows) {
+        if (rows == null || !rows.getClass().isArray()) return rows;
+        try {
+            Class<?> rowType = rows.getClass().getComponentType();
+            if (rowType == null) return rows;
+            Field titleField = findField(rowType, "a");
+            Field callbackField = findField(rowType, "b");
+            Field rowTypeField = findField(rowType, "f");
+            Field iconField = findField(rowType, "e");
+            if (titleField == null || callbackField == null || rowTypeField == null || iconField == null)
+                throw new NoSuchFieldException("Android Settings row model fields");
+            int count = Array.getLength(rows);
+            Object template = null;
+            for (int i = 0; i < count; i++) {
+                Object row = Array.get(rows, i);
+                if (row == null) continue;
+                Object title = titleField.get(row);
+                if (title instanceof CharSequence && SETTINGS_TITLE.contentEquals((CharSequence) title)) return rows;
+                if (template == null && title instanceof CharSequence && ((CharSequence) title).length() > 0
+                        && callbackField.get(row) instanceof Runnable) template = row;
+            }
+            if (template == null) throw new IllegalStateException("No native clickable Settings row template");
+            Context context = resolveHostContext(parentFragment, null);
+            if (context == null) return rows;
+            int rowKind = ((Number) rowTypeField.get(template)).intValue();
+            int icon = resolveSettingsIconResource(context, ((Number) iconField.get(template)).intValue());
+            Constructor<?> constructor = rowType.getDeclaredConstructor(int.class, String.class, String.class, int.class, Runnable.class);
+            constructor.setAccessible(true);
+            Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE, icon,
+                    new SettingsAction(parentFragment, context));
+            // Lkn8.J assigns the native row position/ID after this array is returned.
+            Object expanded = Array.newInstance(rowType, count + 1);
+            System.arraycopy(rows, 0, expanded, 0, count);
+            Array.set(expanded, count, morpheRow);
+            return expanded;
+        } catch (Throwable error) {
+            android.util.Log.e("MorpheSettingsEntry", "Could not append Android Settings row", error);
+            return rows;
+        }
+    }
+
+    /** Appends a native Lg2c row to Telegram 13.4.3 Web's Settings fragment list. */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void appendWebSettingsRow(Object parentFragment, ArrayList rows) {
+        if (rows == null) return;
+        try {
+            Context context = resolveHostContext(parentFragment, null);
+            if (context == null) return;
+            ClassLoader loader = parentFragment != null
+                    ? parentFragment.getClass().getClassLoader() : context.getClassLoader();
+            Class<?> rowType = Class.forName("g2c", false, loader);
+            Class<?> factoryClass = Class.forName("f6a", false, loader);
+            Field titleField = findField(rowType, "m");
+            Field rendererTypeField = findField(rowType, "A");
+            Field iconStyleField = findField(rowType, "k");
+            Field colorField = findField(rowType, "C");
+            if (titleField == null || rendererTypeField == null || iconStyleField == null || colorField == null)
+                throw new NoSuchFieldException("Telegram 13.4.3 Web Settings row model fields");
+            for (Object row : rows) {
+                if (!rowType.isInstance(row)) continue;
+                Object title = titleField.get(row);
+                if (title instanceof CharSequence && SETTINGS_TITLE.contentEquals((CharSequence) title)) return;
+            }
+
+            Method factory = factoryClass.getDeclaredMethod("i", int.class, int.class, int.class, int.class,
+                    CharSequence.class, CharSequence.class, CharSequence.class);
+            factory.setAccessible(true);
+            // Lf6a.i selects the native Lf6a renderer through Lg2c's renderer map.
+            // The reserved d value is intercepted by the click hook; C/k are copied
+            // from an existing row using the same renderer to preserve native styling.
+            Object morpheRow = factory.invoke(null, SETTINGS_ROW_ID, 0, 0, 0,
+                    SETTINGS_TITLE, SETTINGS_SUBTITLE, null);
+            if (morpheRow == null || !rowType.isInstance(morpheRow))
+                throw new IllegalStateException("Unexpected Web Settings row model");
+            int rendererType = ((Number) rendererTypeField.get(morpheRow)).intValue();
+            for (Object row : rows) {
+                if (!rowType.isInstance(row)) continue;
+                if (((Number) rendererTypeField.get(row)).intValue() != rendererType) continue;
+                iconStyleField.setInt(morpheRow, iconStyleField.getInt(row));
+                colorField.setLong(morpheRow, colorField.getLong(row));
+                break;
+            }
+            rows.add(morpheRow);
+        } catch (Throwable error) {
+            android.util.Log.e("MorpheSettingsEntry", "Could not append Web Settings row", error);
+        }
+    }
+
+    /** Opens Morphe Settings for the Web Settings-list click hook. */
+    public static void openSettings(Object parentFragment) {
+        Context context = resolveHostContext(parentFragment, null);
+        if (context == null) {
+            android.util.Log.e("MorpheSettingsEntry", "No Activity context for Morphe Settings");
+            return;
+        }
+        launchSettings(context);
+    }
+
+    /** Returns the bundled Morphe mark resource for the Web row's ImageView. */
+    public static int getSettingsIconResourceId(View imageView) {
+        Context context = imageView == null ? null : imageView.getContext();
+        return resolveSettingsIconResource(context, android.R.drawable.ic_menu_manage);
+    }
+
+    private static int resolveSettingsIconResource(Context context, int fallback) {
+        if (context != null) {
+            int resource = context.getResources().getIdentifier("morphe_settings_icon", "drawable", context.getPackageName());
+            if (resource != 0) return resource;
+        }
+        return fallback != 0 ? fallback : android.R.drawable.ic_menu_manage;
+    }
+
+    private static void launchSettings(Context context) {
+        if (context == null) return;
+        try {
+            Intent intent = new Intent(context, MorpheSettingsActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            if (!(context instanceof Activity)) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+        } catch (Throwable error) {
+            android.util.Log.e("MorpheSettingsEntry", "Could not launch Morphe Settings", error);
+        }
+    }
+
+    private static Field findField(Class<?> type, String name) {
+        Class<?> current = type;
+        while (current != null) {
+            try {
+                Field field = current.getDeclaredField(name);
+                field.setAccessible(true);
+                return field;
+            } catch (NoSuchFieldException ignored) {
+                current = current.getSuperclass();
+            }
+        }
+        return null;
+    }
+
+    /** Marker for the Web row and Runnable callback for Android's native row model. */
+    public static final class SettingsAction implements Runnable {
+        private final Object parentFragment;
+        private final Context fallbackContext;
+        public SettingsAction(Object parentFragment, Context fallbackContext) {
+            this.parentFragment = parentFragment;
+            this.fallbackContext = fallbackContext;
+        }
+        @Override public void run() {
+            launchSettings(resolveHostContext(parentFragment, fallbackContext));
         }
     }
 
