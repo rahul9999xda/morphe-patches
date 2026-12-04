@@ -435,33 +435,11 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 "Lorg/telegram/ui/Components/g71;", "l", "Lorg/telegram/messenger/ApplicationLoader;->applicationContext", 22, 2,
             )
             current1343Profile != null -> {
-                val profileInstructions = requireNotNull(current1343Profile.instructionsOrNull) {
-                    "Telegram 13.4.3 ProfileActivity.createView(Context) has no implementation"
-                }
-                val profileReturns = profileInstructions.mapIndexedNotNull { index, instruction ->
-                    index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
-                }
-                require(profileReturns.size == 1) {
-                    "Telegram 13.4.3 ProfileActivity.createView expected one RETURN_OBJECT site, found ${profileReturns.size}"
-                }
-                require(current1343Profile.implementation!!.registerCount >= 3) {
-                    "Telegram 13.4.3 ProfileActivity.createView has no scratch registers for Morphe entry"
-                }
-                val profileReturnIndex = profileReturns.single()
-                val profileReturn = profileInstructions[profileReturnIndex] as? OneRegisterInstruction
-                    ?: error("Telegram 13.4.3 ProfileActivity return register could not be resolved")
-                require(profileReturn.registerA == 0) {
-                    "Telegram 13.4.3 ProfileActivity return register changed: expected v0, found v${profileReturn.registerA}"
-                }
-                // Preserve the returned root view in v2, move the high p0 register
-                // into a low register, attach only on the current user's own profile,
-                // then restore the original return value unchanged.
-                current1343Profile.addInstructions(profileReturnIndex, """
-                    move-object/from16 v2, v0
-                    move-object/from16 v0, p0
-                    invoke-static {v0, v2}, Lapp/template/extension/telegram/MorpheSettingsEntry;->attachToProfileView(Ljava/lang/Object;Landroid/view/View;)V
-                    move-object v0, v2
-                """.trimIndent())
+                // Telegram 13.4.3 ProfileActivity.createView(Context) renders a
+                // user-profile screen, not the root Settings list. The former
+                // injection placed Morphe Settings in the profile menu. Retain
+                // this method only as an Android/Web profile discriminator for
+                // automation startup; do not inject a Settings row here.
                 val androidProfile = Telegram1343MessageNotificationAndroidFingerprint.methodOrNull != null
                 val webProfile = Telegram1343MessageNotificationWebFingerprint.methodOrNull != null
                 require(androidProfile.xor(webProfile)) {
