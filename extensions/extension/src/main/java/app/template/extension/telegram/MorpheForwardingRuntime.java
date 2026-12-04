@@ -373,12 +373,11 @@ public final class MorpheForwardingRuntime {
         @Override public void copy(final int accountId, final ForwardingMessage source,
                                    final long destinationChatId, final boolean showSenderName,
                                    final ResultCallback callback) {
-            // COPY stays on Telegram's native MessageObject copy composer. Telegram 13.4.0–13.4.2
-            // uses b0(...), which creates new-message SendMessageParams for ordinary media/text
-            // and has an explicit copy-mode fallback for media types that use p0(...).
-            // That fallback sets drop-author=true and the native copy flag; it is not the
-            // independent Forward action below. Telegram 13.3.1 retains its proven c0/a0/media
-            // paths unchanged.
+            // COPY remains distinct from FORWARD. Telegram 13.4.0–13.4.2 use b0(...)
+            // for all content. In 13.4.3, DEX shows b0 is an internal helper reached from p0;
+            // route plain text through Telegram's standalone Z(...) text composer (also used
+            // by the UI), while retaining b0 for webpages/entities and native media copying.
+            // Telegram 13.3.1 keeps its existing c0/a0/media paths unchanged.
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {
@@ -436,7 +435,17 @@ public final class MorpheForwardingRuntime {
                             // Native media COPY still uses the independent new-message
                             // SendMessageParams path. It never falls back to q0/forwardMessages.
                             Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class).invoke(null, accountId);
-                            if (mapping.currentR8) {
+                            if (mapping.currentR8 && mapping.copyMessageObjectMethod != null
+                                    && !mapping.copyMessageObjectMethod.isEmpty()) {
+                                // 13.4.3 DEX confirms b0(MessageObject, ...) builds native
+                                // SendMessageParams and dispatches them through q0. Use it
+                                // for media; plain text takes Telegram's standalone Z(...)
+                                // composer above, which is the path used by Telegram UI.
+                                if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
+                                        destinationChatId, mapping, loader)) {
+                                    throw new NoSuchMethodException("Telegram native media COPY composer not found");
+                                }
+                            } else if (mapping.currentR8) {
                                 if (!trySendParamsCopy(helperClass, helper, nativeMessage,
                                         destinationChatId, source.getSourceChatId())) {
                                     throw new NoSuchMethodException("Native media SendMessageParams copy factory not found or ambiguous");
@@ -881,11 +890,11 @@ public final class MorpheForwardingRuntime {
             if (id == PROFILE_TELEGRAM_ANDROID_1343) return new RuntimeProfile(true,
                     "org.telegram.messenger.a", "b", "xi7", "ti7", "f", "a", 1, 4,
                     "k", "v", "w", "", "", "j2a", "B", "p0", "j27", "",
-                    "h5", "a", "Z", "h2a", "yz6", "b0", true);
+                    "h5", "a", "Z", "h2a", "yz6", "b0", false);
             if (id == PROFILE_TELEGRAM_WEB_1343) return new RuntimeProfile(true,
                     "org.telegram.messenger.a", "b", "fj7", "bj7", "f", "a", 1, 4,
                     "k", "v", "w", "", "", "j3a", "B", "p0", "p27", "",
-                    "i5", "a", "Z", "h3a", "d07", "b0", true);
+                    "i5", "a", "Z", "h3a", "d07", "b0", false);
             return new RuntimeProfile(false,
                     "org.telegram.messenger.ApplicationLoader", "applicationContext",
                     "org.telegram.messenger.NotificationCenter",
