@@ -76,3 +76,27 @@ This is static method-level evidence. It does not prove successful runtime reten
 - Anti-Delete's online deletion behavior still requires device testing against a fresh patched APK. The current Library/workspace audit set did not include a fresh patched Web APK or a crash/logcat trace.
 
 Plus Messenger remains intentionally excluded from Morphe Settings changes.
+
+
+## 5. Follow-up from uploaded test.1.1.14 APK and test.1.1.16 patcher error
+
+The latest conversation upload available for direct artifact audit is `Telegram-v13.4.3-rahul9999xda_Morphe_Patches-vtest.1.1.14.apk` (SHA-256 `d88304a78ecff9100afdb6181136ae7309bda9a80f80c871d37af330f9bb2480`). It is **not** a test.1.1.16 APK. The user-reported patcher trace is from test.1.1.16.
+
+### Settings error
+
+The patcher itself reports one `RETURN_OBJECT` in the Android row-builder method selected by the fingerprint. The prior source hard-coded four based on a different clean-APK inspection, so it rejected the actual patch target. The Android patch now requires at least one return and instruments every return instruction actually present in the selected method. This avoids copying a return count across APK/method revisions.
+
+This corrects the reported patch-time assertion. It does not, by itself, prove that the selected builder is the root Settings list on both variants. The uploaded test.1.1.14 artifact confirms the earlier profile-view injection, and the root Settings-list owner still needs final confirmation in a rebuilt APK.
+
+### Anti-Delete startup risk
+
+The uploaded test.1.1.14 artifact's DEX audit shows the delete-notification invoke replaced by only a **one-code-unit NOP**, rather than the original three-code-unit invoke width. This matches the known earlier Anti-Delete bytecode-width defect. The current source already uses a width-preserving three-NOP replacement (two inserted NOPs plus replacement of the original invoke); the uploaded test.1.1.14 APK predates that correction and cannot validate the current source.
+
+A second, newly added Android storage-method early-return hook was not sufficiently justified: matching the `P0` signature and one observed remote-delete call does not prove that all other callers can safely receive an empty list. That Android-only hook and its fingerprint have now been removed. The previously audited Web-only storage guard is retained. The Android update-array delete-ID suppression and width-preserving push callback suppression remain.
+
+### Required verification still outstanding
+
+- Build and patch with the latest `test` source, then upload the actual test.1.1.16-or-newer patched Android APK.
+- If Anti-Delete still force-closes with the width-preserving callback and without the Android storage early-return, capture the first `FATAL EXCEPTION` block from logcat; static evidence alone cannot attribute the remaining launch crash.
+- Reconfirm the root Settings-list builder in both rebuilt Android and Web APKs and inspect the inserted row/click path.
+- Forward and Copy remain unverified until the Settings entry is reachable and the runtime can be opened.
