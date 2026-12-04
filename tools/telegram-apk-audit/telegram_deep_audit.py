@@ -113,6 +113,16 @@ def audit_apk(arg, inv):
                         if op not in (0xfa,0xfb,0xfc,0xfd) and len(regs)!=need:
                             invoke_errors.append({"method":f"{method[0]}->{method[1]}","offset":off,
                                 "target":f"{target[0]}->{target[1]}","issue":"argument-word-count","actual":len(regs),"expected":need})
+                        if op not in (0xfa,0xfb,0xfc,0xfd):
+                            pos=0 if td[0][1]&0x8 else 1
+                            for parameter in target[3]:
+                                if parameter in ("J","D"):
+                                    if pos+1>=len(regs) or regs[pos+1]!=regs[pos]+1:
+                                        invoke_errors.append({"method":f"{method[0]}->{method[1]}","offset":off,
+                                            "target":f"{target[0]}->{target[1]}","issue":"wide-argument-pair",
+                                            "registers":regs[pos:pos+2]})
+                                    pos+=2
+                                else: pos+=1
             except Exception as e:
                 invoke_errors.append({"method":f"{method[0]}->{method[1]}","issue":"decode","detail":str(e)})
     return {"variant":label,"apk":str(path),"sha256":hashlib.sha256(path.read_bytes()).hexdigest(),
