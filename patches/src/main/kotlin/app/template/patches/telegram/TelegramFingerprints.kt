@@ -3286,10 +3286,6 @@ val Telegram1343DeleteNotificationAndroidFingerprint = Fingerprint(
 val Telegram1343DeleteNotificationWebFingerprint = Fingerprint(
     definingClass = "Lel7;", name = "M", returnType = "V", parameters = listOf("Lgd6;", "Z"),
 )
-val Telegram1343AndroidMarkMessagesAsDeletedFingerprint = Fingerprint(
-    definingClass = "Lta7;", name = "P0", returnType = "Ljava/util/ArrayList;",
-    parameters = listOf("J", "Ljava/util/ArrayList;", "Z", "Z", "I", "I"),
-)
 val Telegram1343WebMarkMessagesAsDeletedFingerprint = Fingerprint(
     definingClass = "Lab7;", name = "P0", returnType = "Ljava/util/ArrayList;",
     parameters = listOf("J", "Ljava/util/ArrayList;", "Z", "Z", "I", "I"),
