@@ -322,10 +322,11 @@ public final class MorpheForwardingRuntime {
             try {
                 canForward = Boolean.TRUE.equals(messageType.getMethod(mapping.messageCanForwardMethod).invoke(messageObject));
             } catch (Throwable ignored) { /* fail closed for forward mode */ }
-            // The Bypass content restrictions patch changes Telegram's native noforwards
-            // predicates/field reads. Trust MessageObject.canForwardMessage() after that
-            // patch: it retains Telegram's other eligibility checks while allowing
-            // protected channel messages. Do not reapply the raw noforwards bit here.
+            // Keep Telegram's effective predicate as metadata only. It is never used
+            // to grant a native FORWARD: enqueueNativeForward() calls Telegram's native
+            // p0(...) API, which remains authoritative for forwarding policy. COPY is a
+            // separate new-message path; its Copy-only restriction handling is not reused
+            // as a Forward eligibility override.
             return new ForwardingMessage(accountId, dialogId, messageId, text,
                     false, false, false, protectedContent, canForward,
                     messageObject);
