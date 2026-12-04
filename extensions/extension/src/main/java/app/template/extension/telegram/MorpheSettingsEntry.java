@@ -215,8 +215,16 @@ public final class MorpheSettingsEntry {
                         && callbackField.get(row) instanceof Runnable) template = row;
             }
             if (template == null) throw new IllegalStateException("No native clickable Settings row template");
-            Context context = resolveHostContext(parentFragment, null);
-            if (context == null) return rows;
+            // Android 13.4.3 calls the native Settings row builder with an ActionBar
+            // theme object, not a Fragment. Resolve Telegram's application Context as
+            // the fallback so the native row is still appended and can launch the
+            // registered MorpheSettingsActivity with FLAG_ACTIVITY_NEW_TASK.
+            Context applicationContext = resolveTelegramApplicationContext(parentFragment);
+            Context context = resolveHostContext(parentFragment, applicationContext);
+            if (context == null) {
+                android.util.Log.e("MorpheSettingsEntry", "No Telegram Context available for Android Settings row");
+                return rows;
+            }
             int rowKind = ((Number) rowTypeField.get(template)).intValue();
             int icon = resolveSettingsIconResource(context, ((Number) iconField.get(template)).intValue());
             Constructor<?> constructor = rowType.getDeclaredConstructor(int.class, String.class, String.class, int.class, Runnable.class);
@@ -239,8 +247,14 @@ public final class MorpheSettingsEntry {
     public static void appendWebSettingsRow(Object parentFragment, ArrayList rows) {
         if (rows == null) return;
         try {
-            Context context = resolveHostContext(parentFragment, null);
-            if (context == null) return;
+            // Keep Web's Fragment Activity when available, but don't make row
+            // visibility depend on getParentActivity() being present.
+            Context context = resolveHostContext(parentFragment,
+                    resolveTelegramApplicationContext(parentFragment));
+            if (context == null) {
+                android.util.Log.e("MorpheSettingsEntry", "No Telegram Context available for Web Settings row");
+                return;
+            }
             ClassLoader loader = parentFragment != null
                     ? parentFragment.getClass().getClassLoader() : context.getClassLoader();
             Class<?> rowType = Class.forName("g2c", false, loader);
@@ -283,7 +297,8 @@ public final class MorpheSettingsEntry {
 
     /** Opens Morphe Settings for the Web Settings-list click hook. */
     public static void openSettings(Object parentFragment) {
-        Context context = resolveHostContext(parentFragment, null);
+        Context context = resolveHostContext(parentFragment,
+                resolveTelegramApplicationContext(parentFragment));
         if (context == null) {
             android.util.Log.e("MorpheSettingsEntry", "No Activity context for Morphe Settings");
             return;
@@ -342,6 +357,35 @@ public final class MorpheSettingsEntry {
         @Override public void run() {
             launchSettings(resolveHostContext(parentFragment, fallbackContext));
         }
+    }
+
+    /**
+     * Resolves the current Telegram application's Context without assuming that
+     * the Settings row builder receives a Fragment. In 13.4.3 both APK variants
+     * use Application class org.telegram.messenger.a with static Context field b;
+     * the named ApplicationLoader field is retained only for older row builders.
+     */
+    private static Context resolveTelegramApplicationContext(Object anchor) {
+        ClassLoader loader = anchor != null ? anchor.getClass().getClassLoader()
+                : MorpheSettingsEntry.class.getClassLoader();
+        String[][] candidates = new String[][] {
+                {"org.telegram.messenger.a", "b"},
+                {"org.telegram.messenger.ApplicationLoader", "applicationContext"}
+        };
+        for (String[] candidate : candidates) {
+            try {
+                Class<?> applicationClass = Class.forName(candidate[0], false, loader);
+                Field contextField = findField(applicationClass, candidate[1]);
+                if (contextField == null ||
+                        !java.lang.reflect.Modifier.isStatic(contextField.getModifiers()) ||
+                        !Context.class.isAssignableFrom(contextField.getType())) {
+                    continue;
+                }
+                Object value = contextField.get(null);
+                if (value instanceof Context) return (Context) value;
+            } catch (Throwable ignored) { }
+        }
+        return null;
     }
 
     private static Context resolveHostContext(Object parentFragment, Context fallbackContext) {
