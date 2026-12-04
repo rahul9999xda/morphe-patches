@@ -887,6 +887,9 @@ public final class MorpheForwardingRuntime {
             // MessageObject=yz6/d07; SendMessagesHelper=j2a/j3a; singleton=B,
             // native forward=p0, native copy composer=b0, enqueue=q0; options=j27/p27.
             // AccountInstance=h5/i5; static factory=a; text composer=Z.
+            // Plain text uses Z (the same composer called by Telegram UI); b0 is
+            // retained for webpage/entity-rich messages and media, where it builds
+            // the native SendMessageParams and preserves Telegram's media handling.
             if (id == PROFILE_TELEGRAM_ANDROID_1343) return new RuntimeProfile(true,
                     "org.telegram.messenger.a", "b", "xi7", "ti7", "f", "a", 1, 4,
                     "k", "v", "w", "", "", "j2a", "B", "p0", "j27", "",
