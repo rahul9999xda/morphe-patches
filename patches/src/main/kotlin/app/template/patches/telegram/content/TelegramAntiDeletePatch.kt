@@ -26,6 +26,7 @@ import app.template.patches.telegram.Telegram1343DeleteMapGetWebFingerprint
 import app.template.patches.telegram.Telegram1343DeleteMapRemoveWebFingerprint
 import app.template.patches.telegram.Telegram1343DeleteNotificationAndroidFingerprint
 import app.template.patches.telegram.Telegram1343DeleteNotificationWebFingerprint
+import app.template.patches.telegram.Telegram1343AndroidMarkMessagesAsDeletedFingerprint
 import app.template.patches.telegram.Telegram1343WebMarkMessagesAsDeletedFingerprint
 import app.template.patches.telegram.Telegram1342ProcessUpdateArrayAndroidFingerprint
 import app.template.patches.telegram.Telegram1342WebMarkMessagesAsDeletedFingerprint
@@ -182,13 +183,14 @@ val telegramAntiDeletePatch = bytecodePatch(
             // Restore the independently proven Web 13.2.2 private-chat storage guard
             // from telegram-web-antidelete-repair.zip. Keep this separate from push
             // notification handling: do not replace or bypass the update-array logic.
-            if (currentR8UpdateMethod.definingClass == "Lk87;" ||
-                currentR8UpdateMethod.definingClass == "Ls77;" ||
-                currentR8UpdateMethod.definingClass == "Lt67;" ||
-                currentR8UpdateMethod.definingClass == "Lorg/telegram/messenger/sp;" ||
-                currentR8UpdateMethod.definingClass == "Lorg/telegram/messenger/pp;") {
+            if (currentR8UpdateMethod.definingClass in setOf(
+                    "Ld87;", "Lk87;", "Ls77;", "Lt67;",
+                    "Lorg/telegram/messenger/sp;", "Lorg/telegram/messenger/pp;",
+                )) {
                 val storageDeleteMethod = requireNotNull(
-                    (if (currentR8UpdateMethod.definingClass == "Lk87;")
+                    (if (currentR8UpdateMethod.definingClass == "Ld87;")
+                        Telegram1343AndroidMarkMessagesAsDeletedFingerprint.methodOrNull
+                    else if (currentR8UpdateMethod.definingClass == "Lk87;")
                         Telegram1343WebMarkMessagesAsDeletedFingerprint.methodOrNull
                     else if (currentR8UpdateMethod.definingClass == "Ls77;")
                         Telegram1342WebMarkMessagesAsDeletedFingerprint.methodOrNull
@@ -197,7 +199,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                         ?: Telegram1331WebMarkMessagesAsDeletedFingerprint.methodOrNull
                         ?: TelegramWebR8MarkMessagesAsDeletedFingerprint.methodOrNull
                 ) {
-                    "Failed to match Telegram Web MessagesStorage P0"
+                    "Failed to match Telegram Android/Web MessagesStorage P0"
                 }
                 storageDeleteMethod.addInstructions(
                     0,
