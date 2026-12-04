@@ -620,6 +620,8 @@ public final class MorpheSettingsActivity extends Activity {
         }
 
         String[] controllerNames = {
+                "org.telegram.messenger.d87", // Telegram Android 13.4.3 build 74031
+                "org.telegram.messenger.k87", // Telegram Web 13.4.3 build 74039
                 "org.telegram.messenger.tp", // Telegram Android 13.3.1 build 73461
                 "org.telegram.messenger.pp", // Telegram Web 13.3.1 build 73469
                 "org.telegram.messenger.wp", // Telegram Android 13.2.2 build 73031
