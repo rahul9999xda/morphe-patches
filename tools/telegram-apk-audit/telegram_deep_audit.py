@@ -37,7 +37,7 @@ def inventory(root):
                 return x.group(1).strip() if x else None
             owner,name,ret=(arg(k) for k in ("definingClass","name","returnType"))
             pm=re.search(r"\bparameters\s*=\s*listOf\s*\((.*?)\)",body,re.S)
-            params=quoted(pm.group(1)) if pm else None
+            params=quoted(pm.group(1)) if pm else ([] if "emptyList()" in body else None)
             desc=None
             if owner and name and ret and params is not None:
                 o,n,r=quoted(owner),quoted(name),quoted(ret)
@@ -110,7 +110,7 @@ def audit_apk(arg, inv):
                     td=defs.get(target,[])
                     if len(td)==1:
                         need=words("".join(target[3]))+(0 if td[0][1]&0x8 else 1)
-                        if len(regs)!=need:
+                        if op not in (0xfa,0xfb,0xfc,0xfd) and len(regs)!=need:
                             invoke_errors.append({"method":f"{method[0]}->{method[1]}","offset":off,
                                 "target":f"{target[0]}->{target[1]}","issue":"argument-word-count","actual":len(regs),"expected":need})
             except Exception as e:
