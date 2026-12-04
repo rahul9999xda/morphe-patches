@@ -530,7 +530,8 @@ public final class MorpheSettingsActivity extends Activity {
      * narrow subset of chats and misrepresent their types.
      */
     private static ArrayList<Object> readDialogObjects(Object controller, Class<?> dialogBase) throws Exception {
-        // Current Telegram/Web: controller.R is La0/h (m() / n(int)).
+        // Telegram 13.4.3: d87.R / k87.R are bd6/gd6 (m() / n(int)).
+        // Telegram 13.2.2: controller.R is La0/h (m() / n(int)).
         // Current Plus: controller.v0 is Lu/k (n() / q(int)).
         String[][] mapShapes = {
                 {"R", "m", "n"},
