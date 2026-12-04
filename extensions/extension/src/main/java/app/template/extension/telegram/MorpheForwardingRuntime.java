@@ -354,11 +354,18 @@ public final class MorpheForwardingRuntime {
                                       final ResultCallback callback) {
             // FORWARD alone uses Telegram's native forwardMessages RPC. The copy path
             // below never enters this method or the q0(...) overload.
-            if (source == null || !source.canForward()) {
-                if (callback != null) callback.onFailure(new IllegalStateException(
-                        "Telegram marks this message as not forwardable"));
+            if (source == null) {
+                if (callback != null) callback.onFailure(new IllegalArgumentException(
+                        "Original Telegram message is unavailable"));
                 return;
             }
+            // Do not preflight with MessageObject.canForwardMessage() here. The
+            // optional Bypass Content Restrictions patch deliberately changes
+            // Telegram's native noforwards policy at the send/controller layer,
+            // while this cached predicate can still report false for protected
+            // channel content. Calling the native p0(...) path is the same path
+            // Telegram uses for a manual forward; it remains authoritative for
+            // eligibility and will surface any real failure through reflection.
             enqueueNativeForward(accountId, source, destinationChatId,
                     false, !showSenderName, callback);
         }
