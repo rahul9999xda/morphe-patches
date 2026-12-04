@@ -183,14 +183,17 @@ val telegramAntiDeletePatch = bytecodePatch(
             // Restore the independently proven Web 13.2.2 private-chat storage guard
             // from telegram-web-antidelete-repair.zip. Keep this separate from push
             // notification handling: do not replace or bypass the update-array logic.
+            // Keep the previously audited Web-only storage guard. Do not add a
+            // new Android P0 early-return hook based only on a matching signature:
+            // P0 is a shared storage method and its other callers have not been
+            // exhaustively proven. The Android remote-delete update-array and push
+            // suppression hooks below remain the targeted Anti-Delete implementation.
             if (currentR8UpdateMethod.definingClass in setOf(
-                    "Ld87;", "Lk87;", "Ls77;", "Lt67;",
+                    "Lk87;", "Ls77;", "Lt67;",
                     "Lorg/telegram/messenger/sp;", "Lorg/telegram/messenger/pp;",
                 )) {
                 val storageDeleteMethod = requireNotNull(
-                    (if (currentR8UpdateMethod.definingClass == "Ld87;")
-                        Telegram1343AndroidMarkMessagesAsDeletedFingerprint.methodOrNull
-                    else if (currentR8UpdateMethod.definingClass == "Lk87;")
+                    (if (currentR8UpdateMethod.definingClass == "Lk87;")
                         Telegram1343WebMarkMessagesAsDeletedFingerprint.methodOrNull
                     else if (currentR8UpdateMethod.definingClass == "Ls77;")
                         Telegram1342WebMarkMessagesAsDeletedFingerprint.methodOrNull
@@ -199,7 +202,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                         ?: Telegram1331WebMarkMessagesAsDeletedFingerprint.methodOrNull
                         ?: TelegramWebR8MarkMessagesAsDeletedFingerprint.methodOrNull
                 ) {
-                    "Failed to match Telegram Android/Web MessagesStorage P0"
+                    "Failed to match Telegram Web MessagesStorage P0"
                 }
                 storageDeleteMethod.addInstructions(
                     0,
