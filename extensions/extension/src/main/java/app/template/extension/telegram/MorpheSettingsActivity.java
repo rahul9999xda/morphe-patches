@@ -581,14 +581,14 @@ public final class MorpheSettingsActivity extends Activity {
             // Telegram 13.4.3 AccountInstance.h5/i5 exposes UserConfig.b4c/e5c.
             // DEX confirms both variants store the selected account in static t0:I.
             try {
-                Class<?> config = Class.forName("org.telegram.messenger.b4c", false, cl);
+                Class<?> config = Class.forName("b4c", false, cl);
                 Field selected = findField(config, "t0");
                 if (selected == null) throw new NoSuchFieldException("b4c.t0");
                 selected.setAccessible(true);
                 selectedAccount = selected.getInt(null);
             } catch (Throwable notAndroid1343) {
                 try {
-                    Class<?> config = Class.forName("org.telegram.messenger.e5c", false, cl);
+                    Class<?> config = Class.forName("e5c", false, cl);
                     Field selected = findField(config, "t0");
                     if (selected == null) throw new NoSuchFieldException("e5c.t0");
                     selected.setAccessible(true);
@@ -637,8 +637,8 @@ public final class MorpheSettingsActivity extends Activity {
         }
 
         String[] controllerNames = {
-                "org.telegram.messenger.d87", // Telegram Android 13.4.3 build 74031
-                "org.telegram.messenger.k87", // Telegram Web 13.4.3 build 74039
+                "d87", // Telegram Android 13.4.3 build 74031 (default package)
+                "k87", // Telegram Web 13.4.3 build 74039 (default package)
                 "org.telegram.messenger.tp", // Telegram Android 13.3.1 build 73461
                 "org.telegram.messenger.pp", // Telegram Web 13.3.1 build 73469
                 "org.telegram.messenger.wp", // Telegram Android 13.2.2 build 73031
