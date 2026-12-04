@@ -469,10 +469,13 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                         } ?: error("Could not mutate Android Settings row-array builder")
                         val instructions = requireNotNull(method.instructionsOrNull)
                         val returns = instructions.mapIndexedNotNull { i, ins -> i.takeIf { ins.opcode == Opcode.RETURN_OBJECT } }
-                        // The clean 13.4.3 Android Lkn8.H builder has four independent
-                        // return-object exits. Patch every exit; a single-exit assumption
-                        // leaves three early-return paths without the Morphe row.
-                        require(returns.size == 4) { "Android Settings row-array control flow changed: expected 4 returns, found ${returns.size}" }
+                        // Return count differs between patcher-resolved APK layouts.
+                        // The exact selected fingerprint/signature is validated above;
+                        // instrument every actual return instead of hard-coding a DEX
+                        // count copied from a different APK/method revision.
+                        require(returns.isNotEmpty()) {
+                            "Android Settings row-array builder has no RETURN_OBJECT exit"
+                        }
                         require(method.accessFlags and 0x8 != 0 && method.implementation!!.registerCount == 164) {
                             "Android Settings row builder static/register layout changed"
                         }
