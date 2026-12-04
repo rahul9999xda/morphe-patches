@@ -51,12 +51,13 @@ public final class ForwardingMessage {
     public boolean isServiceMessage() { return serviceMessage; }
     public boolean isProtectedContent() { return protectedContent; }
     /**
-     * The adapter's forwardable value comes from Telegram's effective
-     * MessageObject.canForwardMessage() predicate. Do not re-apply the raw
-     * noforwards bit here: the optional content-restriction bypass deliberately
-     * changes Telegram's effective policy while the raw TL field remains true.
+     * This is metadata for callers that need to know whether Telegram permits a
+     * native forward. COPY is deliberately independent of this value: it creates
+     * a new outgoing message and may use the Copy-only content-restriction bypass.
+     * FORWARD itself still goes through Telegram's native forward API, which is
+     * authoritative for the current account/chat policy.
      */
-    public boolean canForward() { return forwardable; }
+    public boolean canForward() { return forwardable && !protectedContent; }
     /** Opaque original Telegram object; only a version adapter may interpret it. */
     public Object getNativeMessage() { return nativeMessage; }
 }
