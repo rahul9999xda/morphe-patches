@@ -663,8 +663,14 @@ public final class MorpheSettingsActivity extends Activity {
         boolean plusController = controllerClass.getName().endsWith("ko0");
         boolean current1331 = controllerClass.getName().endsWith(".tp")
                 || controllerClass.getName().endsWith(".pp");
+        // Telegram 13.4.3 Android/Web MessagesController are R8 classes d87/k87.
+        // DEX resolves X1(Long):User; a2() is an unrelated account/config accessor.
+        // Using a2 here silently prevents user names from resolving in the chat picker.
+        boolean current1343 = "d87".equals(controllerClass.getName())
+                || "k87".equals(controllerClass.getName());
         java.lang.reflect.Method getUser = findMethod(controllerClass,
-                legacyController ? "getUser" : (plusController ? "ze" : (current1331 ? "c2" : "a2")), Long.class);
+                legacyController ? "getUser" : (plusController ? "ze"
+                        : (current1331 ? "c2" : (current1343 ? "X1" : "a2"))), Long.class);
         // Telegram 13.3.1's x1(J) is NOT getChat: it resolves a linked
         // monoforum chat and commonly returns null for ordinary groups/channels.
         // O0(Long) is the actual MessagesController.getChat lookup in both 73461
