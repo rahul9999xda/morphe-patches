@@ -551,33 +551,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 """.trimIndent(), 2, if (androidProfile) 8 else 9)
             }
             current1342Profile != null -> {
-                val profileInstructions = requireNotNull(current1342Profile.instructionsOrNull) {
-                    "Telegram 13.4.2 ProfileActivity.createView(Context) has no implementation"
-                }
-                val profileReturns = profileInstructions.mapIndexedNotNull { index, instruction ->
-                    index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
-                }
-                require(profileReturns.size == 1) {
-                    "Telegram 13.4.2 ProfileActivity.createView expected one RETURN_OBJECT site, found ${profileReturns.size}"
-                }
-                require(current1342Profile.implementation!!.registerCount >= 3) {
-                    "Telegram 13.4.2 ProfileActivity.createView has no scratch registers for Morphe entry"
-                }
-                val profileReturnIndex = profileReturns.single()
-                val profileReturn = profileInstructions[profileReturnIndex] as? OneRegisterInstruction
-                    ?: error("Telegram 13.4.2 ProfileActivity return register could not be resolved")
-                require(profileReturn.registerA == 0) {
-                    "Telegram 13.4.2 ProfileActivity return register changed: expected v0, found v${profileReturn.registerA}"
-                }
-                // Preserve the returned root view in v2, move the high p0 register
-                // into a low register, attach only on the current user's own profile,
-                // then restore the original return value unchanged.
-                current1342Profile.addInstructions(profileReturnIndex, """
-                    move-object/from16 v2, v0
-                    move-object/from16 v0, p0
-                    invoke-static {v0, v2}, Lapp/template/extension/telegram/MorpheSettingsEntry;->attachToProfileView(Ljava/lang/Object;Landroid/view/View;)V
-                    move-object v0, v2
-                """.trimIndent())
+                // ProfileActivity is not the root Settings list. Keep its
+                // fingerprint only for Android/Web runtime profile selection.
                 val androidProfile = Telegram1342MessageNotificationAndroidFingerprint.methodOrNull != null
                 val webProfile = Telegram1342MessageNotificationWebFingerprint.methodOrNull != null
                 require(androidProfile.xor(webProfile)) {
@@ -689,33 +664,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 """.trimIndent(), 2, if (androidProfile) 6 else 7)
             }
             current1341Profile != null -> {
-                val profileInstructions = requireNotNull(current1341Profile.instructionsOrNull) {
-                    "Telegram 13.4.1 ProfileActivity.createView(Context) has no implementation"
-                }
-                val profileReturns = profileInstructions.mapIndexedNotNull { index, instruction ->
-                    index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
-                }
-                require(profileReturns.size == 1) {
-                    "Telegram 13.4.1 ProfileActivity.createView expected one RETURN_OBJECT site, found ${profileReturns.size}"
-                }
-                require(current1341Profile.implementation!!.registerCount >= 3) {
-                    "Telegram 13.4.1 ProfileActivity.createView has no scratch registers for Morphe entry"
-                }
-                val profileReturnIndex = profileReturns.single()
-                val profileReturn = profileInstructions[profileReturnIndex] as? OneRegisterInstruction
-                    ?: error("Telegram 13.4.1 ProfileActivity return register could not be resolved")
-                require(profileReturn.registerA == 0) {
-                    "Telegram 13.4.1 ProfileActivity return register changed: expected v0, found v${profileReturn.registerA}"
-                }
-                // Preserve the returned root view in v2, move the high p0 register
-                // into a low register, attach only on the current user's own profile,
-                // then restore the original return value unchanged.
-                current1341Profile.addInstructions(profileReturnIndex, """
-                    move-object/from16 v2, v0
-                    move-object/from16 v0, p0
-                    invoke-static {v0, v2}, Lapp/template/extension/telegram/MorpheSettingsEntry;->attachToProfileView(Ljava/lang/Object;Landroid/view/View;)V
-                    move-object v0, v2
-                """.trimIndent())
+                // ProfileActivity is not the root Settings list. Keep its
+                // fingerprint only for Android/Web runtime profile selection.
                 val androidProfile = Telegram1341MessageNotificationAndroidFingerprint.methodOrNull != null
                 val webProfile = Telegram1341MessageNotificationWebFingerprint.methodOrNull != null
                 require(androidProfile.xor(webProfile)) {
