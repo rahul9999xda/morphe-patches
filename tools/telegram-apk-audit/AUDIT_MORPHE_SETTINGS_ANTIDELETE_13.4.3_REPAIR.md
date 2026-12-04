@@ -52,6 +52,7 @@ The update-array and push paths were checked separately:
 - Android update dispatcher: `Ld87;->X3(ArrayList,ArrayList,ArrayList,Z,I)Z`.
 - Web update dispatcher: `Lk87;->X3(ArrayList,ArrayList,ArrayList,Z,I)Z`.
 - Each dispatcher contains the normal and channel remote-delete list paths; unrelated read-content, quick-reply, scheduled, and ephemeral update paths are not intentionally selected.
+- Both dispatchers call their matching storage helper from the remote-delete path: Android `Ld87.X3 -> Lta7.P0` at code-unit offset 7827; Web `Lk87.X3 -> Lab7.P0` at offset 7684. At both call sites the first boolean argument is `true` and the second boolean argument (`p4` in the storage helper) is `false`. The storage guard therefore suppresses the remote-delete storage operation while leaving the other boolean-controlled paths unchanged.
 - Both clean APKs contain two `PushListenerController.lambda$processRemoteMessage$6(String,String,long)` calls to the delete-notification helper. The first call has a false flag (delete notification); the second has a true flag (reaction notification). The patch suppresses only the false/delete call and preserves the original three-code-unit invoke width.
 
 This is static method-level evidence. It does not prove successful runtime retention for every deletion route or every message type.
