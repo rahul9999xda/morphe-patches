@@ -192,7 +192,7 @@ public final class MorpheSettingsEntry {
     private static final String SETTINGS_SUBTITLE = "Automatic forwarding and custom options";
     private static final int SETTINGS_ROW_ID = 0x4d4f5250;
 
-    /** Appends a native jn8 row to Telegram 13.4.3 Android's Settings adapter data. */
+    /** Appends a native settings row to Telegram 13.4.3/13.4.4 Android and Web row arrays. */
     public static Object appendAndroidSettingsItem(Object parentFragment, Object rows) {
         if (rows == null || !rows.getClass().isArray()) return rows;
         try {
