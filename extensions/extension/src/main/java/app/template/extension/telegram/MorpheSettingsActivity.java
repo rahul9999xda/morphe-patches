@@ -683,18 +683,18 @@ public final class MorpheSettingsActivity extends Activity {
         boolean plusController = controllerClass.getName().endsWith("ko0");
         boolean current1331 = controllerClass.getName().endsWith(".tp")
                 || controllerClass.getName().endsWith(".pp");
-        // Telegram 13.4.3 Android/Web MessagesController are R8 classes d87/k87.
-        // DEX resolves X1(Long):User; a2() is an unrelated account/config accessor.
-        // Using a2 here silently prevents user names from resolving in the chat picker.
+        // Telegram 13.4.3 Android/Web MessagesController are R8 classes d87/k87;
+        // 13.4.4 uses Le87/Ll87. Both versions resolve X1(Long):User and
+        // M0(Long):Chat. The similarly named a2() is an unrelated account accessor.
         boolean current1343 = "d87".equals(controllerClass.getName())
                 || "k87".equals(controllerClass.getName());
+        boolean current1344 = "Le87".equals(controllerClass.getName())
+                || "Ll87".equals(controllerClass.getName());
         java.lang.reflect.Method getUser = findMethod(controllerClass,
                 legacyController ? "getUser" : (plusController ? "ze"
-                        : (current1331 ? "c2" : (current1343 ? "X1" : "a2"))), Long.class);
-        // Telegram 13.3.1's x1(J) is NOT getChat: it resolves a linked
-        // monoforum chat and commonly returns null for ordinary groups/channels.
-        // O0(Long) is the actual MessagesController.getChat lookup in both 73461
-        // and 73469. Keep the older profile mappings isolated.
+                        : (current1331 ? "c2" : ((current1343 || current1344) ? "X1" : "a2"))), Long.class);
+        // Telegram 13.3.1's O0(Long) and 13.4.3/13.4.4's M0(Long) are the
+        // actual MessagesController.getChat lookups. Keep older profile mappings isolated.
         java.lang.reflect.Method getChat = findMethod(controllerClass,
                 legacyController ? "getChat" : (plusController ? "tc" : (current1331 ? "O0" : "M0")),
                 Long.class);
