@@ -396,13 +396,13 @@ public final class MorpheForwardingRuntime {
             // channel content. Calling the native p0(...) path is the same path
             // Telegram uses for a manual forward; it remains authoritative for
             // eligibility and will surface any real failure through reflection.
-            // The gateway flag means "show sender"; Telegram's p0 flag means
-            // "drop author". Convert it exactly once, then pass native flags in
-            // p0 order (dropAuthor, dropMedia).
+            // The gateway flag means "show sender"; Telegram's p0 first flag means
+            // "drop author". DEX confirms the next flags are drop_media_captions
+            // and isCopy. Forward keeps captions and isCopy=false.
             final boolean dropAuthor = !showSenderName;
-            final boolean dropMedia = false;
+            final boolean dropMediaCaptions = false;
             enqueueNativeForward(accountId, source, destinationChatId,
-                    dropAuthor, dropMedia, callback);
+                    dropAuthor, dropMediaCaptions, callback);
         }
 
         @Override public void copy(final int accountId, final ForwardingMessage source,
@@ -515,24 +515,28 @@ public final class MorpheForwardingRuntime {
                                 ? currentForwardMethod(helperClass, mapping)
                                 : legacyForwardMethod(helperClass, nativeMessage.getClass());
                         ArrayList<Object> messages = new ArrayList<>(Collections.singletonList(nativeMessage));
-                        // p0's three booleans follow Telegram's native forward API order:
-                        // withMyScore, dropAuthor, dropMedia. The old adapter incorrectly
-                        // put dropAuthor in withMyScore, leaving author attribution enabled
-                        // and toggling the unrelated game-score option instead.
-                        boolean withMyScore = false;
+                        // DEX-confirmed p0 boolean order is:
+                        //   1) drop_author
+                        //   2) drop_media_captions
+                        //   3) isCopy (true only for Telegram's internal copy fallback)
+                        // The previous adapter shifted dropAuthor into slot 2, which
+                        // stripped captions while leaving sender attribution enabled.
                         boolean nativeDropAuthor = dropAuthor;
-                        boolean nativeDropMedia = mapping.currentR8 ? dropMedia : false;
-                        // Telegram 13.4.x's p0(...) dereferences the final options
-                        // parameter (ly6/oy6). Build the client's own default object;
-                        // do not pass null. Older 13.3.1 profiles retain their existing
-                        // argument behavior until their own factory is independently audited.
+                        boolean nativeDropMediaCaptions = mapping.currentR8 ? dropMediaCaptions : false;
+                        boolean nativeIsCopy = false;
+                        // p0 dereferences its final options parameter. Use Telegram's own
+                        // default factory rather than null.
                         Object options = defaultNativeSendOptions(mapping, loader);
-                        // Match Telegram's native Settings/Chat forward caller:
-                        // scheduleDate=0, scheduleRepeatPeriod=0, update=0, no topic
-                        // or effect IDs for ordinary destination chats.
-                        method.invoke(helper, messages, destinationChatId,
-                                withMyScore, nativeDropAuthor, nativeDropMedia,
+                        // scheduleDate=0, scheduleRepeatPeriod=0, update=0; no topic/effect
+                        // IDs for ordinary destination chats.
+                        Object localMessageId = method.invoke(helper, messages, destinationChatId,
+                                nativeDropAuthor, nativeDropMediaCaptions, nativeIsCopy,
                                 0, 0, nativeMessage, 0, 0L, 0L, options);
+                        Log.i(TAG, "Native forward queued: profile=" + mapping.sendHelperClass
+                                + ", destination=" + destinationChatId
+                                + ", dropAuthor=" + nativeDropAuthor
+                                + ", dropMediaCaptions=" + nativeDropMediaCaptions
+                                + ", localMessageId=" + localMessageId);
                         // The native forward method returns a local message identifier (Int),
                         // not a Boolean success flag. Do not reject zero/negative IDs: Telegram's
                         // send queue may legitimately use them. A thrown exception is the
