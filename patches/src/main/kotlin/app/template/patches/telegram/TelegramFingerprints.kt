@@ -3551,3 +3551,38 @@ val Telegram1344PushRemoteMessageDeleteFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "J"),
 )
 
+// Telegram / Telegram Web 13.4.4 channel/content restriction predicates.
+// Owners and descriptors verified against Normal build 74071 and Web build 74079.
+val Telegram1344GetRestrictionReasonAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "E1", returnType = "Ljava/lang/String;", parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1344GetRestrictionReasonWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "E1", returnType = "Ljava/lang/String;", parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1344IsSensitiveAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "H2", returnType = "Z", parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1344IsSensitiveWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "I2", returnType = "Z", parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1344ShowSensitiveContentAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "h5", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344ShowSensitiveContentWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "i5", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344MessageObjectSensitiveAndroidFingerprint = Fingerprint(
+    definingClass = "Lzz6;", name = "o4", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344MessageObjectSensitiveWebFingerprint = Fingerprint(
+    definingClass = "Le07;", name = "o4", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344ShowCantOpenAlertAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "g5", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Lorg/telegram/ui/ActionBar/e;"),
+)
+val Telegram1344ShowCantOpenAlertWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "h5", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Lorg/telegram/ui/ActionBar/e;"),
+)
+
