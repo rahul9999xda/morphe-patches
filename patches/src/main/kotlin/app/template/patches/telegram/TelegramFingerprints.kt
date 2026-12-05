@@ -3614,3 +3614,11 @@ val Telegram1344SendTypingWebFingerprint = Fingerprint(
     parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
 )
 
+// Telegram / Telegram Web 13.4.4 sponsored-message cache loaders.
+val Telegram1344GetSponsoredMessagesAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "N1", returnType = "Lb87;", parameters = listOf("J"),
+)
+val Telegram1344GetSponsoredMessagesWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "N1", returnType = "Li87;", parameters = listOf("J"),
+)
+
