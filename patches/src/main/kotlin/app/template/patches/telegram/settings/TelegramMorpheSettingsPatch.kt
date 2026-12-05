@@ -15,8 +15,6 @@ import app.template.patches.telegram.Telegram1344UserConfigClientIdAndroidFieldF
 import app.template.patches.telegram.Telegram1344UserConfigClientIdWebFieldFingerprint
 import app.template.patches.telegram.Telegram1344SettingsRowsAndroidFingerprint
 import app.template.patches.telegram.Telegram1344SettingsRowsWebFingerprint
-import app.template.patches.telegram.Telegram1344SettingsAdapterRebuildAndroidFingerprint
-import app.template.patches.telegram.Telegram1344SettingsAdapterRebuildWebFingerprint
 import app.template.patches.telegram.Telegram1344ProcessUpdateArrayAndroidFingerprint
 import app.template.patches.telegram.Telegram1344ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.Telegram1344MessageObjectAndroidCanForwardFingerprint
@@ -619,65 +617,10 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     require(patched) { "Telegram 13.4.4 Web main Settings row builder Lun8.I was not patched" }
                 }
 
-                // The static row-array hook above is the primary insertion point. Also
-                // append after Lln8/Lun8.K() rebuilds the visible row list w from source c.
-                // This second hook covers any host-side filtering during the source-array rebuild.
-                val adapterFingerprint = if (androidProfile) {
-                    Telegram1344SettingsAdapterRebuildAndroidFingerprint
-                } else {
-                    Telegram1344SettingsAdapterRebuildWebFingerprint
-                }
-                val adapterTarget = requireNotNull(adapterFingerprint.methodOrNull) {
-                    "Missing Telegram 13.4.4 Settings adapter rebuild K()V"
-                }
-                require(adapterTarget.parameterTypes.isEmpty() && adapterTarget.returnType == "V" &&
-                    adapterTarget.accessFlags and 0x8 == 0) {
-                    "Telegram 13.4.4 Settings adapter K()V signature/access changed"
-                }
-                require(adapterTarget.implementation!!.registerCount == 13) {
-                    "Telegram 13.4.4 Settings adapter K()V register layout changed: " +
-                        adapterTarget.implementation!!.registerCount
-                }
-                val adapterP0Register = adapterTarget.implementation!!.registerCount - 1
-                require(adapterP0Register in 0..15 && adapterP0Register == 12) {
-                    "Telegram 13.4.4 Settings adapter K()V cannot encode p0=v$adapterP0Register in invoke-static"
-                }
-                var adapterPatched = false
-                classDefForEach { classDef ->
-                    if (classDef.type != adapterTarget.definingClass) return@classDefForEach
-                    val method = mutableClassDefBy(classDef).methods.firstOrNull {
-                        it.name == adapterTarget.name && it.parameterTypes.isEmpty() && it.returnType == "V"
-                    } ?: error("Could not mutate Telegram 13.4.4 Settings adapter K()V")
-                    val instructions = requireNotNull(method.instructionsOrNull) {
-                        "Telegram 13.4.4 Settings adapter K()V has no implementation"
-                    }
-                    val returns = instructions.mapIndexedNotNull { index, instruction ->
-                        index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
-                    }
-                    require(returns.size == 1) {
-                        "Telegram 13.4.4 Settings adapter K()V expected one return, found ${returns.size}"
-                    }
-                    returns.forEach { index ->
-                        method.addInstructions(index, """
-                            invoke-static {p0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsAdapterItem(Ljava/lang/Object;)V
-                        """.trimIndent())
-                    }
-                    val emitted = requireNotNull(method.instructionsOrNull)
-                    val calls = emitted.count { instruction ->
-                        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                        reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
-                            reference.name == "appendAndroidSettingsAdapterItem" &&
-                            reference.parameterTypes == listOf("Ljava/lang/Object;") &&
-                            reference.returnType == "V"
-                    }
-                    require(calls == 1) {
-                        "Telegram 13.4.4 Settings adapter append hook count mismatch: $calls"
-                    }
-                    adapterPatched = true
-                }
-                require(adapterPatched) {
-                    "Telegram 13.4.4 Settings adapter ${adapterTarget.definingClass}->K()V was not patched"
-                }
+                // The row-array hook above is the sole insertion path. The adapter's `w`
+                // field is an optional ordering/override list, not the source row array `c`.
+                // Its b()I item-count method returns w.size() when non-empty; adding a row
+                // model there collapses the Settings adapter to one item and hides the menu.
 
                 requireNotNull(Telegram1344ApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.4.4 Application.onCreate()V"
