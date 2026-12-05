@@ -5,7 +5,6 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.Opcode
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
@@ -315,7 +314,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                 is RegisterRangeInstruction -> (0 until instruction.registerCount).map { instruction.startRegister + it }
                 else -> null
             }
-            deleteAppendIndexes.sortedDescending().forEach { index ->
+            val deleteMapRemovalSites = deleteAppendIndexes.map { index ->
                 val mapLookupIndex = (index - 1 downTo 0).firstOrNull { candidate ->
                     val reference = (instructions[candidate] as? ReferenceInstruction)?.reference as? MethodReference
                     reference?.definingClass == expectedMapClass && reference.name == "f" &&
@@ -329,9 +328,6 @@ val telegramAntiDeletePatch = bytecodePatch(
                 }
                 require(registers.all { it in 0..15 }) {
                     "Delete-map remove invoke cannot encode registers $registers in the 35c format"
-                }
-                require(instructions[index].opcode.format.size == 6) {
-                    "Expected a three-code-unit ArrayList.addAll invoke at $index, found ${instructions[index].opcode.format.size} bytes"
                 }
                 val lookupResultInstruction = instructions.getOrNull(mapLookupIndex + 1)
                 require(lookupResultInstruction?.opcode == Opcode.MOVE_RESULT_OBJECT) {
@@ -348,24 +344,32 @@ val telegramAntiDeletePatch = bytecodePatch(
                 )) {
                     "Remote-delete addAll result is consumed; refusing an unsafe replacement"
                 }
-                currentR8UpdateMethod.replaceInstruction(
-                    index,
-                    "invoke-virtual {${registers.joinToString(", ") { "v$it" }}}, ${mapReference.definingClass}->l(J)V",
-                )
-                val verifiedRemoval = currentR8UpdateMethod.implementation!!.instructions.elementAt(index)
-                val verifiedRemovalReference =
-                    (verifiedRemoval as? ReferenceInstruction)?.reference as? MethodReference
-                require(
-                    verifiedRemoval.opcode == Opcode.INVOKE_VIRTUAL &&
-                        verifiedRemoval.opcode.format.size == 6 &&
-                        verifiedRemovalReference != null &&
-                        verifiedRemovalReference.definingClass == expectedMapClass &&
-                        verifiedRemovalReference.name == "l" &&
-                        verifiedRemovalReference.parameterTypes == listOf("J") &&
-                        verifiedRemovalReference.returnType == "V"
-                ) {
-                    "Remote-delete map removal did not preserve the original three-code-unit invoke shape"
+                Triple(mapLookupIndex, registers, mapReference)
+            }
+            require(deleteMapRemovalSites.map { it.first }.distinct().size == deleteMapRemovalSites.size) {
+                "Multiple remote-delete ID appends unexpectedly share one delete-map lookup"
+            }
+            // Remove the key immediately after its lookup, while the original wide
+            // key registers are still live. The returned ArrayList remains in its
+            // destination register, but is now detached from the delete map; Telegram
+            // can finish processing the local list without publishing a remote-delete
+            // entry. Replacing addAll at its later site reused registers that Telegram
+            // had already recycled for an ArrayList, producing ART VerifyError:
+            // "register v3 has type ArrayList but expected Long".
+            deleteMapRemovalSites.sortedByDescending { it.first }.forEach { (lookupIndex, registers, mapReference) ->
+                val removeMethod = requireNotNull(mapRemoveFingerprint?.methodOrNull) {
+                    "Missing local ${expectedMapClass}->l(J)V delete-map remover"
                 }
+                require(removeMethod.accessFlags and 0x8 == 0) {
+                    "Delete-map remover ${expectedMapClass}->l(J)V must be an instance method"
+                }
+                require(removeMethod.definingClass == mapReference.definingClass) {
+                    "Delete-map getter/remover class mismatch: ${mapReference.definingClass} vs ${removeMethod.definingClass}"
+                }
+                currentR8UpdateMethod.addInstructions(
+                    lookupIndex + 2,
+                    "invoke-virtual {${registers.joinToString(", ") { "v$it" }}}, ${removeMethod.definingClass}->${removeMethod.name}(J)V",
+                )
             }
 
             // Remote MESSAGE_DELETED push payloads take a second route that bypasses
