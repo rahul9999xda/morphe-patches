@@ -59,6 +59,24 @@ private val telegramR8UpdateObjectStoreAndroidFingerprint =
 private val telegramR8UpdateObjectStoreWebFingerprint =
     Telegram1340UpdateObjectStoreWebFingerprint
 
+// Telegram Web 13.4.3 update-response runnable. The crash log identifies
+// h25.run() dereferencing TL_help_appUpdate.can_not_skip after the update cache
+// was cleared by the old SPUT_OBJECT replacement.
+private val telegram1343WebUpdateRunnableFingerprint = Fingerprint(
+    definingClass = "Lh25;",
+    name = "run",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lorg/telegram/tgnet/TLRPC\\$TL_help_appUpdate;",
+            name = "can_not_skip",
+            type = "Z",
+            opcode = Opcode.IGET_BOOLEAN,
+        ),
+    ),
+)
+
 @Suppress("unused")
 val telegramDisableAutoUpdatePatch = bytecodePatch(
     name = "Disable auto-update",
@@ -72,6 +90,20 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
     dependsOn(telegramSpoofDependency())
 
     execute {
+        // Do not null Telegram Web's update-response cache. Its h25.run() callback
+        // dereferences TL_help_appUpdate.can_not_skip and crashes when this object
+        // has been erased. Suppress that update UI runnable instead, while leaving
+        // the response object intact for Telegram's other consumers.
+        val webUpdateStore = Telegram1343UpdateObjectStoreWebFingerprint.methodOrNull
+        if (webUpdateStore != null) {
+            val webUpdateRunnable = requireNotNull(
+                telegram1343WebUpdateRunnableFingerprint.methodOrNull
+            ) {
+                "Telegram Web 13.4.3 update-response runnable h25.run() was not found"
+            }
+            webUpdateRunnable.addInstructions(0, "return-void")
+        }
+
         val updateAvailable =
             TelegramR8IsAppUpdateAvailableWebFingerprint.methodOrNull
                 ?: TelegramPlus13221R8IsAppUpdateAvailableFingerprint.methodOrNull
@@ -89,7 +121,8 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
             // any previously cached update instead of leaving stale update state behind. The legacy named predicate remains above.
             val updateStores = (
                 Telegram1343UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
-                    Telegram1343UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
+                    // Web 13.4.3 is handled by suppressing h25.run(); never clear
+                    // its TL_help_appUpdate object because that callback requires it.
                     Telegram1342UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
                     Telegram1342UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
                     Telegram1341UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
@@ -123,7 +156,8 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                         TelegramPlus13221R8IsAppUpdateAvailableFingerprint.methodOrNull != null ||
                         PlusR8IsAppUpdateAvailableFingerprint.methodOrNull != null ||
                         TelegramPlus13221UpdateButtonUpdateFingerprint.methodOrNull != null ||
-                        PlusUpdateButtonUpdateFingerprint.methodOrNull != null
+                        PlusUpdateButtonUpdateFingerprint.methodOrNull != null ||
+                        telegram1343WebUpdateRunnableFingerprint.methodOrNull != null
                 ) {
                     "Missing current z2a.f1/z3a.f1 update-store hooks and legacy/Plus update UI hooks"
                 }
