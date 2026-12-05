@@ -23,6 +23,7 @@ import app.template.patches.telegram.Telegram1342SafetyNetCheckWebFingerprint
 import app.template.patches.telegram.Telegram1341SafetyNetCheckAndroidFingerprint
 import app.template.patches.telegram.Telegram1341SafetyNetCheckWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400SafetyNetCheckFingerprint
+import app.template.patches.telegram.TelegramPlus13430SafetyNetCheckFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -182,6 +183,7 @@ val telegramBypassIntegrityPatch = bytecodePatch(
                 ?: Telegram1342SafetyNetCheckAndroidFingerprint.methodOrNull
                 ?: Telegram1342SafetyNetCheckWebFingerprint.methodOrNull
                 ?: Telegram1341SafetyNetCheckAndroidFingerprint.methodOrNull
+                ?: TelegramPlus13430SafetyNetCheckFingerprint.methodOrNull
                 ?: TelegramPlus13400SafetyNetCheckFingerprint.methodOrNull
                 ?: SafetyNetCheckFingerprint.methodOrNull
         ) { "Missing attestation callback with basicIntegrity/ctsProfileMatch parsing" }
