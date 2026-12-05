@@ -3622,3 +3622,19 @@ val Telegram1344GetSponsoredMessagesWebFingerprint = Fingerprint(
     definingClass = "Ll87;", name = "N1", returnType = "Li87;", parameters = listOf("J"),
 )
 
+// Telegram / Telegram Web 13.4.4 premium predicates and UserConfig state.
+val Telegram1344PremiumUserAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "E2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
+)
+val Telegram1344PremiumUserWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "F2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
+)
+val Telegram1344UserConfigPremiumAndroidFingerprint = Fingerprint(
+    definingClass = "La4c;", name = "p", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344UserConfigPremiumWebFingerprint = Fingerprint(
+    definingClass = "Le5c;", name = "p", returnType = "Z", parameters = emptyList(),
+)
+
