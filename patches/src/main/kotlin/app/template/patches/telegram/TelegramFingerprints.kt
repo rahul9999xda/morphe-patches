@@ -3851,7 +3851,8 @@ val TelegramPlus13430ProcessUpdateArrayFingerprint = Fingerprint(
     parameters = listOf("Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z", "I"),
 )
 val TelegramPlus13430DeleteMapGetFingerprint = Fingerprint(
-    definingClass = "Loo7;", name = "f", returnType = "Ljava/lang/Object;", parameters = listOf("J"),
+    definingClass = "Llh7;", name = "p", returnType = "Ljava/util/ArrayList;",
+    parameters = listOf("Loo7;", "J"),
 )
 val TelegramPlus13430DeleteMapRemoveFingerprint = Fingerprint(
     definingClass = "Loo7;", name = "l", returnType = "V", parameters = listOf("J"),
