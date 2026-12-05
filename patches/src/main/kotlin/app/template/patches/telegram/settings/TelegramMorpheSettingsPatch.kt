@@ -13,7 +13,6 @@ import app.template.patches.telegram.Telegram1343ProfileActivityCreateViewWebFin
 import app.template.patches.telegram.Telegram1343SettingsRowsWebFingerprint
 import app.template.patches.telegram.Telegram1343SettingsAdapterRebuildAndroidFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowClickWebFingerprint
-import app.template.patches.telegram.Telegram1343SettingsRowBindWebFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowFactoryWebFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityUserIdFieldFingerprint
 import app.template.patches.telegram.Telegram1343UserConfigClientIdAndroidFieldFingerprint
@@ -556,41 +555,11 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     }
                     require(clickPatched) { "Web Settings row click handler Lj6a.i0 was not patched" }
 
-                    val bindFp = requireNotNull(Telegram1343SettingsRowBindWebFingerprint.methodOrNull) {
-                        "Missing Web Settings row binder Lf6a.b"
-                    }
-                    var bindPatched = false
-                    classDefForEach { classDef ->
-                        if (classDef.type != bindFp.definingClass) return@classDefForEach
-                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
-                            it.name == bindFp.name && it.parameterTypes.map { t -> t.toString() } == bindFp.parameterTypes.map { t -> t.toString() } && it.returnType == bindFp.returnType
-                        } ?: error("Could not mutate Web Settings row binder")
-                        val instructions = requireNotNull(method.instructionsOrNull)
-                        val imageCalls = instructions.mapIndexedNotNull { i, ins ->
-                            val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference
-                            i.takeIf { ref?.definingClass == "Landroid/widget/ImageView;" && ref.name == "setImageResource" && ref.parameterTypes.map { t -> t.toString() } == listOf("I") }
-                        }
-                        require(imageCalls.size == 1) { "Web Settings row binder ImageView call count changed: ${imageCalls.size}" }
-                        val imageReg = (instructions[imageCalls.single()] as? FiveRegisterInstruction)?.registerC
-                            ?: error("Could not resolve Web Settings row icon register")
-                        require(imageReg == 8 && method.accessFlags and 0x8 == 0 && method.implementation!!.registerCount == 14) {
-                            "Web Settings row icon register layout changed"
-                        }
-                        // v4/v6/v7 are dead after this original icon call in the verified
-                        // 14-register binder; v8 is the ImageView receiver and p2 is Lg2c.
-                        method.addInstructions(imageCalls.single() + 1, """
-                            move-object/from16 v4, p2
-                            iget v4, v4, Lg2c;->d:I
-                            const v6, 0x4d4f5250
-                            if-ne v4, v6, :morphe_settings_icon_continue
-                            invoke-static {v$imageReg}, Lapp/template/extension/telegram/MorpheSettingsEntry;->getSettingsIconResourceId(Landroid/view/View;)I
-                            move-result v7
-                            invoke-virtual {v$imageReg, v7}, Landroid/widget/ImageView;->setImageResource(I)V
-                            :morphe_settings_icon_continue
-                        """.trimIndent())
-                        bindPatched = true
-                    }
-                    require(bindPatched) { "Web Settings row binder Lf6a.b was not patched" }
+                    // Deliberately leave Lf6a.b untouched. The previous icon override
+                    // injected an iget of Lg2c.d into a live binder register and caused
+                    // ART VerifyError when Telegram Web constructed the Settings screen.
+                    // The native row factory already supplies its normal icon styling;
+                    // keep the model row and click interception without modifying the binder.
                 }
                 requireNotNull(Telegram1343ApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.4.3 Application.onCreate()V"
