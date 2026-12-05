@@ -3572,10 +3572,10 @@ val Telegram1344ShowSensitiveContentWebFingerprint = Fingerprint(
     definingClass = "Ll87;", name = "i5", returnType = "Z", parameters = emptyList(),
 )
 val Telegram1344MessageObjectSensitiveAndroidFingerprint = Fingerprint(
-    definingClass = "Lzz6;", name = "o4", returnType = "Z", parameters = emptyList(),
+    definingClass = "Lzz6;", name = "p4", returnType = "Z", parameters = emptyList(),
 )
 val Telegram1344MessageObjectSensitiveWebFingerprint = Fingerprint(
-    definingClass = "Le07;", name = "o4", returnType = "Z", parameters = emptyList(),
+    definingClass = "Le07;", name = "p4", returnType = "Z", parameters = emptyList(),
 )
 val Telegram1344ShowCantOpenAlertAndroidFingerprint = Fingerprint(
     definingClass = "Le87;", name = "g5", returnType = "V",
