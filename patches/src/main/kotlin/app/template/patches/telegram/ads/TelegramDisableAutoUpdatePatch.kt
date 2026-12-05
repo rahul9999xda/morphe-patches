@@ -111,7 +111,7 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
         }
 
         val webUpdateStore = Telegram1343UpdateObjectStoreWebFingerprint.methodOrNull
-        if (webUpdateStore != null) {
+        if (webUpdateStore != null && current1344WebUpdateMethod == null) {
             val webUpdateRunnable = requireNotNull(
                 telegram1343WebUpdateRunnableFingerprint.methodOrNull
             ) {
@@ -175,7 +175,8 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                         PlusR8IsAppUpdateAvailableFingerprint.methodOrNull != null ||
                         TelegramPlus13221UpdateButtonUpdateFingerprint.methodOrNull != null ||
                         PlusUpdateButtonUpdateFingerprint.methodOrNull != null ||
-                        telegram1343WebUpdateRunnableFingerprint.methodOrNull != null
+                        telegram1343WebUpdateRunnableFingerprint.methodOrNull != null ||
+                        current1344WebUpdateMethod != null
                 ) {
                     "Missing current z2a.f1/z3a.f1 update-store hooks and legacy/Plus update UI hooks"
                 }
