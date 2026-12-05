@@ -3701,25 +3701,12 @@ val Telegram1344SettingsRowsAndroidFingerprint = Fingerprint(
     parameters = listOf("Lorg/telegram/ui/ActionBar/e;"),
 )
 val Telegram1344SettingsRowsWebFingerprint = Fingerprint(
-    definingClass = "Lj6a;", name = "a0", returnType = "V",
-    parameters = listOf("Ljava/util/ArrayList;"),
+    definingClass = "Lun8;", name = "I", returnType = "[Ltn8;",
+    parameters = listOf("Lorg/telegram/ui/ActionBar/e;"),
 )
-val Telegram1344SettingsRowClickWebFingerprint = Fingerprint(
-    definingClass = "Lj6a;", name = "i0", returnType = "V",
-    parameters = listOf("Lg2c;"),
-)
-val Telegram1344SettingsRowBindWebFingerprint = Fingerprint(
-    definingClass = "Lf6a;", name = "b", returnType = "V",
-    parameters = listOf("Landroid/view/View;", "Lg2c;", "Z", "Lp3c;", "Lu3c;"),
-)
-val Telegram1344SettingsRowFactoryWebFingerprint = Fingerprint(
-    definingClass = "Lh6a;", name = "i", returnType = "Lg2c;",
-    parameters = listOf(
-        "Ljava/lang/String;", "Ljava/lang/CharSequence;", "Ljava/lang/String;",
-        "Landroid/view/View\$OnClickListener;", "Ljava/lang/CharSequence;",
-        "Landroid/view/View\$OnClickListener;",
-    ),
-)
+
+
+
 val Telegram1344MessageObjectAndroidOwnerFieldFingerprint = fieldAccess(
     definingClass = "Lzz6;", name = "k", type = "Lorg/telegram/tgnet/TLRPC\$Message;", opcode = Opcode.IGET_OBJECT,
 )
