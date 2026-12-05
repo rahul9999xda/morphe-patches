@@ -345,9 +345,12 @@ public final class MorpheSettingsEntry {
                 Object value = getItemCount.invoke(adapter);
                 if (value instanceof Number) itemCount = ((Number) value).intValue();
             } catch (Throwable ignored) { }
+            int sourceCount = source != null && source.getClass().isArray()
+                    ? Array.getLength(source) : -1;
             android.util.Log.i("MorpheSettingsEntry",
-                    "Appended Morphe Settings to Android adapter display list; rows " +
-                            (rows.size() - 1) + " -> " + rows.size() +
+                    "Appended Morphe Settings to Android adapter display list; adapter=" +
+                            adapter.getClass().getName() + ", sourceRows=" + sourceCount +
+                            ", rows " + (rows.size() - 1) + " -> " + rows.size() +
                             ", adapterItemCount=" + itemCount);
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry",
