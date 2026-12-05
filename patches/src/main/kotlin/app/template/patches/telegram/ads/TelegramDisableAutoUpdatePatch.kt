@@ -132,10 +132,10 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                 return v0
             """)
         } else {
-            // Current Android and Web APKs inline the update-availability gate.
-            // Their update-object owners differ (z2a.f1 vs z3a.f1). Replace only
-            // exact SPUT_OBJECT writes to those fields with a null store. This clears
-            // any previously cached update instead of leaving stale update state behind. The legacy named predicate remains above.
+            // Android 13.4.4 still exposes its update object through the 13.4.3
+            // static-field fingerprint; clear only those exact Android SPUT_OBJECT
+            // writes. Web 13.4.4 is handled by its LaunchActivity.L0 presenter above,
+            // and its update response object is deliberately left intact.
             val updateStores = (
                 Telegram1343UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
                     // Web 13.4.3 is handled by suppressing h25.run(); never clear
