@@ -87,18 +87,39 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
             throw PatchException("apiHash must contain exactly 32 hexadecimal characters.")
         }
 
-        val instructions = TelegramBuildVarsStaticInitializerFingerprint.method
-            .implementation?.instructions?.toList()
+        val android1344BuildVars = Telegram1344BuildVarsAndroidStaticInitializerFingerprint.methodOrNull
+        val web1344BuildVars = Telegram1344BuildVarsWebStaticInitializerFingerprint.methodOrNull
+        val legacyBuildVars = TelegramBuildVarsStaticInitializerFingerprint.methodOrNull
+        val matchedBuildVars = listOfNotNull(android1344BuildVars, web1344BuildVars, legacyBuildVars)
+        if (matchedBuildVars.size != 1) {
+            throw PatchException("Expected exactly one Telegram BuildVars fingerprint; found Android1344=${android1344BuildVars != null}, Web1344=${web1344BuildVars != null}, legacy=${legacyBuildVars != null}.")
+        }
+        val is1344 = android1344BuildVars != null || web1344BuildVars != null
+        val buildVarsType = when {
+            android1344BuildVars != null -> "Lby0;"
+            web1344BuildVars != null -> "Lxx0;"
+            else -> TELEGRAM_BUILD_VARS
+        }
+        val buildVarsMethod = matchedBuildVars.single()
+        val apiIdFieldType = if (is1344) "B" else "I"
+        val apiIdWriteOpcode = if (is1344) com.android.tools.smali.dexlib2.Opcode.SPUT_BYTE
+            else com.android.tools.smali.dexlib2.Opcode.SPUT
+        if (is1344 && apiId !in 1..127) {
+            throw PatchException("Telegram 13.4.4 stores APP_ID in a signed byte; apiId must be between 1 and 127 for this build.")
+        }
+        val instructions = buildVarsMethod.implementation?.instructions?.toList()
             ?: throw PatchException("Telegram BuildVars static initializer has no implementation.")
 
         val apiIdFieldIndex = instructions.indices.firstOrNull { index ->
             val field = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
-            field?.definingClass == TELEGRAM_BUILD_VARS && field.name == "d" && field.type == "I"
+            instructions[index].opcode == apiIdWriteOpcode &&
+                field?.definingClass == buildVarsType && field.name == "d" && field.type == apiIdFieldType
         } ?: throw PatchException("Could not locate the API ID assignment in Telegram BuildVars.")
 
         val apiHashFieldIndex = instructions.indices.firstOrNull { index ->
             val field = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
-            field?.definingClass == TELEGRAM_BUILD_VARS && field.name == "e" && field.type == "Ljava/lang/String;"
+            instructions[index].opcode == com.android.tools.smali.dexlib2.Opcode.SPUT_OBJECT &&
+                field?.definingClass == buildVarsType && field.name == "e" && field.type == "Ljava/lang/String;"
         } ?: throw PatchException("Could not locate the API hash assignment in Telegram BuildVars.")
 
         if (apiIdFieldIndex == 0 || apiHashFieldIndex == 0) {
@@ -127,9 +148,9 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
         val apiHashRegister = apiHashProducer.registerA
         val escapedHash = apiHash.replace("\\", "\\\\").replace("\"", "\\\"")
 
-        TelegramBuildVarsStaticInitializerFingerprint.method.apply {
+        buildVarsMethod.apply {
             replaceInstruction(apiIdFieldIndex - 1, "const v$apiIdRegister, 0x${apiId.toString(16)}")
-            replaceInstruction(apiHashFieldIndex - 1, "const-string v$apiHashRegister, \"$escapedHash\"")
+            replaceInstruction(apiHashFieldIndex - 1, "const-string/jumbo v$apiHashRegister, \"$escapedHash\"")
         }
 
         println("Registered Telegram API credentials applied to BuildVars (API ID $apiId; hash not logged).")
