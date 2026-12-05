@@ -287,19 +287,22 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             "Lorg/telegram/messenger/x20;", "Lorg/telegram/messenger/z20;", "Lob8;", "Lhf8;",
         )
         // n0 is the animation/transition completion callback in 13.3.1.
-        // The one-shot close callback is o1 in Telegram/Web and D0 in Plus 13.4.0.0.
+        // The one-shot close callback is o1 in Telegram/Web and Plus 13.4.3.0, D0 in Plus 13.4.0.0.
         // Plus 13.4.0.0's c(ZZ)Z close method has boolean p1/p2 parameters; its
         // callback is loaded from D0 and its active MessageObject is viewer.w0.
-        val currentPlusCloseLayout = current1341Plus || currentPlus13430
+        // Only Plus 13.4.0.0 uses the w0/D0 close layout. Plus 13.4.3.0
+        // uses g0/o1 like Telegram/Web and must follow the exact field/register path.
+        val currentPlusCloseLayout = current1341Plus
+        val legacyPlusCloseLayout = plusClassifier && !current1341Plus && !currentPlus13430
         val callbackFieldName = if (currentPlusCloseLayout) "D0" else "o1"
-        val callbackIndex = if (plusClassifier && !currentPlusCloseLayout) {
+        val callbackIndex = if (legacyPlusCloseLayout) {
             require(runIndexes.size == 1) {
                 "Expected one legacy Plus close-time Runnable.run() callback, found ${runIndexes.size}"
             }
             runIndexes.single()
         } else {
-            // Current Android/Web use SecretMediaViewer.g0 + o1. Plus 13.4.0.0
-            // uses w0 + D0. Verify both exact fields and their receiver register.
+            // Current Android/Web and Plus 13.4.3.0 use SecretMediaViewer.g0 + o1.
+            // Plus 13.4.0.0 uses w0 + D0. Verify both exact fields and their receiver register.
             val activeMessageFieldName = if (currentPlusCloseLayout) "w0" else "g0"
             val activeMessageFieldIndexes = instructions.indices.filter { index ->
                 val instruction = instructions[index]
@@ -347,7 +350,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
 
         val replacement = when {
             currentPlusCloseLayout -> {
-                // Plus 13.4.0.0 and 13.4.3.0 store the active MessageObject in SecretMediaViewer.w0
+                // Plus 13.4.0.0 stores the active MessageObject in SecretMediaViewer.w0
                 // and the close callback in D0. Do not treat p1/p2 as objects: c(ZZ)Z receives booleans.
                 """
                     iget-object v2, v0, Lorg/telegram/ui/SecretMediaViewer;->w0:${messageClassifier.definingClass};
@@ -360,7 +363,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                     :morphe_skip_expiry_callback
                 """.trimIndent()
             }
-            plusClassifier -> {
+            legacyPlusCloseLayout -> {
                 // Historical Plus synthetic close animation receives its active
                 // MessageObject and callback in the original p2/p1 parameter slots.
                 """
