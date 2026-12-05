@@ -270,8 +270,12 @@ public final class MorpheSettingsEntry {
             Context applicationContext = resolveTelegramApplicationContext(parentFragment);
             Context context = resolveHostContext(parentFragment, applicationContext);
             if (context == null) {
-                android.util.Log.e("MorpheSettingsEntry", "No Telegram Context available for Settings row");
-                return rows;
+                // The row model itself does not need an Activity Context. Do not
+                // drop the Settings entry just because Telegram has not published
+                // its static Application Context yet; the click action resolves it
+                // again when the user opens the row.
+                android.util.Log.w("MorpheSettingsEntry",
+                        "Settings row has no immediate Context; creating it with extension resources");
             }
             int rowKind = ((Number) rowTypeField.get(template)).intValue();
             int icon = resolveSettingsIconResource(context, ((Number) iconField.get(template)).intValue());
@@ -373,7 +377,8 @@ public final class MorpheSettingsEntry {
                     ? (Context) contextField.get(adapter)
                     : resolveTelegramApplicationContext(adapter);
             if (context == null) {
-                throw new IllegalStateException("Android Settings adapter has no Telegram Context");
+                android.util.Log.w("MorpheSettingsEntry",
+                        "Settings adapter has no immediate Context; using extension-owned row resources");
             }
 
             int rowKind = ((Number) rowKindField.get(template)).intValue();
@@ -579,7 +584,17 @@ public final class MorpheSettingsEntry {
     }
 
     private static Context resolveHostContext(Object parentFragment, Context fallbackContext) {
+        if (parentFragment instanceof Context) return (Context) parentFragment;
+        if (parentFragment instanceof View) return ((View) parentFragment).getContext();
         if (parentFragment != null) {
+            // Settings row builders can receive Telegram's ActionBar/theme object
+            // rather than a Fragment. Try its Context accessor before the older
+            // Fragment.getParentActivity() path.
+            try {
+                java.lang.reflect.Method getContext = parentFragment.getClass().getMethod("getContext");
+                Object context = getContext.invoke(parentFragment);
+                if (context instanceof Context) return (Context) context;
+            } catch (Throwable ignored) { }
             try {
                 java.lang.reflect.Method getParentActivity = parentFragment.getClass().getMethod("getParentActivity");
                 Object activity = getParentActivity.invoke(parentFragment);
