@@ -273,14 +273,11 @@ public final class MorpheSettingsEntry {
                 throw new IllegalStateException("Android Settings adapter display list Lkn8.w is unavailable");
             }
             ArrayList rows = (ArrayList) rowsField.get(adapter);
-            ClassLoader loader = adapter.getClass().getClassLoader();
             Object source = sourceField == null ? null : sourceField.get(adapter);
             Object template = null;
-            Class<?> rowType = null;
 
             for (Object row : rows) {
                 if (row == null) continue;
-                if (rowType == null) rowType = row.getClass();
                 Field title = findField(row.getClass(), "a");
                 if (title != null && title.get(row) instanceof CharSequence &&
                         SETTINGS_TITLE.contentEquals((CharSequence) title.get(row))) {
@@ -301,13 +298,7 @@ public final class MorpheSettingsEntry {
                 for (int i = 0; i < length; i++) {
                     Object row = Array.get(source, i);
                     if (row == null) continue;
-                    if (rowType == null) rowType = row.getClass();
                     Field title = findField(row.getClass(), "a");
-                    if (title != null && title.get(row) instanceof CharSequence &&
-                            SETTINGS_TITLE.contentEquals((CharSequence) title.get(row))) {
-                        android.util.Log.i("MorpheSettingsEntry", "Morphe Settings already exists in Android source rows");
-                        return;
-                    }
                     Field callback = findField(row.getClass(), "b");
                     if (template == null && title != null && title.get(row) instanceof CharSequence &&
                             ((CharSequence) title.get(row)).length() > 0 &&
@@ -320,7 +311,7 @@ public final class MorpheSettingsEntry {
             if (template == null) {
                 throw new IllegalStateException("Android Settings adapter has no native clickable row template");
             }
-            rowType = template.getClass();
+            Class<?> rowType = template.getClass();
             Field rowKindField = findField(rowType, "f");
             Field iconField = findField(rowType, "e");
             if (rowKindField == null || iconField == null) {
