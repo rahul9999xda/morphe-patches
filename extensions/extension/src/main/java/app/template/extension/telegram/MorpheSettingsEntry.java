@@ -259,8 +259,9 @@ public final class MorpheSettingsEntry {
 
     /**
      * Appends Morphe Settings to the visible row list used by Telegram 13.4.4.
-     * Android Lln8 and Web Lun8 keep source rows in c and display rows in w; their
-     * inherited f()V dispatches the Observable update notification.
+     * Android Lln8 and Web Lun8 keep source rows in c and display rows in w.
+     * This hook runs during K() while the adapter is being built, so the list is
+     * populated before the adapter is first queried; no observer dispatch is needed.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void appendAndroidSettingsAdapterItem(Object adapter) {
