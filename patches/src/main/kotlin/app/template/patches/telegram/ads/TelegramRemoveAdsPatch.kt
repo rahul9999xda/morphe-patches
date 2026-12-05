@@ -21,6 +21,7 @@ import app.template.patches.telegram.Telegram1342GetSponsoredMessagesWebFingerpr
 import app.template.patches.telegram.Telegram1341GetSponsoredMessagesAndroidFingerprint
 import app.template.patches.telegram.Telegram1341GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400GetSponsoredMessagesFingerprint
+import app.template.patches.telegram.TelegramPlus13430GetSponsoredMessagesFingerprint
 import app.template.patches.telegram.TelegramPlus13400IsSponsoredDisabledFingerprint
 import app.template.patches.telegram.Telegram1340GetSponsoredMessagesNormalFingerprint
 import app.template.patches.telegram.Telegram1340GetSponsoredMessagesWebFingerprint
@@ -94,6 +95,7 @@ val telegramRemoveAdsPatch = bytecodePatch(
                 ?: Telegram1342GetSponsoredMessagesWebFingerprint.methodOrNull
                 ?: Telegram1341GetSponsoredMessagesAndroidFingerprint.methodOrNull
                 ?: Telegram1341GetSponsoredMessagesWebFingerprint.methodOrNull
+                ?: TelegramPlus13430GetSponsoredMessagesFingerprint.methodOrNull
                 ?: TelegramPlus13400GetSponsoredMessagesFingerprint.methodOrNull
                 ?: Telegram1340GetSponsoredMessagesNormalFingerprint.methodOrNull
                 ?: Telegram1340GetSponsoredMessagesWebFingerprint.methodOrNull
