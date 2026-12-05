@@ -8,6 +8,35 @@ import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1340ApplicationOnCreateFingerprint
+import app.template.patches.telegram.Telegram1344ProfileActivityCreateViewAndroidFingerprint
+import app.template.patches.telegram.Telegram1344ProfileActivityCreateViewWebFingerprint
+import app.template.patches.telegram.Telegram1344ProfileActivityUserIdFieldFingerprint
+import app.template.patches.telegram.Telegram1344UserConfigClientIdAndroidFieldFingerprint
+import app.template.patches.telegram.Telegram1344UserConfigClientIdWebFieldFingerprint
+import app.template.patches.telegram.Telegram1344SettingsRowsAndroidFingerprint
+import app.template.patches.telegram.Telegram1344SettingsRowsWebFingerprint
+import app.template.patches.telegram.Telegram1344SettingsRowClickWebFingerprint
+import app.template.patches.telegram.Telegram1344SettingsRowBindWebFingerprint
+import app.template.patches.telegram.Telegram1344SettingsRowFactoryWebFingerprint
+import app.template.patches.telegram.Telegram1344ProcessUpdateArrayAndroidFingerprint
+import app.template.patches.telegram.Telegram1344ProcessUpdateArrayWebFingerprint
+import app.template.patches.telegram.Telegram1344MessageObjectAndroidCanForwardFingerprint
+import app.template.patches.telegram.Telegram1344MessageObjectWebCanForwardFingerprint
+import app.template.patches.telegram.Telegram1344AccountInstanceAndroidFactoryFingerprint
+import app.template.patches.telegram.Telegram1344AccountInstanceWebFactoryFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperAndroidInstanceFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperWebInstanceFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperAndroidForwardFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperWebForwardFingerprint
+import app.template.patches.telegram.Telegram1344ForwardOptionsAndroidDefaultFingerprint
+import app.template.patches.telegram.Telegram1344ForwardOptionsWebDefaultFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperAndroidCopyFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperWebCopyFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperAndroidCopySendFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperWebCopySendFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperAndroidTextCopyFingerprint
+import app.template.patches.telegram.Telegram1344SendHelperWebTextCopyFingerprint
+import app.template.patches.telegram.Telegram1344ApplicationOnCreateFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityCreateViewAndroidFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityCreateViewWebFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowsWebFingerprint
@@ -300,10 +329,16 @@ val telegramMorpheSettingsPatch = bytecodePatch(
             require(targetFound) { "Could not find Settings builder class $targetClass in the target APK" }
         }
 
-        val current1343Profile = Telegram1343ProfileActivityCreateViewAndroidFingerprint.methodOrNull
-            ?: Telegram1343ProfileActivityCreateViewWebFingerprint.methodOrNull
-        val current1342Profile = Telegram1342ProfileActivityCreateViewAndroidFingerprint.methodOrNull
-            ?: Telegram1342ProfileActivityCreateViewWebFingerprint.methodOrNull
+        val current1344Profile = Telegram1344ProfileActivityCreateViewAndroidFingerprint.methodOrNull
+            ?: Telegram1344ProfileActivityCreateViewWebFingerprint.methodOrNull
+        val current1343Profile = if (current1344Profile == null) {
+            Telegram1343ProfileActivityCreateViewAndroidFingerprint.methodOrNull
+                ?: Telegram1343ProfileActivityCreateViewWebFingerprint.methodOrNull
+        } else null
+        val current1342Profile = if (current1344Profile == null && current1343Profile == null) {
+            Telegram1342ProfileActivityCreateViewAndroidFingerprint.methodOrNull
+                ?: Telegram1342ProfileActivityCreateViewWebFingerprint.methodOrNull
+        } else null
         val current1341Profile = Telegram1341ProfileActivityCreateViewFingerprint.methodOrNull
         val currentAndroid = Telegram1340MorpheSettingsRowsNormalFingerprint.methodOrNull
         val currentWeb = Telegram1340MorpheSettingsRowsWebFingerprint.methodOrNull
@@ -407,7 +442,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
         val legacyRowBuilderMatches = listOf(
             currentAndroid, currentWeb, legacyR8Android, legacyR8Web, legacyAndroid, legacyWeb,
         ).count { it != null }
-        require(legacyRowBuilderMatches <= 1 && (legacyRowBuilderMatches == 1 || current1341Profile != null || current1342Profile != null || current1343Profile != null)) {
+        require(legacyRowBuilderMatches <= 1 && (legacyRowBuilderMatches == 1 || current1341Profile != null || current1342Profile != null || current1343Profile != null || current1344Profile != null)) {
             "Expected one legacy/current Settings row builder or the Telegram 13.4.1 self-profile hook; " +
                 "rowBuilders=$legacyRowBuilderMatches, profile=${current1341Profile != null}"
         }
@@ -439,6 +474,281 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 listOf("Lorg/telegram/ui/t91;", "Ljava/util/ArrayList;"),
                 "Lorg/telegram/ui/Components/g71;", "l", "Lorg/telegram/messenger/ApplicationLoader;->applicationContext", 22, 2,
             )
+            current1344Profile != null -> {
+                val androidProfile = Telegram1344ProcessUpdateArrayAndroidFingerprint.methodOrNull != null
+                val webProfile = Telegram1344ProcessUpdateArrayWebFingerprint.methodOrNull != null
+                require(androidProfile.xor(webProfile)) {
+                    "Could not uniquely identify Telegram Android vs Web 13.4.4 Morphe runtime profile"
+                }
+
+                if (androidProfile) {
+                    val fp = requireNotNull(Telegram1344SettingsRowsAndroidFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.4 Android Settings row builder Lln8.I(ActionBar)[Lkn8;"
+                    }
+                    require(fp.accessFlags and 0x8 != 0 && fp.returnType == "[Lkn8;" &&
+                        fp.parameterTypes.map { it.toString() } == listOf("Lorg/telegram/ui/ActionBar/e;")) {
+                        "Telegram 13.4.4 Android Settings row builder signature changed"
+                    }
+                    var patched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != fp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == fp.name && it.parameterTypes.map { t -> t.toString() } == fp.parameterTypes.map { t -> t.toString() } && it.returnType == fp.returnType
+                        } ?: error("Could not mutate Telegram 13.4.4 Android Settings row builder")
+                        val implementation = requireNotNull(method.implementation) {
+                            "Telegram 13.4.4 Android Settings row builder has no implementation"
+                        }
+                        require(implementation.registerCount == 177) {
+                            "Telegram 13.4.4 Android Settings row builder register layout changed: ${implementation.registerCount}"
+                        }
+                        val instructions = requireNotNull(method.instructionsOrNull)
+                        val returns = instructions.mapIndexedNotNull { index, instruction ->
+                            index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
+                        }
+                        require(returns.size == 1) {
+                            "Telegram 13.4.4 Android Settings row builder control flow changed: expected 1 RETURN_OBJECT, found ${returns.size}"
+                        }
+                        returns.asReversed().forEach { index ->
+                            val returnRegister = (instructions[index] as? OneRegisterInstruction)?.registerA
+                                ?: error("Could not resolve Telegram 13.4.4 Android Settings row-array return register")
+                            method.addInstructions(index, """
+                                invoke-static {p0, v$returnRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                                move-result-object v$returnRegister
+                                check-cast v$returnRegister, [Lkn8;
+                            """.trimIndent())
+                        }
+                        val emitted = requireNotNull(method.instructionsOrNull)
+                        val appendCalls = emitted.count { instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                            reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
+                                reference.name == "appendAndroidSettingsItem" &&
+                                reference.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
+                                reference.returnType == "Ljava/lang/Object;"
+                        }
+                        require(appendCalls == 1) {
+                            "Telegram 13.4.4 Android Settings row append hook was not emitted exactly once: $appendCalls"
+                        }
+                        patched = true
+                    }
+                    require(patched) { "Telegram 13.4.4 Android Settings row builder Lln8.I was not patched" }
+                } else {
+                    val fp = requireNotNull(Telegram1344SettingsRowsWebFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.4 Web Settings row-list builder Lj6a.a0"
+                    }
+                    val rowFactory = requireNotNull(Telegram1344SettingsRowFactoryWebFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.4 Web Settings row factory Lh6a.i"
+                    }
+                    require(rowFactory.accessFlags and 0x8 != 0) {
+                        "Telegram 13.4.4 Web Settings row factory unexpectedly became an instance method"
+                    }
+                    var patched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != fp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == fp.name && it.parameterTypes.map { t -> t.toString() } == fp.parameterTypes.map { t -> t.toString() } && it.returnType == fp.returnType
+                        } ?: error("Could not mutate Telegram 13.4.4 Web Settings row-list builder")
+                        val instructions = requireNotNull(method.instructionsOrNull)
+                        val returns = instructions.mapIndexedNotNull { index, instruction ->
+                            index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
+                        }
+                        require(returns.size == 3) {
+                            "Telegram 13.4.4 Web Settings row-list control flow changed: expected 3 returns, found ${returns.size}"
+                        }
+                        returns.asReversed().forEach { index ->
+                            method.addInstructions(index, """
+                                move-object/from16 v0, p0
+                                move-object/from16 v1, p1
+                                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendWebSettingsRow1344(Ljava/lang/Object;Ljava/util/ArrayList;)V
+                            """.trimIndent())
+                        }
+                        val emitted = requireNotNull(method.instructionsOrNull)
+                        val appendCalls = emitted.count { instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                            reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
+                                reference.name == "appendWebSettingsRow1344"
+                        }
+                        require(appendCalls == 3) { "Telegram 13.4.4 Web row append hooks were not emitted at all exits: $appendCalls" }
+                        patched = true
+                    }
+                    require(patched) { "Telegram 13.4.4 Web Settings row-list builder Lj6a.a0 was not patched" }
+
+                    val clickFp = requireNotNull(Telegram1344SettingsRowClickWebFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.4 Web Settings click handler Lj6a.i0"
+                    }
+                    var clickPatched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != clickFp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == clickFp.name && it.parameterTypes.map { t -> t.toString() } == clickFp.parameterTypes.map { t -> t.toString() } && it.returnType == clickFp.returnType
+                        } ?: error("Could not mutate Telegram 13.4.4 Web Settings click handler")
+                        require(method.accessFlags and 0x8 == 0 && method.implementation!!.registerCount == 8) {
+                            "Telegram 13.4.4 Web Settings click handler instance/register layout changed"
+                        }
+                        method.addInstructions(0, """
+                            move-object/from16 v0, p1
+                            invoke-static {v0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->isMorpheSettingsRow(Ljava/lang/Object;)Z
+                            move-result v1
+                            if-eqz v1, :morphe_settings_click_continue_1344
+                            invoke-static/range {p0 .. p0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->openSettings(Ljava/lang/Object;)V
+                            return-void
+                            :morphe_settings_click_continue_1344
+                        """.trimIndent())
+                        clickPatched = true
+                    }
+                    require(clickPatched) { "Telegram 13.4.4 Web Settings click handler Lj6a.i0 was not patched" }
+
+                    val bindFp = requireNotNull(Telegram1344SettingsRowBindWebFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.4 Web Settings row binder Lf6a.b"
+                    }
+                    var bindPatched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != bindFp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == bindFp.name &&
+                                it.parameterTypes.map { t -> t.toString() } == bindFp.parameterTypes.map { t -> t.toString() } &&
+                                it.returnType == bindFp.returnType
+                        } ?: error("Could not mutate Telegram 13.4.4 Web Settings row binder")
+                        val implementation = requireNotNull(method.implementation) {
+                            "Telegram 13.4.4 Web Settings row binder has no implementation"
+                        }
+                        val instructions = requireNotNull(method.instructionsOrNull)
+                        require(method.accessFlags and 0x8 == 0 && implementation.registerCount == 14) {
+                            "Telegram 13.4.4 Web Settings row binder instance/register layout changed"
+                        }
+                        val imageCalls = instructions.mapIndexedNotNull { index, instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                            index.takeIf {
+                                reference?.definingClass == "Landroid/widget/ImageView;" &&
+                                    reference.name == "setImageResource" &&
+                                    reference.parameterTypes == listOf("I") &&
+                                    reference.returnType == "V"
+                            }
+                        }
+                        require(imageCalls.size == 1) {
+                            "Telegram 13.4.4 Web Settings ImageView call count changed: ${imageCalls.size}"
+                        }
+                        val imageIndex = imageCalls.single()
+                        val imageInvoke = instructions[imageIndex] as? FiveRegisterInstruction
+                            ?: error("Could not resolve Telegram 13.4.4 Web Settings ImageView receiver")
+                        require(imageInvoke.registerCount == 2 && imageInvoke.registerC == 8) {
+                            "Telegram 13.4.4 Web Settings ImageView receiver register changed: ${imageInvoke.registerC}"
+                        }
+                        val titleInvoke = instructions.getOrNull(imageIndex + 1) as? FiveRegisterInstruction
+                            ?: error("Telegram 13.4.4 Web Settings row title is not used immediately after icon bind")
+                        val titleReference = (instructions[imageIndex + 1] as? ReferenceInstruction)?.reference as? MethodReference
+                        require(titleReference?.definingClass == "Landroid/widget/TextView;" &&
+                            titleReference.name == "setText" &&
+                            titleReference.parameterTypes == listOf("Ljava/lang/CharSequence;") &&
+                            titleInvoke.registerCount == 2 && titleInvoke.registerD == 13) {
+                            "Telegram 13.4.4 Web Settings row title register is no longer the verified CharSequence v13"
+                        }
+                        method.addInstructions(imageIndex + 1, """
+                            invoke-static {v8, v13}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyWebSettingsIconIfMorphe(Landroid/view/View;Ljava/lang/CharSequence;)V
+                        """.trimIndent())
+                        bindPatched = true
+                    }
+                    require(bindPatched) { "Telegram 13.4.4 Web Settings row binder Lf6a.b was not patched" }
+                }
+
+                requireNotNull(Telegram1344ApplicationOnCreateFingerprint.methodOrNull) {
+                    "Missing Telegram 13.4.4 Application.onCreate()V"
+                }
+                val profileUserIdFieldMethod = requireNotNull(
+                    Telegram1344ProfileActivityUserIdFieldFingerprint.methodOrNull
+                ) { "Missing Telegram 13.4.4 ProfileActivity.e1 user-id field read" }
+                require(profileUserIdFieldMethod.definingClass == current1344Profile.definingClass &&
+                    profileUserIdFieldMethod.name == current1344Profile.name &&
+                    profileUserIdFieldMethod.parameterTypes.map { it.toString() } == current1344Profile.parameterTypes.map { it.toString() } &&
+                    profileUserIdFieldMethod.returnType == current1344Profile.returnType) {
+                    "Telegram 13.4.4 ProfileActivity.e1 field fingerprint resolved outside createView(Context)"
+                }
+                val userConfigFieldMethod = requireNotNull(
+                    (if (androidProfile) Telegram1344UserConfigClientIdAndroidFieldFingerprint
+                    else Telegram1344UserConfigClientIdWebFieldFingerprint).methodOrNull
+                ) { "Missing Telegram 13.4.4 UserConfig.n client-id field read" }
+                require(userConfigFieldMethod.definingClass == current1344Profile.definingClass &&
+                    userConfigFieldMethod.name == current1344Profile.name &&
+                    userConfigFieldMethod.parameterTypes.map { it.toString() } == current1344Profile.parameterTypes.map { it.toString() } &&
+                    userConfigFieldMethod.returnType == current1344Profile.returnType) {
+                    "Telegram 13.4.4 UserConfig.n field fingerprint resolved outside ProfileActivity.createView(Context)"
+                }
+                val runtimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1344UserConfigClientIdAndroidFieldFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterAndroidAddObserverFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterAndroidDelegateFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterAndroidPostFingerprint.methodOrNull,
+                    Telegram1344ProcessUpdateArrayAndroidFingerprint.methodOrNull,
+                    Telegram1344MessageObjectAndroidCanForwardFingerprint.methodOrNull,
+                    Telegram1344AccountInstanceAndroidFactoryFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidInstanceFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidForwardFingerprint.methodOrNull,
+                    Telegram1344ForwardOptionsAndroidDefaultFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidCopyFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidCopySendFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidTextCopyFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1344UserConfigClientIdWebFieldFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterWebGetInstanceFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterWebAddObserverFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterWebDelegateFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterWebPostFingerprint.methodOrNull,
+                    Telegram1344ProcessUpdateArrayWebFingerprint.methodOrNull,
+                    Telegram1344MessageObjectWebCanForwardFingerprint.methodOrNull,
+                    Telegram1344AccountInstanceWebFactoryFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebInstanceFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebForwardFingerprint.methodOrNull,
+                    Telegram1344ForwardOptionsWebDefaultFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebCopyFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebCopySendFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebTextCopyFingerprint.methodOrNull,
+                )
+                require(runtimeMethods.size == 14) { "A Telegram 13.4.4 Morphe runtime fingerprint did not resolve" }
+                val staticRuntimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1343NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
+                    Telegram1344AccountInstanceAndroidFactoryFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidInstanceFingerprint.methodOrNull,
+                    Telegram1344ForwardOptionsAndroidDefaultFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidTextCopyFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1343NotificationCenterWebGetInstanceFingerprint.methodOrNull,
+                    Telegram1344AccountInstanceWebFactoryFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebInstanceFingerprint.methodOrNull,
+                    Telegram1344ForwardOptionsWebDefaultFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebTextCopyFingerprint.methodOrNull,
+                )
+                require(staticRuntimeMethods.size == 5) { "A Telegram 13.4.4 static runtime fingerprint did not resolve" }
+                staticRuntimeMethods.forEach { method ->
+                    require(method.accessFlags and 0x8 != 0) {
+                        "Telegram 13.4.4 runtime factory ${method.definingClass}->${method.name} is not static"
+                    }
+                }
+                val instanceRuntimeMethods = if (androidProfile) listOfNotNull(
+                    Telegram1343NotificationCenterAndroidAddObserverFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterAndroidPostFingerprint.methodOrNull,
+                    Telegram1344MessageObjectAndroidCanForwardFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidForwardFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidCopyFingerprint.methodOrNull,
+                    Telegram1344SendHelperAndroidCopySendFingerprint.methodOrNull,
+                ) else listOfNotNull(
+                    Telegram1343NotificationCenterWebAddObserverFingerprint.methodOrNull,
+                    Telegram1343NotificationCenterWebPostFingerprint.methodOrNull,
+                    Telegram1344MessageObjectWebCanForwardFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebForwardFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebCopyFingerprint.methodOrNull,
+                    Telegram1344SendHelperWebCopySendFingerprint.methodOrNull,
+                )
+                require(instanceRuntimeMethods.size == 6) { "A Telegram 13.4.4 instance runtime fingerprint did not resolve" }
+                instanceRuntimeMethods.forEach { method ->
+                    require(method.accessFlags and 0x8 == 0) {
+                        "Telegram 13.4.4 runtime method ${method.definingClass}->${method.name} unexpectedly static"
+                    }
+                }
+                injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
+                    const/16 v0, 0x${if (androidProfile) "a" else "b"}
+                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                """.trimIndent(), 2, if (androidProfile) 10 else 11)
+            }
             current1343Profile != null -> {
                 // ProfileActivity.createView(Context) remains the Android/Web discriminator
                 // and automation startup hook. The entry itself is inserted into the native
@@ -955,7 +1265,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
             // Application.onCreate fingerprint and inject MorpheForwardingRuntime.
             // Do not fall through to the pre-R8 ApplicationLoader fallback here:
             // modern Telegram builds do not contain postInitApplication().
-            current1343Profile != null -> Unit
+            current1344Profile != null || current1343Profile != null -> Unit
             current1342Profile != null -> Unit
             current1341Profile != null -> Unit
             currentAndroid != null -> {
