@@ -313,6 +313,26 @@ public final class MorpheSettingsEntry {
             }
             ArrayList rows = (ArrayList) rowsField.get(adapter);
             Object source = sourceField == null ? null : sourceField.get(adapter);
+
+            // A row-array hook may already have appended Morphe to source field c.
+            // In that case do NOT append a second copy to adapter field w: Telegram's
+            // b()I prefers a non-empty w list, so changing an empty w into a one-item
+            // list collapses the entire Settings screen to a single row.
+            if (source != null && source.getClass().isArray()) {
+                int sourceLength = Array.getLength(source);
+                for (int i = 0; i < sourceLength; i++) {
+                    Object sourceRow = Array.get(source, i);
+                    if (sourceRow == null) continue;
+                    Field sourceTitle = findField(sourceRow.getClass(), "a");
+                    if (sourceTitle != null && sourceTitle.get(sourceRow) instanceof CharSequence &&
+                            SETTINGS_TITLE.contentEquals((CharSequence) sourceTitle.get(sourceRow))) {
+                        android.util.Log.i("MorpheSettingsEntry",
+                                "Morphe Settings already exists in source row array; skipping legacy adapter-list injection");
+                        return;
+                    }
+                }
+            }
+
             Object template = null;
             Object firstUsableRow = null;
 
