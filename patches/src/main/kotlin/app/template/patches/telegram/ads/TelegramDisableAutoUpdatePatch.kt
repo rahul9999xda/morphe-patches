@@ -16,6 +16,7 @@ import app.template.patches.telegram.PlusR8HasPendingAppUpdateFingerprint
 import app.template.patches.telegram.TelegramPlus13221R8HasPendingAppUpdateFingerprint
 import app.template.patches.telegram.TelegramR8IsAppUpdateAvailableWebFingerprint
 import app.template.patches.telegram.Telegram1342UpdateObjectStoreAndroidFingerprint
+import app.template.patches.telegram.Telegram1344ShowAppUpdateWebFingerprint
 import app.template.patches.telegram.Telegram1343UpdateObjectStoreAndroidFingerprint
 import app.template.patches.telegram.Telegram1342UpdateObjectStoreWebFingerprint
 import app.template.patches.telegram.Telegram1343UpdateObjectStoreWebFingerprint
@@ -94,6 +95,17 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
         // dereferences TL_help_appUpdate.can_not_skip and crashes when this object
         // has been erased. Suppress that update UI runnable instead, while leaving
         // the response object intact for Telegram's other consumers.
+        // Telegram Web 13.4.4 moved the update prompt into LaunchActivity.L0.
+        // Suppress this UI entry point without clearing the TL_help_appUpdate object.
+        val current1344WebUpdateMethod = Telegram1344ShowAppUpdateWebFingerprint.methodOrNull
+        if (current1344WebUpdateMethod != null) {
+            require(current1344WebUpdateMethod.accessFlags and 0x8 == 0 &&
+                current1344WebUpdateMethod.returnType == "V") {
+                "Telegram 13.4.4 Web app-update presenter signature changed"
+            }
+            current1344WebUpdateMethod.addInstructions(0, "return-void")
+        }
+
         val webUpdateStore = Telegram1343UpdateObjectStoreWebFingerprint.methodOrNull
         if (webUpdateStore != null) {
             val webUpdateRunnable = requireNotNull(
