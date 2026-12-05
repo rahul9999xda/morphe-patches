@@ -3586,3 +3586,21 @@ val Telegram1344ShowCantOpenAlertWebFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Lorg/telegram/ui/ActionBar/e;"),
 )
 
+// Telegram / Telegram Web 13.4.4 no-forwards predicates.
+val Telegram1344ChatNoForwardsAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "m2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Chat;"),
+)
+val Telegram1344ChatNoForwardsWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "m2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Chat;"),
+)
+val Telegram1344UserFullNoForwardsAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "P2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$UserFull;"),
+)
+val Telegram1344UserFullNoForwardsWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "Q2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$UserFull;"),
+)
+
