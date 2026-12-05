@@ -15,6 +15,8 @@ import app.template.patches.telegram.Telegram1344UserConfigClientIdAndroidFieldF
 import app.template.patches.telegram.Telegram1344UserConfigClientIdWebFieldFingerprint
 import app.template.patches.telegram.Telegram1344SettingsRowsAndroidFingerprint
 import app.template.patches.telegram.Telegram1344SettingsRowsWebFingerprint
+import app.template.patches.telegram.Telegram1344SettingsAdapterRebuildAndroidFingerprint
+import app.template.patches.telegram.Telegram1344SettingsAdapterRebuildWebFingerprint
 import app.template.patches.telegram.Telegram1344ProcessUpdateArrayAndroidFingerprint
 import app.template.patches.telegram.Telegram1344ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.Telegram1344MessageObjectAndroidCanForwardFingerprint
@@ -621,6 +623,61 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 // field is an optional ordering/override list, not the source row array `c`.
                 // Its b()I item-count method returns w.size() when non-empty; adding a row
                 // model there collapses the Settings adapter to one item and hides the menu.
+
+                // The row-array result is copied into adapter field c. Telegram 13.4.4
+                // then rebuilds its visible w list in K(). Hook after that rebuild: when w
+                // is populated, append the already-created row from c; when w remains empty,
+                // leave it empty so b()I continues to use the complete source array.
+                val rebuildFingerprint = if (androidProfile) {
+                    Telegram1344SettingsAdapterRebuildAndroidFingerprint
+                } else {
+                    Telegram1344SettingsAdapterRebuildWebFingerprint
+                }
+                val rebuildMethod = requireNotNull(rebuildFingerprint.methodOrNull) {
+                    "Missing Telegram 13.4.4 Settings adapter K() rebuild method"
+                }
+                require(rebuildMethod.accessFlags and 0x8 == 0 &&
+                    rebuildMethod.parameterTypes.isEmpty() &&
+                    rebuildMethod.returnType == "V") {
+                    "Telegram 13.4.4 Settings adapter K() signature changed"
+                }
+                var rebuildHooked = false
+                classDefForEach { classDef ->
+                    if (classDef.type != rebuildMethod.definingClass) return@classDefForEach
+                    val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                        it.name == rebuildMethod.name &&
+                            it.parameterTypes.isEmpty() && it.returnType == "V"
+                    } ?: error("Could not mutate Telegram 13.4.4 Settings adapter K()")
+                    val instructions = requireNotNull(method.instructionsOrNull) {
+                        "Telegram 13.4.4 Settings adapter K() has no implementation"
+                    }
+                    val returns = instructions.mapIndexedNotNull { index, instruction ->
+                        index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
+                    }
+                    require(returns.isNotEmpty()) {
+                        "Telegram 13.4.4 Settings adapter K() has no RETURN_VOID exit"
+                    }
+                    returns.asReversed().forEach { index ->
+                        method.addInstructions(index, """
+                            invoke-static {p0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsAdapterItem(Ljava/lang/Object;)V
+                        """.trimIndent())
+                    }
+                    val emitted = requireNotNull(method.instructionsOrNull)
+                    val calls = emitted.count { instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                        reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
+                            reference.name == "appendAndroidSettingsAdapterItem" &&
+                            reference.parameterTypes == listOf("Ljava/lang/Object;") &&
+                            reference.returnType == "V"
+                    }
+                    require(calls == returns.size) {
+                        "Telegram 13.4.4 adapter K() hook count mismatch: expected ${returns.size}, found $calls"
+                    }
+                    rebuildHooked = true
+                }
+                require(rebuildHooked) {
+                    "Telegram 13.4.4 Settings adapter K() was not patched"
+                }
 
                 requireNotNull(Telegram1344ApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.4.4 Application.onCreate()V"
