@@ -509,6 +509,11 @@ public final class MorpheSettingsEntry {
      * the named ApplicationLoader field is retained only for older row builders.
      */
     private static Context resolveTelegramApplicationContext(Object anchor) {
+        // R8 13.4.4 moved ApplicationLoader's Context from a public static field
+        // to the Application instance. Reuse the exact Application context passed
+        // to MorpheForwardingRuntime.install(profile, application) at startup.
+        Context runtimeContext = MorpheForwardingRuntime.getApplicationContext();
+        if (runtimeContext != null) return runtimeContext;
         ClassLoader loader = anchor != null ? anchor.getClass().getClassLoader()
                 : MorpheSettingsEntry.class.getClassLoader();
         String[][] candidates = new String[][] {
