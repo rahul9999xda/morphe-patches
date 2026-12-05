@@ -10,11 +10,10 @@ import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1340ApplicationOnCreateFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityCreateViewAndroidFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityCreateViewWebFingerprint
-import app.template.patches.telegram.Telegram1343SettingsRowsAndroidFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowsWebFingerprint
+import app.template.patches.telegram.Telegram1343SettingsAdapterRebuildAndroidFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowClickWebFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowBindWebFingerprint
-import app.template.patches.telegram.Telegram1343SettingsRowConstructorAndroidFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowFactoryWebFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityUserIdFieldFingerprint
 import app.template.patches.telegram.Telegram1343UserConfigClientIdAndroidFieldFingerprint
@@ -452,64 +451,57 @@ val telegramMorpheSettingsPatch = bytecodePatch(
 
                 // Add Morphe into the native Settings-list data model, never the profile overlay.
                 if (androidProfile) {
-                    val fp = requireNotNull(Telegram1343SettingsRowsAndroidFingerprint.methodOrNull) {
-                        "Missing Telegram 13.4.3 Android Settings row-array builder Lkn8.H"
+                    // Lkn8.H supplies source rows, but the adapter displays the lists
+                    // rebuilt by Lkn8.J. Inject after that rebuild into its actual
+                    // display list (field w), rather than relying on a source-array
+                    // append that may never be reflected in the adapter.
+                    val fp = requireNotNull(Telegram1343SettingsAdapterRebuildAndroidFingerprint.methodOrNull) {
+                        "Missing Telegram 13.4.3 Android Settings adapter rebuild Lkn8.J()V"
                     }
-                    val rowConstructor = requireNotNull(Telegram1343SettingsRowConstructorAndroidFingerprint.methodOrNull) {
-                        "Missing Telegram 13.4.3 Android Settings row constructor jn8.<init>(I,String,String,I,Runnable)"
-                    }
-                    require(rowConstructor.accessFlags and 0x8 == 0) {
-                        "Telegram 13.4.3 Android Settings row constructor unexpectedly became static"
+                    require(fp.accessFlags and 0x8 == 0 && fp.parameterTypes.isEmpty()) {
+                        "Telegram 13.4.3 Android Settings adapter rebuild must be an instance no-arg method"
                     }
                     var patched = false
                     classDefForEach { classDef ->
                         if (classDef.type != fp.definingClass) return@classDefForEach
                         val method = mutableClassDefBy(classDef).methods.firstOrNull {
-                            it.name == fp.name && it.parameterTypes.map { t -> t.toString() } == fp.parameterTypes.map { t -> t.toString() } && it.returnType == fp.returnType
-                        } ?: error("Could not mutate Android Settings row-array builder")
-                        val instructions = requireNotNull(method.instructionsOrNull)
-                        val returns = instructions.mapIndexedNotNull { i, ins -> i.takeIf { ins.opcode == Opcode.RETURN_OBJECT } }
-                        // Return count differs between patcher-resolved APK layouts.
-                        // The exact selected fingerprint/signature is validated above;
-                        // instrument every actual return instead of hard-coding a DEX
-                        // count copied from a different APK/method revision.
-                        require(returns.isNotEmpty()) {
-                            "Android Settings row-array builder has no RETURN_OBJECT exit"
+                            it.name == fp.name && it.parameterTypes.isEmpty() && it.returnType == "V"
+                        } ?: error("Could not mutate Android Settings adapter rebuild")
+                        val implementation = requireNotNull(method.implementation) {
+                            "Android Settings adapter rebuild has no implementation"
                         }
-                        require(method.accessFlags and 0x8 != 0 && method.implementation!!.registerCount == 164) {
-                            "Android Settings row builder static/register layout changed"
+                        require(implementation.registerCount == 13 && implementation.parameterRegisterCount == 1) {
+                            "Android Settings adapter rebuild register layout changed: " +
+                                "${implementation.registerCount} registers / ${implementation.parameterRegisterCount} parameter words"
+                        }
+                        val instructions = requireNotNull(method.instructionsOrNull)
+                        val returns = instructions.mapIndexedNotNull { i, ins ->
+                            i.takeIf { ins.opcode == Opcode.RETURN_VOID }
+                        }
+                        require(returns.isNotEmpty()) {
+                            "Android Settings adapter rebuild has no RETURN_VOID exit"
                         }
                         returns.asReversed().forEach { i ->
-                            val resultReg = (instructions[i] as? OneRegisterInstruction)?.registerA
-                                ?: error("Could not resolve Android Settings array return register")
-                            require(resultReg < 160) { "Android Settings array return overlaps scratch registers" }
                             method.addInstructions(i, """
-                                move-object/from16 v160, p0
-                                move-object/from16 v161, v$resultReg
-                                invoke-static/range {v160 .. v161}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-                                move-result-object v$resultReg
-                                check-cast v$resultReg, [Ljn8;
+                                invoke-static {p0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsAdapterItem(Ljava/lang/Object;)V
                             """.trimIndent())
                         }
-                        // Verify the actual mutable DEX now contains exactly one helper
-                        // invocation per original exit. This catches silent/no-op edits
-                        // before the patcher reports the patch as successful.
                         val emittedInstructions = requireNotNull(method.instructionsOrNull) {
-                            "Android Settings row-array builder lost its instructions after injection"
+                            "Android Settings adapter rebuild lost its instructions after injection"
                         }
                         val appendCalls = emittedInstructions.count { instruction ->
                             val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                             reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
-                                reference.name == "appendAndroidSettingsItem" &&
-                                reference.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
-                                reference.returnType == "Ljava/lang/Object;"
+                                reference.name == "appendAndroidSettingsAdapterItem" &&
+                                reference.parameterTypes == listOf("Ljava/lang/Object;") &&
+                                reference.returnType == "V"
                         }
                         require(appendCalls == returns.size) {
-                            "Android Settings row insertion was not emitted at every exit: expected ${returns.size}, found $appendCalls"
+                            "Android Settings adapter hook was not emitted at every exit: expected ${returns.size}, found $appendCalls"
                         }
                         patched = true
                     }
-                    require(patched) { "Android Settings row-array builder Lkn8.H was not patched" }
+                    require(patched) { "Android Settings adapter rebuild Lkn8.J was not patched" }
                 } else {
                     val fp = requireNotNull(Telegram1343SettingsRowsWebFingerprint.methodOrNull) {
                         "Missing Telegram 13.4.3 Web Settings row-list builder Lj6a.a0"
