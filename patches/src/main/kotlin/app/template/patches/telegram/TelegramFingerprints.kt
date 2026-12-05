@@ -3444,10 +3444,10 @@ val Telegram1344MessageObjectWebCanForwardFingerprint = Fingerprint(
     definingClass = "Le07;", name = "w", returnType = "Z", parameters = emptyList(),
 )
 val Telegram1344MessageObjectAndroidSecretMediaFingerprint = Fingerprint(
-    definingClass = "Lzz6;", name = "k4", returnType = "Z", parameters = emptyList(),
+    definingClass = "Lzz6;", name = "n5", returnType = "Z", parameters = emptyList(),
 )
 val Telegram1344MessageObjectWebSecretMediaFingerprint = Fingerprint(
-    definingClass = "Le07;", name = "k4", returnType = "Z", parameters = emptyList(),
+    definingClass = "Le07;", name = "n5", returnType = "Z", parameters = emptyList(),
 )
 val Telegram1344DocumentIsMusicAndroidFingerprint = Fingerprint(
     definingClass = "Lzz6;", name = "J3", returnType = "Z",
