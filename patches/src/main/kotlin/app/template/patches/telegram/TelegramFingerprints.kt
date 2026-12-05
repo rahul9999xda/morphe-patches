@@ -3604,3 +3604,13 @@ val Telegram1344UserFullNoForwardsWebFingerprint = Fingerprint(
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$UserFull;"),
 )
 
+// Telegram / Telegram Web 13.4.4 sendTyping dispatchers.
+val Telegram1344SendTypingAndroidFingerprint = Fingerprint(
+    definingClass = "Le87;", name = "Q4", returnType = "Z",
+    parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
+)
+val Telegram1344SendTypingWebFingerprint = Fingerprint(
+    definingClass = "Ll87;", name = "R4", returnType = "Z",
+    parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
+)
+
