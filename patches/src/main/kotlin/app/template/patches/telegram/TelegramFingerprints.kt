@@ -3395,6 +3395,9 @@ val Telegram1343SettingsRowsAndroidFingerprint = Fingerprint(
     definingClass = "Lkn8;", name = "H", returnType = "[Ljn8;",
     parameters = listOf("Lorg/telegram/ui/ActionBar/e;"),
 )
+val Telegram1343SettingsAdapterRebuildAndroidFingerprint = Fingerprint(
+    definingClass = "Lkn8;", name = "J", returnType = "V", parameters = emptyList(),
+)
 val Telegram1343SettingsRowsWebFingerprint = Fingerprint(
     definingClass = "Lj6a;", name = "a0", returnType = "V",
     parameters = listOf("Ljava/util/ArrayList;"),
