@@ -348,17 +348,11 @@ public final class MorpheSettingsEntry {
             Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE,
                     icon, new SettingsAction(adapter, context));
             rows.add(morpheRow);
-            // Telegram 13.4.4's obfuscated Settings adapter is not a
-            // RecyclerView.Adapter: its inherited public f()V dispatches the
-            // android.database.Observable change notification (Lg29.f on Android,
-            // Lr29.f on Web). notifyDataSetChanged() does not exist on this class.
-            // Calling f() is required after mutating w or the row can remain invisible.
-            Method notifyObservers = adapter.getClass().getMethod("f");
-            if (notifyObservers.getParameterTypes().length != 0 ||
-                    notifyObservers.getReturnType() != Void.TYPE) {
-                throw new NoSuchMethodException("Telegram Settings adapter observer method f()V changed");
-            }
-            notifyObservers.invoke(adapter);
+            // This hook runs from K() while the adapter is being constructed/rebuilt.
+            // Its superclass f() is not a safe observer notification at this point:
+            // on 13.4.4 it dereferences an as-yet-uninitialized fragment field and
+            // throws (b6a.f()/b5a.f() NPE). The adapter reads w after K() returns,
+            // so do not dispatch observers during construction.
             int itemCount = -1;
             try {
                 Method getItemCount = adapter.getClass().getMethod("getItemCount");
