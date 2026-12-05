@@ -271,7 +271,8 @@ val telegramAntiDeletePatch = bytecodePatch(
             // chat-wide deletion refresh. Remove the key itself instead, so no remote
             // deletion event is emitted downstream at all. The nearest preceding map
             // lookup is the exact map/key pair used to obtain the ArrayList receiver.
-            // Telegram/Web use La0/h (f/l, m/n); Plus uses Lu/k (f/l, n/q).
+            // Telegram/Web use La0/h (f/l, m/n); Plus 13.4.0 uses Lal7, while Plus 13.4.3
+            // uses Loo7 with the Llh7.p(Loo7;J)ArrayList helper and Loo7.l(J)V remover.
             val expectedMapClass = when (currentR8UpdateMethod.definingClass) {
                 "Le87;" -> "Lcd6;"
                 "Ll87;" -> "Lhd6;"
