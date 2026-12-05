@@ -64,7 +64,7 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
         key = "apiHash",
         default = null,
         title = "API hash",
-        description = "App api_hash from https://my.telegram.org/apps. Keep this value private. Leave both fields empty to keep Telegram's bundled credentials.",
+        description = "App api_hash from https://my.telegram.org/apps. Keep this value private.",
         required = false,
     ) { value -> value == null || value.isBlank() || value.trim().matches(Regex("^[0-9a-fA-F]{32}$")) }
 
