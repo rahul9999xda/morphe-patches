@@ -316,12 +316,23 @@ val telegramAntiDeletePatch = bytecodePatch(
                 "Lal7;" -> TelegramPlus13400DeleteMapRemoveFingerprint
                 else -> null
             }
+            val plus13430MapLookup = currentR8UpdateMethod.definingClass == "Lbo8;"
             if (mapGetFingerprint != null) {
                 val mapGetMethod = requireNotNull(mapGetFingerprint.methodOrNull) {
-                    "Missing local ${expectedMapClass}->f(J)Object delete-map getter"
+                    if (plus13430MapLookup) "Missing Plus 13.4.3 Llh7.p(Loo7;J)ArrayList delete-list helper"
+                    else "Missing local ${expectedMapClass}->f(J)Object delete-map getter"
                 }
-                require(mapGetMethod.accessFlags and 0x8 == 0) {
-                    "Delete-map getter ${expectedMapClass}->f(J)Object must be an instance method"
+                if (plus13430MapLookup) {
+                    require(mapGetMethod.accessFlags and 0x8 != 0 &&
+                        mapGetMethod.definingClass == "Llh7;" && mapGetMethod.name == "p" &&
+                        mapGetMethod.parameterTypes == listOf("Loo7;", "J") &&
+                        mapGetMethod.returnType == "Ljava/util/ArrayList;") {
+                        "Plus 13.4.3 delete-list helper descriptor changed"
+                    }
+                } else {
+                    require(mapGetMethod.accessFlags and 0x8 == 0) {
+                        "Delete-map getter ${expectedMapClass}->f(J)Object must be an instance method"
+                    }
                 }
             }
             if (mapRemoveFingerprint != null) {
@@ -347,8 +358,14 @@ val telegramAntiDeletePatch = bytecodePatch(
             val deleteMapRemovalSites = deleteAppendIndexes.map { index ->
                 val mapLookupIndex = (index - 1 downTo 0).firstOrNull { candidate ->
                     val reference = (instructions[candidate] as? ReferenceInstruction)?.reference as? MethodReference
-                    reference?.definingClass == expectedMapClass && reference.name == "f" &&
-                        reference.parameterTypes == listOf("J") && reference.returnType == "Ljava/lang/Object;"
+                    if (plus13430MapLookup) {
+                        reference?.definingClass == "Llh7;" && reference.name == "p" &&
+                            reference.parameterTypes == listOf("Loo7;", "J") &&
+                            reference.returnType == "Ljava/util/ArrayList;"
+                    } else {
+                        reference?.definingClass == expectedMapClass && reference.name == "f" &&
+                            reference.parameterTypes == listOf("J") && reference.returnType == "Ljava/lang/Object;"
+                    }
                 } ?: error("Could not resolve the delete-map key preceding addAll at instruction $index")
                 val mapReference = (instructions[mapLookupIndex] as ReferenceInstruction).reference as MethodReference
                 val registers = invokeRegisters(instructions[mapLookupIndex])
@@ -392,13 +409,13 @@ val telegramAntiDeletePatch = bytecodePatch(
                     require(removeMethod.accessFlags and 0x8 == 0) {
                         "Delete-map remover ${expectedMapClass}->l(J)V must be an instance method"
                     }
-                    require(removeMethod.definingClass == mapReference.definingClass) {
-                        "Delete-map getter/remover class mismatch: ${mapReference.definingClass} vs ${removeMethod.definingClass}"
+                    require(removeMethod.definingClass == expectedMapClass) {
+                        "Delete-map helper/remover class mismatch: expected ${expectedMapClass}, found ${removeMethod.definingClass}"
                     }
                 }
                 // 13.4.0 legacy maps predate dedicated fingerprints in this file;
                 // retain their previously verified same-class l(J)V reference.
-                val removeOwner = removeMethod?.definingClass ?: mapReference.definingClass
+                val removeOwner = removeMethod?.definingClass ?: expectedMapClass
                 val removeName = removeMethod?.name ?: "l"
                 currentR8UpdateMethod.addInstructions(
                     lookupIndex + 2,
