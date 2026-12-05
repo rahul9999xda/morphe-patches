@@ -64,7 +64,7 @@ val telegramVoiceToMusicPatch = bytecodePatch(
                 ?: TelegramPlusR8DocumentIsMusicFingerprint.methodOrNull
 
         if (currentDocumentClassifier != null) {
-            // The audited Android/Web J3(Document) methods have five local registers.
+            // The audited Telegram 13.4.4 Android/Web K3(Document) methods have six registers; earlier J3(Document) variants retain their prior layouts.
             // Plus Y2(Document) has only three locals, so its parameter p0 aliases v3.
             // Use p0 as a temporary there only after saving the original Document in v2,
             // and restore p0 on every fall-through path before the native classifier runs.
