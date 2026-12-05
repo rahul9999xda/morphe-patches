@@ -350,18 +350,10 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
 
         val replacement = when {
             currentPlusCloseLayout -> {
-                // Plus 13.4.0.0 and 13.4.3.0 store the active MessageObject in SecretMediaViewer.w0
-                // and the close callback in D0. Do not treat p1/p2 as objects: c(ZZ)Z receives booleans.
-                """
-                    iget-object v2, v0, Lorg/telegram/ui/SecretMediaViewer;->w0:${messageClassifier.definingClass}
-                    if-eqz v2, :morphe_run_expiry_callback
-                    invoke-virtual {v2}, ${messageClassifier.definingClass}->${messageClassifier.name}()Z
-                    move-result v2
-                    if-nez v2, :morphe_skip_expiry_callback
-                    :morphe_run_expiry_callback
-                    invoke-interface {v1}, Ljava/lang/Runnable;->run()V
-                    :morphe_skip_expiry_callback
-                """.trimIndent()
+                // Use a single invoke here: the inline-smali lexer rejects the
+                // labelled multi-instruction replacement for Plus c(ZZ)Z.
+                // v0 is the verified viewer receiver and v1 is the D0 Runnable.
+                "invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheSettingsEntry;->runSecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
             }
             legacyPlusCloseLayout -> {
                 // Historical Plus synthetic close animation receives its active
