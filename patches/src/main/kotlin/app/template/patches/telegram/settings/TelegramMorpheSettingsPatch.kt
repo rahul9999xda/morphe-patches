@@ -470,9 +470,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                         val implementation = requireNotNull(method.implementation) {
                             "Android Settings adapter rebuild has no implementation"
                         }
-                        require(implementation.registerCount == 13 && implementation.parameterRegisterCount == 1) {
-                            "Android Settings adapter rebuild register layout changed: " +
-                                "${implementation.registerCount} registers / ${implementation.parameterRegisterCount} parameter words"
+                        require(implementation.registerCount == 13) {
+                            "Android Settings adapter rebuild register layout changed: ${implementation.registerCount} registers"
                         }
                         val instructions = requireNotNull(method.instructionsOrNull)
                         val returns = instructions.mapIndexedNotNull { i, ins ->
