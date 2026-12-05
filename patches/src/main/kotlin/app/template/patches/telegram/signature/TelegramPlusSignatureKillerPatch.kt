@@ -16,12 +16,12 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 private const val PLUS_CLONE_SIGNATURE_HASH = "7907B891941A"
 
 /**
- * Plus 13.4.3.0 computes its signing-certificate hash in w2a.p() and checks
+ * Plus 13.4.3.0 build 22798 computes its signing-certificate hash in u2a.p() and checks
  * the result with String.contains("7907B891941A"). The check appends IsClone: True
  * when the marker is found.
  */
 private val PlusSignatureVerificationFingerprint = Fingerprint(
-    definingClass = "Lw2a;",
+    definingClass = "Lu2a;",
     name = "p",
     accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
     returnType = "Ljava/lang/String;",
@@ -49,7 +49,7 @@ val telegramPlusSignatureKillerPatch = bytecodePatch(
     execute {
         val method = PlusSignatureVerificationFingerprint.method
         val instructions = method.implementation?.instructions?.toList()
-            ?: throw PatchException("Plus signature verification method w2a.p() has no implementation")
+            ?: throw PatchException("Plus signature verification method u2a.p() has no implementation")
 
         val hashIndexes = instructions.mapIndexedNotNull { index, instruction ->
             val value = (instruction as? Instruction21c)?.reference as? StringReference
