@@ -3657,3 +3657,14 @@ val Telegram1344StoriesReadReceiptWebFingerprint = Fingerprint(
     ),
 )
 
+// Telegram / Telegram Web 13.4.4 SecretMediaViewer close handlers.
+// The close callback remains c(ZZ)Z; DEX inspection verified active g0 and callback o1 fields.
+val Telegram1344SecretMediaViewerCloseAndroidFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "c",
+    returnType = "Z", parameters = listOf("Z", "Z"),
+)
+val Telegram1344SecretMediaViewerCloseWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "c",
+    returnType = "Z", parameters = listOf("Z", "Z"),
+)
+
