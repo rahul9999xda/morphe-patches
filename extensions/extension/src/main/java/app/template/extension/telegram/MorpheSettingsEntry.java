@@ -461,8 +461,16 @@ public final class MorpheSettingsEntry {
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {
+        // Resolve the extension-owned drawable through its generated R class first.
+        // Looking it up under Telegram's package name can return 0 when the extension
+        // namespace differs, silently falling back to Telegram's original Settings icon.
+        try {
+            int resource = app.template.extension.R.drawable.morphe_settings_icon;
+            if (resource != 0) return resource;
+        } catch (Throwable ignored) { }
         if (context != null) {
-            int resource = context.getResources().getIdentifier("morphe_settings_icon", "drawable", context.getPackageName());
+            int resource = context.getResources().getIdentifier(
+                    "morphe_settings_icon", "drawable", "app.template.extension");
             if (resource != 0) return resource;
         }
         return fallback != 0 ? fallback : android.R.drawable.ic_menu_manage;
