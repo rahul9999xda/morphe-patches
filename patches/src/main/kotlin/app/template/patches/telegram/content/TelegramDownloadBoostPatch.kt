@@ -13,6 +13,7 @@ import app.template.patches.telegram.Telegram1343FileLoadOperationUpdateParamsWe
 import app.template.patches.telegram.Telegram1341FileLoadOperationUpdateParamsAndroidFingerprint
 import app.template.patches.telegram.Telegram1341FileLoadOperationUpdateParamsWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400FileLoadOperationUpdateParamsFingerprint
+import app.template.patches.telegram.TelegramPlus13430FileLoadOperationUpdateParamsFingerprint
 import app.template.patches.telegram.Telegram1340FileLoadOperationUpdateParamsNormalFingerprint
 import app.template.patches.telegram.Telegram1340FileLoadOperationUpdateParamsWebFingerprint
 import app.template.patches.telegram.FileLoadOperationUpdateParamsFingerprint
@@ -46,14 +47,15 @@ val telegramDownloadBoostPatch = bytecodePatch(
             ?: Telegram1331FileLoadOperationUpdateParamsFingerprint.methodOrNull
             ?: TelegramR8FileLoadOperationUpdateParamsNormalFingerprint.methodOrNull
             ?: TelegramR8FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
+        val currentPlus13430Method = TelegramPlus13430FileLoadOperationUpdateParamsFingerprint.methodOrNull
         val currentPlus13400Method = TelegramPlus13400FileLoadOperationUpdateParamsFingerprint.methodOrNull
         val legacyPlusR8Method = TelegramPlus13221R8FileLoadOperationUpdateParamsFingerprint.methodOrNull
             ?: PlusR8FileLoadOperationUpdateParamsFingerprint.methodOrNull
 
-        if (currentR8Method != null || currentPlus13400Method != null || legacyPlusR8Method != null) {
-            val targetMethod = currentPlus13400Method ?: currentR8Method ?: legacyPlusR8Method!!
+        if (currentR8Method != null || currentPlus13430Method != null || currentPlus13400Method != null || legacyPlusR8Method != null) {
+            val targetMethod = currentPlus13430Method ?: currentPlus13400Method ?: currentR8Method ?: legacyPlusR8Method!!
             // Preserve each APK's stock decision tree, then override only its final
-            // chunk/concurrency/CDN fields. Current Telegram/Web and Plus 13.4.0.0 use
+            // chunk/concurrency/CDN fields. Current Telegram/Web and Plus 13.4.0.0/13.4.3.0 use
             // n/o/p/q; retained older Plus builds keep their independent q/s/t/v layout.
             val implementation = requireNotNull(targetMethod.implementation) {
                 "R8 FileLoadOperation.updateParams has no implementation"
@@ -62,7 +64,7 @@ val telegramDownloadBoostPatch = bytecodePatch(
                 it.opcode == Opcode.RETURN_VOID
             }
             require(returnIndex >= 0) { "R8 FileLoadOperation.updateParams has no RETURN_VOID" }
-            if (targetMethod.definingClass in setOf("Lv64;", "Lw64;", "Lf64;", "Li54;", "Lj54;", "Lg05;")) {
+            if (targetMethod.definingClass in setOf("Lv64;", "Lw64;", "Lf64;", "Li54;", "Lj54;", "Lg05;", "Lm25;")) {
                 require(targetMethod.accessFlags and 0x8 == 0) {
                     "Current FileLoadOperation.updateParams must be an instance method"
                 }
@@ -75,7 +77,7 @@ val telegramDownloadBoostPatch = bytecodePatch(
             }
             val owner = targetMethod.definingClass.toString()
             val overrides = when {
-                currentPlus13400Method != null -> """
+                currentPlus13430Method != null || currentPlus13400Method != null -> """
                     const/high16 v0, 0x100000
                     iput v0, p0, $owner->n:I
                     const/16 v0, 0xC
