@@ -636,6 +636,7 @@ public final class MorpheSettingsActivity extends Activity {
                     }
                 }
             }
+            }
             account = selectedAccount;
             if (account < 0 || account >= 4) {
                 throw new IllegalStateException("Selected Telegram account slot is out of range: " + account);
