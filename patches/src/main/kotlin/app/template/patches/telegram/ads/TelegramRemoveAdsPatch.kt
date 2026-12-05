@@ -12,6 +12,8 @@ import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.PlusApplicationLoaderLoadAdsFingerprint
 import app.template.patches.telegram.PlusApplicationLoaderLoadAdsLegacyFingerprint
+import app.template.patches.telegram.Telegram1344GetSponsoredMessagesAndroidFingerprint
+import app.template.patches.telegram.Telegram1344GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1343GetSponsoredMessagesAndroidFingerprint
 import app.template.patches.telegram.Telegram1343GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1342GetSponsoredMessagesAndroidFingerprint
@@ -84,7 +86,9 @@ val telegramRemoveAdsPatch = bytecodePatch(
                 ?: TelegramPlus13221R8IsSponsoredDisabledFingerprint.methodOrNull
                 ?: TelegramPlusR8IsSponsoredDisabledFingerprint.methodOrNull
         val getSponsoredMessagesMethod =
-            Telegram1343GetSponsoredMessagesAndroidFingerprint.methodOrNull
+            Telegram1344GetSponsoredMessagesAndroidFingerprint.methodOrNull
+                ?: Telegram1344GetSponsoredMessagesWebFingerprint.methodOrNull
+                ?: Telegram1343GetSponsoredMessagesAndroidFingerprint.methodOrNull
                 ?: Telegram1343GetSponsoredMessagesWebFingerprint.methodOrNull
                 ?: Telegram1342GetSponsoredMessagesAndroidFingerprint.methodOrNull
                 ?: Telegram1342GetSponsoredMessagesWebFingerprint.methodOrNull
@@ -107,6 +111,8 @@ val telegramRemoveAdsPatch = bytecodePatch(
         // callers dereference this wrapper. Plus 13.4.0.0 has an explicit disable
         // flag (Lde.o()) and returns its valid empty cache object when that flag is true.
         val current1341SponsoredMethod = listOf(
+            Telegram1344GetSponsoredMessagesAndroidFingerprint.methodOrNull,
+            Telegram1344GetSponsoredMessagesWebFingerprint.methodOrNull,
             Telegram1343GetSponsoredMessagesAndroidFingerprint.methodOrNull,
             Telegram1343GetSponsoredMessagesWebFingerprint.methodOrNull,
             Telegram1342GetSponsoredMessagesAndroidFingerprint.methodOrNull,
