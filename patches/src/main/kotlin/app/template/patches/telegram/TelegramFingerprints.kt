@@ -3806,3 +3806,39 @@ val Telegram1344LoginCodeSettingsWebFingerprint = Fingerprint(
     },
 )
 
+// Telegram / Telegram Web 13.4.4 BuildVars: APP_ID is byte-sized, APP_HASH is a String.
+val Telegram1344BuildVarsAndroidStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Lby0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val appId = instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lby0;" &&
+                field.name == "d" && field.type == "B"
+        }
+        val appHash = instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lby0;" &&
+                field.name == "e" && field.type == "Ljava/lang/String;"
+        }
+        appId && appHash
+    },
+)
+val Telegram1344BuildVarsWebStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Lxx0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val appId = instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lxx0;" &&
+                field.name == "d" && field.type == "B"
+        }
+        val appHash = instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lxx0;" &&
+                field.name == "e" && field.type == "Ljava/lang/String;"
+        }
+        appId && appHash
+    },
+)
+
