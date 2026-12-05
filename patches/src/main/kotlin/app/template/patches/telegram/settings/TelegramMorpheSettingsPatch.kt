@@ -376,15 +376,20 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 require(startupMethod.implementation!!.registerCount > 0) {
                     "Startup method $startupClass->$startupName()V has no register available for the profile argument"
                 }
+                if (runtimeInstallInstructions.contains("install(ILjava/lang/Object;)V")) {
+                    require(startupMethod.implementation!!.registerCount > 1 && startupMethod.accessFlags and 0x8 == 0) {
+                        "Startup method $startupClass->$startupName()V cannot pass its Application instance to MorpheForwardingRuntime"
+                    }
+                }
                 // Telegram 13.4.2/13.4.1/13.4.0 and the retained legacy R8 Application.onCreate methods
                 // have a widget-process early return followed by the main-app startup path.
                 // Install only before the final/main-process return. ApplicationLoader has
                 // one return and remains a separate legacy fallback.
                 startupMethod.addInstructions(returnIndexes.last(), runtimeInstallInstructions)
 
-                // Validate the emitted DEX, not only the source string. The previous 13.4.3
-                // APK called install(I) with v0 still holding a NotificationCenter object.
-                // const/4 cannot encode positive profile IDs 8 and 9; use const/16 for them.
+                // Validate the emitted DEX, not only the source string. R8 Application.onCreate
+                // methods pass their actual Application instance to the runtime; const/4 cannot
+                // encode positive profile IDs 8 and 9, so use const/16 for those profiles.
                 if (expectedProfileId != null) {
                     val patchedInstructions = requireNotNull(startupMethod.instructionsOrNull) {
                         "Startup method $startupClass->$startupName()V lost its instructions after injection"
