@@ -3438,10 +3438,10 @@ val Telegram1344ApplicationOnCreateFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/a;", name = "onCreate", returnType = "V", parameters = emptyList(),
 )
 val Telegram1344MessageObjectAndroidCanForwardFingerprint = Fingerprint(
-    definingClass = "Lzz6;", name = "w", returnType = "Z", parameters = emptyList(),
+    definingClass = "Lzz6;", name = "p5", returnType = "Z", parameters = emptyList(),
 )
 val Telegram1344MessageObjectWebCanForwardFingerprint = Fingerprint(
-    definingClass = "Le07;", name = "w", returnType = "Z", parameters = emptyList(),
+    definingClass = "Le07;", name = "p5", returnType = "Z", parameters = emptyList(),
 )
 val Telegram1344MessageObjectAndroidSecretMediaFingerprint = Fingerprint(
     definingClass = "Lzz6;", name = "n5", returnType = "Z", parameters = emptyList(),
