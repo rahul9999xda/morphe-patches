@@ -13,6 +13,7 @@ import app.template.patches.telegram.Telegram1343ProfileActivityCreateViewWebFin
 import app.template.patches.telegram.Telegram1343SettingsRowsWebFingerprint
 import app.template.patches.telegram.Telegram1343SettingsAdapterRebuildAndroidFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowClickWebFingerprint
+import app.template.patches.telegram.Telegram1343SettingsRowBindWebFingerprint
 import app.template.patches.telegram.Telegram1343SettingsRowFactoryWebFingerprint
 import app.template.patches.telegram.Telegram1343ProfileActivityUserIdFieldFingerprint
 import app.template.patches.telegram.Telegram1343UserConfigClientIdAndroidFieldFingerprint
@@ -555,11 +556,66 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     }
                     require(clickPatched) { "Web Settings row click handler Lj6a.i0 was not patched" }
 
-                    // Deliberately leave Lf6a.b untouched. The previous icon override
-                    // injected an iget of Lg2c.d into a live binder register and caused
-                    // ART VerifyError when Telegram Web constructed the Settings screen.
-                    // The native row factory already supplies its normal icon styling;
-                    // keep the model row and click interception without modifying the binder.
+                    // Override only the Morphe row's icon after Telegram binds its native
+                    // ImageView. Do not read Lg2c.d here: the binder reuses the parameter
+                    // register for CharSequence before the icon call. v13 still contains
+                    // the row title at this point (the next native instruction passes it
+                    // to TextView.setText), while v8 is the verified ImageView receiver.
+                    val bindFp = requireNotNull(Telegram1343SettingsRowBindWebFingerprint.methodOrNull) {
+                        "Missing Web Settings row binder Lf6a.b"
+                    }
+                    var bindPatched = false
+                    classDefForEach { classDef ->
+                        if (classDef.type != bindFp.definingClass) return@classDefForEach
+                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
+                            it.name == bindFp.name &&
+                                it.parameterTypes.map { t -> t.toString() } == bindFp.parameterTypes.map { t -> t.toString() } &&
+                                it.returnType == bindFp.returnType
+                        } ?: error("Could not mutate Web Settings row binder")
+                        val implementation = requireNotNull(method.implementation) {
+                            "Web Settings row binder has no implementation"
+                        }
+                        val instructions = requireNotNull(method.instructionsOrNull)
+                        require(method.accessFlags and 0x8 == 0 && implementation.registerCount == 14) {
+                            "Web Settings row binder instance/register layout changed"
+                        }
+                        val imageCalls = instructions.mapIndexedNotNull { index, instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                            index.takeIf {
+                                reference?.definingClass == "Landroid/widget/ImageView;" &&
+                                    reference.name == "setImageResource" &&
+                                    reference.parameterTypes == listOf("I") &&
+                                    reference.returnType == "V"
+                            }
+                        }
+                        require(imageCalls.size == 1) {
+                            "Web Settings row binder ImageView call count changed: ${imageCalls.size}"
+                        }
+                        val imageIndex = imageCalls.single()
+                        val imageInvoke = instructions[imageIndex] as? FiveRegisterInstruction
+                            ?: error("Could not resolve Web Settings ImageView receiver register")
+                        require(imageInvoke.registerCount == 2 && imageInvoke.registerC == 8) {
+                            "Web Settings ImageView receiver register changed: ${imageInvoke.registerC}"
+                        }
+                        val titleInvoke = instructions.getOrNull(imageIndex + 1) as? FiveRegisterInstruction
+                            ?: error("Web Settings row title is not used immediately after the icon bind")
+                        val titleReference = (instructions[imageIndex + 1] as? ReferenceInstruction)
+                            ?.reference as? MethodReference
+                        require(
+                            titleReference?.definingClass == "Landroid/widget/TextView;" &&
+                                titleReference.name == "setText" &&
+                                titleReference.parameterTypes == listOf("Ljava/lang/CharSequence;") &&
+                                titleInvoke.registerCount == 2 &&
+                                titleInvoke.registerD == 13
+                        ) {
+                            "Web Settings row title register is no longer the verified CharSequence v13"
+                        }
+                        method.addInstructions(imageIndex + 1, """
+                            invoke-static {v8, v13}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyWebSettingsIconIfMorphe(Landroid/view/View;Ljava/lang/CharSequence;)V
+                        """.trimIndent())
+                        bindPatched = true
+                    }
+                    require(bindPatched) { "Web Settings row binder Lf6a.b was not patched" }
                 }
                 requireNotNull(Telegram1343ApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.4.3 Application.onCreate()V"
