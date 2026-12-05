@@ -3706,7 +3706,22 @@ val Telegram1344SettingsRowsWebFingerprint = Fingerprint(
     parameters = listOf("Lorg/telegram/ui/ActionBar/e;"),
 )
 
-
+// The 13.4.4 row-array result is copied into c and then Lln8/Lun8.K() rebuilds
+// the adapter's visible w list. These exact K() methods read both fields.
+val Telegram1344SettingsAdapterRebuildAndroidFingerprint = Fingerprint(
+    definingClass = "Lln8;", name = "K", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(definingClass = "Lln8;", name = "c", type = "[Lkn8;", opcode = Opcode.IGET_OBJECT),
+        fieldAccess(definingClass = "Lln8;", name = "w", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
+    ),
+)
+val Telegram1344SettingsAdapterRebuildWebFingerprint = Fingerprint(
+    definingClass = "Lun8;", name = "K", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(definingClass = "Lun8;", name = "c", type = "[Ltn8;", opcode = Opcode.IGET_OBJECT),
+        fieldAccess(definingClass = "Lun8;", name = "w", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
+    ),
+)
 
 val Telegram1344MessageObjectAndroidOwnerFieldFingerprint = fieldAccess(
     definingClass = "Lzz6;", name = "k", type = "Lorg/telegram/tgnet/TLRPC\$Message;", opcode = Opcode.IGET_OBJECT,
@@ -3960,9 +3975,11 @@ val TelegramPlus13430GetSponsoredMessagesFingerprint = Fingerprint(
 val TelegramPlus13430SecretMediaViewerCloseFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "c", returnType = "Z",
     parameters = listOf("Z", "Z"),
+    // Plus 13.4.3.0's actual c(ZZ)Z layout matches the current Telegram/Web
+    // viewer: g0 is the active MessageObject and o1 is the close Runnable.
     filters = listOf(
-        fieldAccess(definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "w0", type = "Lhf8;", opcode = Opcode.IGET_OBJECT),
-        fieldAccess(definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "D0", type = "Ljava/lang/Runnable;", opcode = Opcode.IGET_OBJECT),
+        fieldAccess(definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "g0", type = "Lhf8;", opcode = Opcode.IGET_OBJECT),
+        fieldAccess(definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "o1", type = "Ljava/lang/Runnable;", opcode = Opcode.IGET_OBJECT),
         methodCall(definingClass = "Ljava/lang/Runnable;", name = "run", returnType = "V"),
     ),
 )
