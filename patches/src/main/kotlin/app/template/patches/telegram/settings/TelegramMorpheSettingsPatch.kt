@@ -620,9 +620,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 }
 
                 // The static row-array hook above is the primary insertion point. Also
-                // append after the adapter has rebuilt its visible list: Lln8/Lun8.K()
-                // reads c into w, so this final hook guarantees the new row reaches the
-                // RecyclerView even if Telegram filters/rebuilds the source array.
+                // append after Lln8/Lun8.K() rebuilds the visible row list w from source c.
+                // This second hook covers any host-side filtering during the source-array rebuild.
                 val adapterFingerprint = if (androidProfile) {
                     Telegram1344SettingsAdapterRebuildAndroidFingerprint
                 } else {
