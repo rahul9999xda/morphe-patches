@@ -27,6 +27,8 @@ import app.template.patches.telegram.Telegram1341ChatNoForwardsWebFingerprint
 import app.template.patches.telegram.Telegram1341UserFullNoForwardsAndroidFingerprint
 import app.template.patches.telegram.Telegram1341UserFullNoForwardsWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400ChatNoForwardsFingerprint
+import app.template.patches.telegram.TelegramPlus13430ChatNoForwardsFingerprint
+import app.template.patches.telegram.TelegramPlus13430UserFullNoForwardsFingerprint
 import app.template.patches.telegram.TelegramPlus13400UserFullNoForwardsFingerprint
 import app.template.patches.telegram.Telegram1340IsChatNoForwardsNormalFingerprint
 import app.template.patches.telegram.Telegram1340IsChatNoForwardsWebFingerprint
@@ -136,6 +138,8 @@ val telegramBypassContentRestrictionsPatch = bytecodePatch(
             Telegram1341ChatNoForwardsWebFingerprint,
             Telegram1341UserFullNoForwardsAndroidFingerprint,
             Telegram1341UserFullNoForwardsWebFingerprint,
+            TelegramPlus13430ChatNoForwardsFingerprint,
+            TelegramPlus13430UserFullNoForwardsFingerprint,
             TelegramPlus13400ChatNoForwardsFingerprint,
             TelegramPlus13400UserFullNoForwardsFingerprint,
             Telegram1340IsChatNoForwardsNormalFingerprint,
