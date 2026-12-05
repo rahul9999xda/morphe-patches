@@ -6,6 +6,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
+import app.template.patches.telegram.TelegramPlus13430LoginCodeSettingsFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -78,16 +80,17 @@ val telegramPreferInAppLoginCodePatch = bytecodePatch(
     description = "Disables Firebase SMS eligibility in the initial login request so Telegram can select another supported method, including a code in an existing Telegram session when its servers permit it. Does not force server-side delivery or bypass email, 2-step verification, or other authentication requirements.",
     default = false,
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_PLUS_COMPATIBILITY)
 
     execute {
         val android1344 = Telegram1344LoginCodeSettingsAndroidFingerprint.methodOrNull
         val web1344 = Telegram1344LoginCodeSettingsWebFingerprint.methodOrNull
         val android1331 = Telegram1331LoginCodeSettingsFingerprint.methodOrNull
         val web1331 = TelegramWeb1331LoginCodeSettingsFingerprint.methodOrNull
-        val matched = listOfNotNull(android1344, web1344, android1331, web1331)
+        val plus13430 = TelegramPlus13430LoginCodeSettingsFingerprint.methodOrNull
+        val matched = listOfNotNull(android1344, web1344, android1331, web1331, plus13430)
         if (matched.size != 1) {
-            throw PatchException("Expected exactly one Telegram 13.4.4 or 13.3.1 login CodeSettings fingerprint; found Android1344=${android1344 != null}, Web1344=${web1344 != null}, Android1331=${android1331 != null}, Web1331=${web1331 != null}.")
+            throw PatchException("Expected exactly one Telegram/Web 13.4.4, Telegram/Web 13.3.1, or Plus 13.4.3.0 login CodeSettings fingerprint; found Android1344=${android1344 != null}, Web1344=${web1344 != null}, Android1331=${android1331 != null}, Web1331=${web1331 != null}, Plus13430=${plus13430 != null}.")
         }
         val target: String
         val zeroRegister: Int
@@ -101,6 +104,11 @@ val telegramPreferInAppLoginCodePatch = bytecodePatch(
                 target = "Telegram Web 13.4.4"
                 zeroRegister = 8
                 web1344
+            }
+            plus13430 != null -> {
+                target = "Plus Messenger 13.4.3.0"
+                zeroRegister = 8
+                plus13430
             }
             android1331 != null -> {
                 target = "Telegram 13.3.1"
