@@ -3965,3 +3965,15 @@ val TelegramPlus13430SecretMediaViewerCloseFingerprint = Fingerprint(
     ),
 )
 
+val TelegramPlus13430SafetyNetCheckFingerprint = Fingerprint(
+    definingClass = "Lco7;", name = "u1", returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;", "Lorg/telegram/tgnet/TLRPC\$auth_SentCode;",
+        "Landroid/os/Bundle;", "Z", "Lfkb;",
+    ),
+    filters = listOf(
+        stringFilter("basicIntegrity"),
+        stringFilter("ctsProfileMatch"),
+    ),
+)
+
