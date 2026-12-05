@@ -367,8 +367,13 @@ public final class MorpheForwardingRuntime {
             // channel content. Calling the native p0(...) path is the same path
             // Telegram uses for a manual forward; it remains authoritative for
             // eligibility and will surface any real failure through reflection.
+            // The gateway flag means "show sender"; Telegram's p0 flag means
+            // "drop author". Convert it exactly once, then pass native flags in
+            // p0 order (dropAuthor, dropMedia).
+            final boolean dropAuthor = !showSenderName;
+            final boolean dropMedia = false;
             enqueueNativeForward(accountId, source, destinationChatId,
-                    false, !showSenderName, callback);
+                    dropAuthor, dropMedia, callback);
         }
 
         @Override public void copy(final int accountId, final ForwardingMessage source,
@@ -465,8 +470,8 @@ public final class MorpheForwardingRuntime {
         }
 
         private void enqueueNativeForward(final int accountId, final ForwardingMessage source,
-                                          final long destinationChatId, final boolean dropMedia,
-                                          final boolean dropAuthor, final ResultCallback callback) {
+                                          final long destinationChatId, final boolean dropAuthor,
+                                          final boolean dropMedia, final ResultCallback callback) {
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {
@@ -493,9 +498,12 @@ public final class MorpheForwardingRuntime {
                         // do not pass null. Older 13.3.1 profiles retain their existing
                         // argument behavior until their own factory is independently audited.
                         Object options = defaultNativeSendOptions(mapping, loader);
+                        // Match Telegram's native Settings/Chat forward caller:
+                        // scheduleDate=0, scheduleRepeatPeriod=0, update=0, no topic
+                        // or effect IDs for ordinary destination chats.
                         method.invoke(helper, messages, destinationChatId,
                                 withMyScore, nativeDropAuthor, nativeDropMedia,
-                                0, 0, nativeMessage, -1, 0L, 0L, options);
+                                0, 0, nativeMessage, 0, 0L, 0L, options);
                         // The native forward method returns a local message identifier (Int),
                         // not a Boolean success flag. Do not reject zero/negative IDs: Telegram's
                         // send queue may legitimately use them. A thrown exception is the
