@@ -81,21 +81,37 @@ val telegramPreferInAppLoginCodePatch = bytecodePatch(
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
 
     execute {
-        val android = Telegram1331LoginCodeSettingsFingerprint.methodOrNull
-        val web = TelegramWeb1331LoginCodeSettingsFingerprint.methodOrNull
-        if ((android == null) == (web == null)) {
-            throw PatchException("Expected exactly one Telegram 13.3.1 or Telegram Web 13.3.1 login fingerprint; found Android=${android != null}, Web=${web != null}.")
+        val android1344 = Telegram1344LoginCodeSettingsAndroidFingerprint.methodOrNull
+        val web1344 = Telegram1344LoginCodeSettingsWebFingerprint.methodOrNull
+        val android1331 = Telegram1331LoginCodeSettingsFingerprint.methodOrNull
+        val web1331 = TelegramWeb1331LoginCodeSettingsFingerprint.methodOrNull
+        val matched = listOfNotNull(android1344, web1344, android1331, web1331)
+        if (matched.size != 1) {
+            throw PatchException("Expected exactly one Telegram 13.4.4 or 13.3.1 login CodeSettings fingerprint; found Android1344=${android1344 != null}, Web1344=${web1344 != null}, Android1331=${android1331 != null}, Web1331=${web1331 != null}.")
         }
         val target: String
         val zeroRegister: Int
-        val method = if (android != null) {
-            target = "Telegram 13.3.1"
-            zeroRegister = 8
-            android
-        } else {
-            target = "Telegram Web 13.3.1"
-            zeroRegister = 9
-            requireNotNull(web)
+        val method = when {
+            android1344 != null -> {
+                target = "Telegram 13.4.4"
+                zeroRegister = 8
+                android1344
+            }
+            web1344 != null -> {
+                target = "Telegram Web 13.4.4"
+                zeroRegister = 8
+                web1344
+            }
+            android1331 != null -> {
+                target = "Telegram 13.3.1"
+                zeroRegister = 8
+                android1331
+            }
+            else -> {
+                target = "Telegram Web 13.3.1"
+                zeroRegister = 9
+                requireNotNull(web1331)
+            }
         }
         val instructions = method.implementation?.instructions?.toList()
             ?: throw PatchException("$target login CodeSettings builder has no implementation.")
