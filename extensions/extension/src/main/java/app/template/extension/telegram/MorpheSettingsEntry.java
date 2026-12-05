@@ -313,6 +313,56 @@ public final class MorpheSettingsEntry {
             }
             ArrayList rows = (ArrayList) rowsField.get(adapter);
             Object source = sourceField == null ? null : sourceField.get(adapter);
+            Object sourceMorpheRow = null;
+            if (source != null && source.getClass().isArray()) {
+                int sourceLength = Array.getLength(source);
+                for (int i = 0; i < sourceLength; i++) {
+                    Object sourceRow = Array.get(source, i);
+                    if (sourceRow == null) continue;
+                    Field sourceTitle = findField(sourceRow.getClass(), "a");
+                    if (sourceTitle != null && sourceTitle.get(sourceRow) instanceof CharSequence &&
+                            SETTINGS_TITLE.contentEquals((CharSequence) sourceTitle.get(sourceRow))) {
+                        sourceMorpheRow = sourceRow;
+                        break;
+                    }
+                }
+            }
+
+            // 13.4.4's K() rebuild hook runs after c has been populated and w rebuilt.
+            // Reuse the exact row object from c instead of creating a second row.
+            if (sourceMorpheRow != null) {
+                for (Object row : rows) {
+                    if (row == null) continue;
+                    Field title = findField(row.getClass(), "a");
+                    if (title != null && title.get(row) instanceof CharSequence &&
+                            SETTINGS_TITLE.contentEquals((CharSequence) title.get(row))) {
+                        android.util.Log.i("MorpheSettingsEntry",
+                                "Morphe Settings already exists in Android adapter display list");
+                        return;
+                    }
+                }
+                if (rows.isEmpty()) {
+                    android.util.Log.i("MorpheSettingsEntry",
+                            "Settings adapter w is empty after rebuild; retaining complete source array c");
+                    return;
+                }
+                int oldSize = rows.size();
+                rows.add(sourceMorpheRow);
+                try {
+                    Method notifyObservers = adapter.getClass().getMethod("f");
+                    if (notifyObservers.getParameterTypes().length != 0 ||
+                            notifyObservers.getReturnType() != Void.TYPE) {
+                        throw new NoSuchMethodException("Telegram Settings adapter observer method f()V changed");
+                    }
+                    notifyObservers.invoke(adapter);
+                } catch (NoSuchMethodException ignored) {
+                    // Some legacy adapter subclasses notify from their caller.
+                }
+                android.util.Log.i("MorpheSettingsEntry",
+                        "Reused Morphe source row in rebuilt Android adapter list; rows " +
+                                oldSize + " -> " + rows.size());
+                return;
+            }
 
             // A row-array hook may already have appended Morphe to source field c.
             // In that case do NOT append a second copy to adapter field w: Telegram's
