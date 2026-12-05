@@ -17,6 +17,7 @@ import java.lang.reflect.Constructor;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -425,6 +426,18 @@ public final class MorpheSettingsEntry {
     public static int getSettingsIconResourceId(View imageView) {
         Context context = imageView == null ? null : imageView.getContext();
         return resolveSettingsIconResource(context, android.R.drawable.ic_menu_manage);
+    }
+
+    /**
+     * Replaces only the icon for the Morphe Settings row. The Web binder's title
+     * register is still live immediately after its native ImageView.setImageResource
+     * call; using that CharSequence avoids rereading the row model from a register
+     * Telegram has already reused as a CharSequence.
+     */
+    public static void applyWebSettingsIconIfMorphe(View imageView, CharSequence rowTitle) {
+        if (!(imageView instanceof ImageView) || rowTitle == null ||
+                !SETTINGS_TITLE.contentEquals(rowTitle)) return;
+        ((ImageView) imageView).setImageResource(getSettingsIconResourceId(imageView));
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {
