@@ -192,6 +192,41 @@ public final class MorpheSettingsEntry {
     private static final String SETTINGS_SUBTITLE = "Automatic forwarding and custom options";
     private static final int SETTINGS_ROW_ID = 0x4d4f5250;
 
+    /**
+     * Runs the Plus SecretMediaViewer close callback only for non-secret media.
+     * Plus 13.4.0/13.4.3 stores the active MessageObject in w0 and the callback
+     * in D0. Keeping this logic in Java avoids a labelled inline-smali block.
+     */
+    public static void runSecretMediaCloseCallback(Object viewer, Runnable callback) {
+        if (callback == null) return;
+        boolean secretMedia = false;
+        try {
+            if (viewer != null) {
+                Field messageField = findField(viewer.getClass(), "w0");
+                Object message = messageField == null ? null : messageField.get(viewer);
+                if (message != null) {
+                    Class<?> current = message.getClass();
+                    Method classifier = null;
+                    while (current != null && classifier == null) {
+                        try {
+                            classifier = current.getDeclaredMethod("k4");
+                        } catch (NoSuchMethodException ignored) {
+                            current = current.getSuperclass();
+                        }
+                    }
+                    if (classifier != null) {
+                        classifier.setAccessible(true);
+                        secretMedia = Boolean.TRUE.equals(classifier.invoke(message));
+                    }
+                }
+            }
+        } catch (Throwable error) {
+            // Fail open to preserve Telegram's original close behavior.
+            android.util.Log.e("MorpheSettingsEntry", "Could not classify Plus SecretMediaViewer message", error);
+        }
+        if (!secretMedia) callback.run();
+    }
+
     /** Appends a native settings row to Telegram 13.4.3/13.4.4 Android and Web row arrays. */
     public static Object appendAndroidSettingsItem(Object parentFragment, Object rows) {
         if (rows == null || !rows.getClass().isArray()) return rows;
