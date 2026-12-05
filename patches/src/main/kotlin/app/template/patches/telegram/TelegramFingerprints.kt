@@ -3451,11 +3451,11 @@ val Telegram1344MessageObjectWebSecretMediaFingerprint = Fingerprint(
 )
 val Telegram1344DocumentIsMusicAndroidFingerprint = Fingerprint(
     definingClass = "Lzz6;", name = "J3", returnType = "Z",
-    parameters = listOf("Lorg/telegram/tgnet/TLRPC\\$Document;"),
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Document;"),
 )
 val Telegram1344DocumentIsMusicWebFingerprint = Fingerprint(
     definingClass = "Le07;", name = "J3", returnType = "Z",
-    parameters = listOf("Lorg/telegram/tgnet/TLRPC\\$Document;"),
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Document;"),
 )
 val Telegram1344AccountInstanceAndroidFactoryFingerprint = Fingerprint(
     definingClass = "Lh5;", name = "a", returnType = "Lh5;", parameters = listOf("I"),
