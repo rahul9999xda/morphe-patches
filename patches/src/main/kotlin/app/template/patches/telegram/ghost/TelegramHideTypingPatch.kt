@@ -16,6 +16,7 @@ import app.template.patches.telegram.Telegram1342SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1341SendTypingAndroidFingerprint
 import app.template.patches.telegram.Telegram1341SendTypingWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400SendTypingFingerprint
+import app.template.patches.telegram.TelegramPlus13430SendTypingFingerprint
 import app.template.patches.telegram.Telegram1340SendTypingNormalFingerprint
 import app.template.patches.telegram.Telegram1340SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1331SendTypingNormalFingerprint
@@ -67,6 +68,7 @@ val telegramHideTypingPatch = bytecodePatch(
                 ?: Telegram1342SendTypingWebFingerprint.methodOrNull
                 ?: Telegram1341SendTypingAndroidFingerprint.methodOrNull
                 ?: Telegram1341SendTypingWebFingerprint.methodOrNull
+                ?: TelegramPlus13430SendTypingFingerprint.methodOrNull
                 ?: TelegramPlus13400SendTypingFingerprint.methodOrNull
                 ?: Telegram1340SendTypingNormalFingerprint.methodOrNull
                 ?: Telegram1340SendTypingWebFingerprint.methodOrNull
