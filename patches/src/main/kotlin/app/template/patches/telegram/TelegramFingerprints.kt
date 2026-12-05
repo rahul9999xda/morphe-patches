@@ -3972,8 +3972,8 @@ val TelegramPlus13430SafetyNetCheckFingerprint = Fingerprint(
         "Landroid/os/Bundle;", "Z", "Lfkb;",
     ),
     filters = listOf(
-        stringFilter("basicIntegrity"),
-        stringFilter("ctsProfileMatch"),
+        string("basicIntegrity"),
+        string("ctsProfileMatch"),
     ),
 )
 
