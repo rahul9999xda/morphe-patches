@@ -529,10 +529,21 @@ public final class MorpheForwardingRuntime {
                         Object options = defaultNativeSendOptions(mapping, loader);
                         // scheduleDate=0, scheduleRepeatPeriod=0, update=0; no topic/effect
                         // IDs for ordinary destination chats.
-                        Object localMessageId = method.invoke(helper, messages, destinationChatId,
-                                nativeDropAuthor, nativeDropMediaCaptions, nativeIsCopy,
-                                0, 0, nativeMessage, 0, 0L, 0L, options);
-                        Log.i(TAG, "Native forward queued: profile=" + mapping.sendHelperClass
+                        // 13.3.1 retains its separately audited q0 argument order.
+                        // The p0 path used by 13.4.x has the DEX-confirmed
+                        // (dropAuthor, dropMediaCaptions, isCopy) order.
+                        Object localMessageId;
+                        if ("q0".equals(mapping.forwardMethod)) {
+                            localMessageId = method.invoke(helper, messages, destinationChatId,
+                                    false, nativeDropAuthor, nativeDropMediaCaptions,
+                                    0, 0, nativeMessage, 0, 0L, 0L, options);
+                        } else {
+                            localMessageId = method.invoke(helper, messages, destinationChatId,
+                                    nativeDropAuthor, nativeDropMediaCaptions, nativeIsCopy,
+                                    0, 0, nativeMessage, 0, 0L, 0L, options);
+                        }
+                        Log.i(TAG, "Native forward queued: helper=" + mapping.sendHelperClass
+                                + ", method=" + mapping.forwardMethod
                                 + ", destination=" + destinationChatId
                                 + ", dropAuthor=" + nativeDropAuthor
                                 + ", dropMediaCaptions=" + nativeDropMediaCaptions
