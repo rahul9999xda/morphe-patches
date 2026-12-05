@@ -7,6 +7,8 @@ import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.StoriesReadReceiptFlowFingerprint
 import app.template.patches.telegram.StoriesReadReceiptFlowLegacyFingerprint
+import app.template.patches.telegram.Telegram1344StoriesReadReceiptAndroidFingerprint
+import app.template.patches.telegram.Telegram1344StoriesReadReceiptWebFingerprint
 import app.template.patches.telegram.Telegram1342StoriesReadReceiptAndroidFingerprint
 import app.template.patches.telegram.Telegram1342StoriesReadReceiptWebFingerprint
 import app.template.patches.telegram.Telegram1341StoriesReadReceiptAndroidFingerprint
@@ -46,6 +48,8 @@ val telegramHideStoriesReadPatch = bytecodePatch(
         // StoryItem, boolean)Z and O1(long)V. Both construct
         // TL_stories_readStories, so both must be stopped on Plus.
         val currentR8Methods = listOfNotNull(
+            Telegram1344StoriesReadReceiptAndroidFingerprint.methodOrNull,
+            Telegram1344StoriesReadReceiptWebFingerprint.methodOrNull,
             Telegram1342StoriesReadReceiptAndroidFingerprint.methodOrNull,
             Telegram1342StoriesReadReceiptWebFingerprint.methodOrNull,
             Telegram1341StoriesReadReceiptAndroidFingerprint.methodOrNull,
