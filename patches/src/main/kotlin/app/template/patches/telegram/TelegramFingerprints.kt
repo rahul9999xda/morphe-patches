@@ -3638,3 +3638,22 @@ val Telegram1344UserConfigPremiumWebFingerprint = Fingerprint(
     definingClass = "Le5c;", name = "p", returnType = "Z", parameters = emptyList(),
 )
 
+// Telegram / Telegram Web 13.4.4 Stories read-receipt dispatchers.
+// Both methods construct TL_stories_readStories and call ConnectionsManager.sendRequest.
+val Telegram1344StoriesReadReceiptAndroidFingerprint = Fingerprint(
+    definingClass = "Lnza;", name = "X", returnType = "Z",
+    parameters = listOf(
+        "Lorg/telegram/tgnet/tl/TL_stories\$PeerStories;",
+        "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;",
+        "Z",
+    ),
+)
+val Telegram1344StoriesReadReceiptWebFingerprint = Fingerprint(
+    definingClass = "Ln0b;", name = "X", returnType = "Z",
+    parameters = listOf(
+        "Lorg/telegram/tgnet/tl/TL_stories\$PeerStories;",
+        "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;",
+        "Z",
+    ),
+)
+
