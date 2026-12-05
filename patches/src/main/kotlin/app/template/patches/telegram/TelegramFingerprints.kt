@@ -3977,3 +3977,23 @@ val TelegramPlus13430SafetyNetCheckFingerprint = Fingerprint(
     ),
 )
 
+// Telegram 13.4.4 Android/Web FileLoadOperation updateParams()V.
+val Telegram1344FileLoadOperationUpdateParamsAndroidFingerprint = Fingerprint(
+    definingClass = "Lv64;", name = "r", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(definingClass = "Lv64;", name = "n", type = "I", opcode = Opcode.IPUT),
+        fieldAccess(definingClass = "Lv64;", name = "o", type = "B", opcode = Opcode.IPUT_BYTE),
+        fieldAccess(definingClass = "Lv64;", name = "p", type = "B", opcode = Opcode.IPUT_BYTE),
+        fieldAccess(definingClass = "Lv64;", name = "q", type = "I", opcode = Opcode.IPUT),
+    ),
+)
+val Telegram1344FileLoadOperationUpdateParamsWebFingerprint = Fingerprint(
+    definingClass = "Lw64;", name = "r", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(definingClass = "Lw64;", name = "n", type = "I", opcode = Opcode.IPUT),
+        fieldAccess(definingClass = "Lw64;", name = "o", type = "B", opcode = Opcode.IPUT_BYTE),
+        fieldAccess(definingClass = "Lw64;", name = "p", type = "B", opcode = Opcode.IPUT_BYTE),
+        fieldAccess(definingClass = "Lw64;", name = "q", type = "I", opcode = Opcode.IPUT),
+    ),
+)
+
