@@ -353,7 +353,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 // Plus 13.4.0.0 and 13.4.3.0 store the active MessageObject in SecretMediaViewer.w0
                 // and the close callback in D0. Do not treat p1/p2 as objects: c(ZZ)Z receives booleans.
                 """
-                    iget-object v2, v0, Lorg/telegram/ui/SecretMediaViewer;->w0:${messageClassifier.definingClass};
+                    iget-object v2, v0, Lorg/telegram/ui/SecretMediaViewer;->w0:${messageClassifier.definingClass}
                     if-eqz v2, :morphe_run_expiry_callback
                     invoke-virtual {v2}, ${messageClassifier.definingClass}->${messageClassifier.name}()Z
                     move-result v2
