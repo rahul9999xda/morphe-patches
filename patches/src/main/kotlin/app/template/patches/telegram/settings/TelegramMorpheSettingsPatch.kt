@@ -531,14 +531,16 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                         val returns = instructions.mapIndexedNotNull { index, instruction ->
                             index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
                         }
-                        require(returns.size == 1) {
-                            "Telegram 13.4.4 Android Settings row builder control flow changed: expected 1 RETURN_OBJECT, found ${returns.size}"
+                        require(returns.isNotEmpty()) {
+                            "Telegram 13.4.4 Android Settings row builder has no RETURN_OBJECT sites"
                         }
                         returns.asReversed().forEach { index ->
                             val returnRegister = (instructions[index] as? OneRegisterInstruction)?.registerA
                                 ?: error("Could not resolve Telegram 13.4.4 Android Settings row-array return register")
+                            require(returnRegister in 0..15 && returnRegister != 2) { "Settings row return register v$returnRegister cannot share invoke-static context register v2" }
                             method.addInstructions(index, """
-                                invoke-static {p0, v$returnRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                                move-object/from16 v2, p0
+                                invoke-static {v2, v$returnRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                                 move-result-object v$returnRegister
                                 check-cast v$returnRegister, [Lkn8;
                             """.trimIndent())
@@ -551,8 +553,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                                 reference.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
                                 reference.returnType == "Ljava/lang/Object;"
                         }
-                        require(appendCalls == 1) {
-                            "Telegram 13.4.4 Android Settings row append hook was not emitted exactly once: $appendCalls"
+                        require(appendCalls == returns.size) {
+                            "Telegram 13.4.4 Android Settings row append hooks were not emitted for every return: expected ${returns.size}, found $appendCalls"
                         }
                         patched = true
                     }
@@ -585,14 +587,16 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                         val returns = instructions.mapIndexedNotNull { index, instruction ->
                             index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
                         }
-                        require(returns.size == 1) {
-                            "Telegram 13.4.4 Web main Settings row builder control flow changed: expected 1 RETURN_OBJECT, found ${returns.size}"
+                        require(returns.isNotEmpty()) {
+                            "Telegram 13.4.4 Web main Settings row builder has no RETURN_OBJECT sites"
                         }
                         returns.asReversed().forEach { index ->
                             val returnRegister = (instructions[index] as? OneRegisterInstruction)?.registerA
                                 ?: error("Could not resolve Telegram 13.4.4 Web Settings row-array return register")
+                        require(returnRegister in 0..15 && returnRegister != 2) { "Settings row return register v$returnRegister cannot share invoke-static context register v2" }
                             method.addInstructions(index, """
-                                invoke-static {p0, v$returnRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                                move-object/from16 v2, p0
+                                invoke-static {v2, v$returnRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
                                 move-result-object v$returnRegister
                                 check-cast v$returnRegister, [Ltn8;
                             """.trimIndent())
@@ -605,8 +609,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                                 reference.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
                                 reference.returnType == "Ljava/lang/Object;"
                         }
-                        require(appendCalls == 1) {
-                            "Telegram 13.4.4 Web Settings row append hook was not emitted exactly once: $appendCalls"
+                        require(appendCalls == returns.size) {
+                            "Telegram 13.4.4 Web Settings row append hooks were not emitted for every return: expected ${returns.size}, found $appendCalls"
                         }
                         patched = true
                     }
