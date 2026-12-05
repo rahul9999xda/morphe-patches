@@ -466,8 +466,6 @@ public final class MorpheForwardingRuntime {
                             // dialogId must be the FIRST long argument; ordinary chats use
                             // topicId=0 as the SECOND long argument.
                             textCopy.invoke(null, account, richText, destinationChatId, 0L, false, 0, 0);
-                            Log.i(TAG, "Native text COPY composer invoked: method=" + mapping.copyMethod
-                                    + ", destination=" + destinationChatId);
                         } else {
                             // Native media COPY still uses the independent new-message
                             // SendMessageParams path. It never falls back to q0/forwardMessages.
@@ -544,12 +542,6 @@ public final class MorpheForwardingRuntime {
                                     nativeDropAuthor, nativeDropMediaCaptions, nativeIsCopy,
                                     0, 0, nativeMessage, 0, 0L, 0L, options);
                         }
-                        Log.i(TAG, "Native forward queued: helper=" + mapping.sendHelperClass
-                                + ", method=" + mapping.forwardMethod
-                                + ", destination=" + destinationChatId
-                                + ", dropAuthor=" + nativeDropAuthor
-                                + ", dropMediaCaptions=" + nativeDropMediaCaptions
-                                + ", localMessageId=" + localMessageId);
                         // The native forward method returns a local message identifier (Int),
                         // not a Boolean success flag. Do not reject zero/negative IDs: Telegram's
                         // send queue may legitimately use them. A thrown exception is the
@@ -641,8 +633,6 @@ public final class MorpheForwardingRuntime {
             // paths may appear to work.
             Object options = defaultNativeSendOptions(mapping, loader);
             copy.invoke(helper, nativeMessage, destinationChatId, 0L, 0L, options);
-            Log.i(TAG, "Native message COPY composer invoked: method=" + copy.getName()
-                    + ", destination=" + destinationChatId);
             return true;
         }
 
