@@ -27,6 +27,9 @@ import app.template.patches.telegram.Telegram1342UserConfigPremiumWebFingerprint
 import app.template.patches.telegram.Telegram1341PremiumUserAndroidFingerprint
 import app.template.patches.telegram.Telegram1341PremiumUserWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400PremiumUserFingerprint
+import app.template.patches.telegram.TelegramPlus13430PremiumUserFingerprint
+import app.template.patches.telegram.TelegramPlus13430UserConfigPremiumFingerprint
+import app.template.patches.telegram.TelegramPlus13430UserConfigGetMaxAccountCountFingerprint
 import app.template.patches.telegram.Telegram1341UserConfigPremiumAndroidFingerprint
 import app.template.patches.telegram.Telegram1341UserConfigPremiumWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400UserConfigPremiumFingerprint
@@ -86,6 +89,7 @@ val telegramPremiumPatch = bytecodePatch(
                 ?: Telegram1342PremiumUserWebFingerprint.methodOrNull
                 ?: Telegram1341PremiumUserAndroidFingerprint.methodOrNull
                 ?: Telegram1341PremiumUserWebFingerprint.methodOrNull
+                ?: TelegramPlus13430PremiumUserFingerprint.methodOrNull
                 ?: TelegramPlus13400PremiumUserFingerprint.methodOrNull
                 ?: Telegram1340PremiumUserNormalFingerprint.methodOrNull
                 ?: Telegram1340PremiumUserWebFingerprint.methodOrNull
@@ -115,6 +119,7 @@ val telegramPremiumPatch = bytecodePatch(
                 ?: Telegram1342UserConfigPremiumWebFingerprint.methodOrNull
                 ?: Telegram1341UserConfigPremiumAndroidFingerprint.methodOrNull
                 ?: Telegram1341UserConfigPremiumWebFingerprint.methodOrNull
+                ?: TelegramPlus13430UserConfigPremiumFingerprint.methodOrNull
                 ?: TelegramPlus13400UserConfigPremiumFingerprint.methodOrNull
                 ?: Telegram1340UserConfigPremiumNormalFingerprint.methodOrNull
                 ?: Telegram1340UserConfigPremiumWebFingerprint.methodOrNull
@@ -165,7 +170,8 @@ val telegramPremiumPatch = bytecodePatch(
         """)
 
         val plusMaxAccountCount =
-            TelegramPlus13400UserConfigGetMaxAccountCountFingerprint.methodOrNull
+            TelegramPlus13430UserConfigGetMaxAccountCountFingerprint.methodOrNull
+                ?: TelegramPlus13400UserConfigGetMaxAccountCountFingerprint.methodOrNull
                 ?: TelegramPlus13221R8UserConfigGetMaxAccountCountFingerprint.methodOrNull
                 ?: TelegramPlusR8UserConfigGetMaxAccountCountFingerprint.methodOrNull
         if (plusMaxAccountCount != null) {
@@ -179,7 +185,7 @@ val telegramPremiumPatch = bytecodePatch(
             require(returnIndex >= 0) { "Plus UserConfig max-account-count method has no RETURN" }
             plusMaxAccountCount.addInstructions(returnIndex, """
                 const/16 v0, 0x3E7
-                sput v0, ${plusMaxAccountCount.definingClass}->${if (plusMaxAccountCount.definingClass == "Luae;") "O0" else "z0"}:I
+                sput v0, ${plusMaxAccountCount.definingClass}->${when (plusMaxAccountCount.definingClass) { "Luae;" -> "O0"; "Llge;" -> "M0"; else -> "z0" }}:I
             """)
         } else {
             UserConfigGetMaxAccountCountFingerprint.methodOrNull?.addInstructions(0, """
