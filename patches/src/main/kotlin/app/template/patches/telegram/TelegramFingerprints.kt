@@ -3668,3 +3668,68 @@ val Telegram1344SecretMediaViewerCloseWebFingerprint = Fingerprint(
     returnType = "Z", parameters = listOf("Z", "Z"),
 )
 
+// Telegram / Telegram Web 13.4.4 Morphe Settings entry and runtime selectors.
+// The Android profile uses UserConfig La4c; the Web profile uses Le5c.
+// Normal Settings rows are produced by Lln8.I(ActionBar)[Lkn8;; Web rows by Lj6a.a0(ArrayList).
+val Telegram1344ProfileActivityCreateViewAndroidFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "createView",
+    returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(fieldAccess(definingClass = "La4c;", name = "n", type = "J", opcode = Opcode.IGET_WIDE)),
+)
+val Telegram1344ProfileActivityCreateViewWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "createView",
+    returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(fieldAccess(definingClass = "Le5c;", name = "n", type = "J", opcode = Opcode.IGET_WIDE)),
+)
+val Telegram1344ProfileActivityUserIdFieldFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "createView",
+    returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(fieldAccess(definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "e1", type = "J", opcode = Opcode.IGET_WIDE)),
+)
+val Telegram1344UserConfigClientIdAndroidFieldFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "createView",
+    returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(fieldAccess(definingClass = "La4c;", name = "n", type = "J", opcode = Opcode.IGET_WIDE)),
+)
+val Telegram1344UserConfigClientIdWebFieldFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "createView",
+    returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(fieldAccess(definingClass = "Le5c;", name = "n", type = "J", opcode = Opcode.IGET_WIDE)),
+)
+val Telegram1344SettingsRowsAndroidFingerprint = Fingerprint(
+    definingClass = "Lln8;", name = "I", returnType = "[Lkn8;",
+    parameters = listOf("Lorg/telegram/ui/ActionBar/e;"),
+)
+val Telegram1344SettingsRowsWebFingerprint = Fingerprint(
+    definingClass = "Lj6a;", name = "a0", returnType = "V",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1344SettingsRowClickWebFingerprint = Fingerprint(
+    definingClass = "Lj6a;", name = "i0", returnType = "V",
+    parameters = listOf("Lg2c;"),
+)
+val Telegram1344SettingsRowBindWebFingerprint = Fingerprint(
+    definingClass = "Lf6a;", name = "b", returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Lg2c;", "Z", "Lp3c;", "Lu3c;"),
+)
+val Telegram1344SettingsRowFactoryWebFingerprint = Fingerprint(
+    definingClass = "Lh6a;", name = "i", returnType = "Lg2c;",
+    parameters = listOf(
+        "Ljava/lang/String;", "Ljava/lang/CharSequence;", "Ljava/lang/String;",
+        "Landroid/view/View\$OnClickListener;", "Ljava/lang/CharSequence;",
+        "Landroid/view/View\$OnClickListener;",
+    ),
+)
+val Telegram1344MessageObjectAndroidOwnerFieldFingerprint = fieldAccess(
+    definingClass = "Lzz6;", name = "k", type = "Lorg/telegram/tgnet/TLRPC\$Message;", opcode = Opcode.IGET_OBJECT,
+)
+val Telegram1344MessageObjectAndroidTextFieldFingerprint = fieldAccess(
+    definingClass = "Lzz6;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
+)
+val Telegram1344MessageObjectWebOwnerFieldFingerprint = fieldAccess(
+    definingClass = "Le07;", name = "k", type = "Lorg/telegram/tgnet/TLRPC\$Message;", opcode = Opcode.IGET_OBJECT,
+)
+val Telegram1344MessageObjectWebTextFieldFingerprint = fieldAccess(
+    definingClass = "Le07;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
+)
+
