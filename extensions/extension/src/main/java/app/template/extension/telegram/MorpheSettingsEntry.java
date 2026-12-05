@@ -258,9 +258,9 @@ public final class MorpheSettingsEntry {
     }
 
     /**
-     * Appends Morphe Settings to the list that Lkn8 actually exposes to its adapter.
-     * Lkn8.H builds the source array, but Lkn8.J rebuilds the visible rows in field w;
-     * inserting only into H's return array does not guarantee that the adapter displays it.
+     * Appends Morphe Settings to the visible row list used by Telegram 13.4.4.
+     * Android Lln8 and Web Lun8 keep source rows in c and display rows in w; their
+     * inherited f()V dispatches the Observable update notification.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void appendAndroidSettingsAdapterItem(Object adapter) {
