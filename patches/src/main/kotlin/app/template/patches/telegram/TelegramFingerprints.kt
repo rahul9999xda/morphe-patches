@@ -3732,4 +3732,8 @@ val Telegram1344MessageObjectWebOwnerFieldFingerprint = fieldAccess(
 val Telegram1344MessageObjectWebTextFieldFingerprint = fieldAccess(
     definingClass = "Le07;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
 )
+val Telegram1344ShowAppUpdateWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/LaunchActivity;", name = "L0", returnType = "V",
+    parameters = listOf("I", "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;", "Z"),
+)
 
