@@ -18,6 +18,7 @@ import app.template.patches.telegram.Telegram1342ScreenshotNotificationWebFinger
 import app.template.patches.telegram.Telegram1341ScreenshotNotificationAndroidFingerprint
 import app.template.patches.telegram.Telegram1341ScreenshotNotificationWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400ScreenshotNotificationFingerprint
+import app.template.patches.telegram.TelegramPlus13430ScreenshotNotificationFingerprint
 import app.template.patches.telegram.Telegram1340SendScreenshotNotificationNormalFingerprint
 import app.template.patches.telegram.Telegram1340SendScreenshotNotificationWebFingerprint
 import app.template.patches.telegram.Telegram1331SendScreenshotNotificationNormalFingerprint
@@ -50,6 +51,7 @@ val telegramAntiScreenshotNotificationPatch = bytecodePatch(
         val currentWeb1342 = Telegram1342ScreenshotNotificationWebFingerprint.methodOrNull
         val currentAndroid1341 = Telegram1341ScreenshotNotificationAndroidFingerprint.methodOrNull
         val currentWeb1341 = Telegram1341ScreenshotNotificationWebFingerprint.methodOrNull
+        val plus13430 = TelegramPlus13430ScreenshotNotificationFingerprint.methodOrNull
         val plus13400 = TelegramPlus13400ScreenshotNotificationFingerprint.methodOrNull
         val currentAndroid1340 = Telegram1340SendScreenshotNotificationNormalFingerprint.methodOrNull
         val currentWeb1340 = Telegram1340SendScreenshotNotificationWebFingerprint.methodOrNull
@@ -60,7 +62,7 @@ val telegramAntiScreenshotNotificationPatch = bytecodePatch(
         val plusCurrent = TelegramPlus13221R8SendScreenshotNotificationFingerprint.methodOrNull
             ?: TelegramPlusSendScreenshotNotificationFingerprint.methodOrNull
 
-        require(listOf(currentAndroid1344, currentWeb1344, currentAndroid1343, currentWeb1343, currentAndroid1342, currentWeb1342, currentAndroid1341, currentWeb1341, plus13400, currentAndroid1340, currentWeb1340, currentAndroid, currentWeb, plusCurrent).count { it != null } <= 1) {
+        require(listOf(currentAndroid1344, currentWeb1344, currentAndroid1343, currentWeb1343, currentAndroid1342, currentWeb1342, currentAndroid1341, currentWeb1341, plus13430, plus13400, currentAndroid1340, currentWeb1340, currentAndroid, currentWeb, plusCurrent).count { it != null } <= 1) {
             "Ambiguous screenshot-notification dispatcher: more than one target profile matched"
         }
 
@@ -205,6 +207,7 @@ val telegramAntiScreenshotNotificationPatch = bytecodePatch(
                     method.replaceInstruction(index + 2, "nop")
                 }
             }
+            plus13430 != null -> plus13430.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
             plus13400 != null -> plus13400.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
             currentAndroid1340 != null -> {
                 // j0 also processes unrelated encrypted-chat actions. Do not return
