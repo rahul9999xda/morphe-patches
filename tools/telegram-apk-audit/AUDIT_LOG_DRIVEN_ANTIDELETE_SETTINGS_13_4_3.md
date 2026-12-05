@@ -61,6 +61,7 @@ This is a source-level repair based on the adapter fields and methods found in t
 - `0153c07c3e59c8eb8aab5af4e6841f58f5ac1828` — supported register-layout validation
 - `d0449e1eed0daa34a3be414011143203e7bd3536` — clean up adapter helper and avoid source-array early return
 - `5210623d4e0cd1f15cd70a96e1afe4d4cd2754d9` — preserve the 13.4.0 legacy map-remover fallback
+- `aab76b724f7bdb45ffe5cddfd131038ae3d70dd8` — restore the still-used instruction replacement import
 
 ## Verification limits
 
