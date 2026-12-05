@@ -3773,3 +3773,49 @@ val Telegram1344ConnectionManagerCertificateFingerprint = Fingerprint(
     },
 )
 
+// Telegram / Telegram Web 13.4.4 initial auth.sendCode CodeSettings builders.
+val Telegram1344LoginCodeSettingsAndroidFingerprint = Fingerprint(
+    definingClass = "Luc6;", name = "h", returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        fieldAccess(definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;", name = "allow_firebase", type = "Z", opcode = Opcode.IPUT_BOOLEAN),
+        fieldAccess(definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;", name = "logout_tokens", type = "Ljava/util/ArrayList;", opcode = Opcode.IPUT_OBJECT),
+    ),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val firebaseWrites = instructions.count { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                field?.definingClass == "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;" &&
+                field.name == "allow_firebase" && field.type == "Z"
+        }
+        firebaseWrites == 2 && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.definingClass == "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;" &&
+                field.name == "logout_tokens" && field.type == "Ljava/util/ArrayList;"
+        }
+    },
+)
+val Telegram1344LoginCodeSettingsWebFingerprint = Fingerprint(
+    definingClass = "Lzc6;", name = "h", returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    filters = listOf(
+        fieldAccess(definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;", name = "allow_firebase", type = "Z", opcode = Opcode.IPUT_BOOLEAN),
+        fieldAccess(definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;", name = "logout_tokens", type = "Ljava/util/ArrayList;", opcode = Opcode.IPUT_OBJECT),
+    ),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val firebaseWrites = instructions.count { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                field?.definingClass == "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;" &&
+                field.name == "allow_firebase" && field.type == "Z"
+        }
+        firebaseWrites == 2 && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.definingClass == "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;" &&
+                field.name == "logout_tokens" && field.type == "Ljava/util/ArrayList;"
+        }
+    },
+)
+
