@@ -8,6 +8,8 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.telegram.TelegramPlus13430LoginCodeSettingsFingerprint
+import app.template.patches.telegram.Telegram1344LoginCodeSettingsAndroidFingerprint
+import app.template.patches.telegram.Telegram1344LoginCodeSettingsWebFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
