@@ -21,6 +21,16 @@ import app.template.patches.telegram.ShowCantOpenAlertNormalFingerprint
 import app.template.patches.telegram.ShowCantOpenAlertPlusFingerprint
 import app.template.patches.telegram.CheckCanOpenChat4Web1303Fingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
+import app.template.patches.telegram.Telegram1344GetRestrictionReasonAndroidFingerprint
+import app.template.patches.telegram.Telegram1344GetRestrictionReasonWebFingerprint
+import app.template.patches.telegram.Telegram1344IsSensitiveAndroidFingerprint
+import app.template.patches.telegram.Telegram1344IsSensitiveWebFingerprint
+import app.template.patches.telegram.Telegram1344ShowSensitiveContentAndroidFingerprint
+import app.template.patches.telegram.Telegram1344ShowSensitiveContentWebFingerprint
+import app.template.patches.telegram.Telegram1344MessageObjectSensitiveAndroidFingerprint
+import app.template.patches.telegram.Telegram1344MessageObjectSensitiveWebFingerprint
+import app.template.patches.telegram.Telegram1344ShowCantOpenAlertAndroidFingerprint
+import app.template.patches.telegram.Telegram1344ShowCantOpenAlertWebFingerprint
 import app.template.patches.telegram.Telegram1343GetRestrictionReasonAndroidFingerprint
 import app.template.patches.telegram.Telegram1343GetRestrictionReasonWebFingerprint
 import app.template.patches.telegram.Telegram1343IsSensitiveAndroidFingerprint
@@ -317,6 +327,8 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
         // Resolve a single complete current-R8 variant. Do not mix fingerprints
         // from Android, Web and Plus: the obfuscated owners are different even
         // where method names happen to be the same.
+        val current1344Android = Telegram1344GetRestrictionReasonAndroidFingerprint.methodOrNull
+        val current1344Web = Telegram1344GetRestrictionReasonWebFingerprint.methodOrNull
         val current1343Android = Telegram1343GetRestrictionReasonAndroidFingerprint.methodOrNull
         val current1343Web = Telegram1343GetRestrictionReasonWebFingerprint.methodOrNull
         val current1342Android = Telegram1342GetRestrictionReasonAndroidFingerprint.methodOrNull
@@ -335,6 +347,8 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             ?: TelegramPlus13221R8GetRestrictionReasonFingerprint.methodOrNull
             ?: TelegramPlusR8GetRestrictionReasonFingerprint.methodOrNull
         val matchedCurrentVariants = listOfNotNull(
+            current1344Android?.let { "android1344" },
+            current1344Web?.let { "web1344" },
             current1343Android?.let { "android1343" },
             current1343Web?.let { "web1343" },
             current1342Android?.let { "android1342" },
@@ -353,14 +367,17 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             "Multiple current R8 Bypass Channel Restrictions variants matched: $matchedCurrentVariants"
         }
         val currentVariant = matchedCurrentVariants.singleOrNull()
-        if (currentVariant in setOf("android1343", "web1343", "android1342", "web1342", "android1341", "web1341", "android1340", "web1340")) {
-            val isAndroid = currentVariant == "android1343" || currentVariant == "android1342" || currentVariant == "android1341" || currentVariant == "android1340"
+        if (currentVariant in setOf("android1344", "web1344", "android1343", "web1343", "android1342", "web1342", "android1341", "web1341", "android1340", "web1340")) {
+            val isAndroid = currentVariant == "android1344" || currentVariant == "android1343" || currentVariant == "android1342" || currentVariant == "android1341" || currentVariant == "android1340"
+            val is1344 = currentVariant == "android1344" || currentVariant == "web1344"
             val is1343 = currentVariant == "android1343" || currentVariant == "web1343"
             val is1342 = currentVariant == "android1342" || currentVariant == "web1342"
             val is1341 = currentVariant == "android1341" || currentVariant == "web1341"
             // 13.4.1 and 13.4.0 APKs have independently verified equivalents:
             // Android e47.E1/H2/g5 + bw6.o4; Web i47.E1/I2/h5 + dw6.o4.
             val getReason = when {
+                is1344 && isAndroid -> current1344Android
+                is1344 -> current1344Web
                 is1343 && isAndroid -> current1343Android
                 is1343 -> current1343Web
                 is1342 && isAndroid -> current1342Android
@@ -371,6 +388,8 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 else -> current1340Web
             }
             val isSensitive = when {
+                is1344 && isAndroid -> Telegram1344IsSensitiveAndroidFingerprint.methodOrNull
+                is1344 -> Telegram1344IsSensitiveWebFingerprint.methodOrNull
                 is1343 && isAndroid -> Telegram1343IsSensitiveAndroidFingerprint.methodOrNull
                 is1343 -> Telegram1343IsSensitiveWebFingerprint.methodOrNull
                 is1342 && isAndroid -> Telegram1342IsSensitiveAndroidFingerprint.methodOrNull
@@ -381,6 +400,8 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 else -> Telegram1340IsSensitiveWebFingerprint.methodOrNull
             }
             val showSensitive = when {
+                is1344 && isAndroid -> Telegram1344ShowSensitiveContentAndroidFingerprint.methodOrNull
+                is1344 -> Telegram1344ShowSensitiveContentWebFingerprint.methodOrNull
                 is1343 && isAndroid -> Telegram1343ShowSensitiveContentAndroidFingerprint.methodOrNull
                 is1343 -> Telegram1343ShowSensitiveContentWebFingerprint.methodOrNull
                 is1342 && isAndroid -> Telegram1342ShowSensitiveContentAndroidFingerprint.methodOrNull
@@ -391,6 +412,8 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 else -> Telegram1340ShowSensitiveContentWebFingerprint.methodOrNull
             }
             val messageSensitive = when {
+                is1344 && isAndroid -> Telegram1344MessageObjectSensitiveAndroidFingerprint.methodOrNull
+                is1344 -> Telegram1344MessageObjectSensitiveWebFingerprint.methodOrNull
                 is1343 && isAndroid -> Telegram1343MessageObjectSensitiveAndroidFingerprint.methodOrNull
                 is1343 -> Telegram1343MessageObjectSensitiveWebFingerprint.methodOrNull
                 is1342 && isAndroid -> Telegram1342MessageObjectSensitiveAndroidFingerprint.methodOrNull
@@ -402,7 +425,7 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             }
             requireNotNull(getReason).addInstructions(0, "const/4 v0, 0x0\nreturn-object v0")
             requireNotNull(isSensitive) {
-                "Missing Telegram ${if (is1343) "13.4.3" else if (is1342) "13.4.2" else "13.4.x"} ${if (isAndroid) "Android" else "Web"} restriction predicate"
+                "Missing Telegram ${if (is1344) "13.4.4" else if (is1343) "13.4.3" else if (is1342) "13.4.2" else "13.4.x"} ${if (isAndroid) "Android" else "Web"} restriction predicate"
             }.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
             requireNotNull(showSensitive) {
                 "Missing Telegram ${if (is1343) "13.4.3" else if (is1342) "13.4.2" else "13.4.x"} ${if (isAndroid) "Android" else "Web"} sensitive-content setting"
@@ -411,13 +434,15 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 "Missing Telegram ${if (is1343) "13.4.3" else if (is1342) "13.4.2" else "13.4.x"} MessageObject.o4()Z restriction gate"
             }.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
             val showCantOpenAlert = when {
+                is1344 && isAndroid -> Telegram1344ShowCantOpenAlertAndroidFingerprint.methodOrNull
+                is1344 -> Telegram1344ShowCantOpenAlertWebFingerprint.methodOrNull
                 is1343 && isAndroid -> Telegram1343ShowCantOpenAlertAndroidFingerprint.methodOrNull
                 is1343 -> Telegram1343ShowCantOpenAlertWebFingerprint.methodOrNull
                 isAndroid -> Telegram1342ShowCantOpenAlertAndroidFingerprint.methodOrNull
                 else -> Telegram1342ShowCantOpenAlertWebFingerprint.methodOrNull
             }
             requireNotNull(showCantOpenAlert) {
-                "Missing Telegram ${if (is1343) "13.4.3" else "13.4.x"} ${if (isAndroid) "Android" else "Web"} showCantOpenAlert(String, ActionBar)"
+                "Missing Telegram ${if (is1344) "13.4.4" else if (is1343) "13.4.3" else "13.4.x"} ${if (isAndroid) "Android" else "Web"} showCantOpenAlert(String, ActionBar)"
             }.addInstructions(0, "return-void")
             return@execute
         }
