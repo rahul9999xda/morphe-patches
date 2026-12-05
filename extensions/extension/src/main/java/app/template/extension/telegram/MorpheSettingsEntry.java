@@ -296,6 +296,127 @@ public final class MorpheSettingsEntry {
         }
     }
 
+    /**
+     * Legacy adapter fallback retained for Telegram 13.4.3 only.
+     * Android Lln8 and Web Lun8 keep source rows in c and display rows in w; their
+     * inherited f()V dispatches the Observable update notification.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void appendAndroidSettingsAdapterItem(Object adapter) {
+        if (adapter == null) return;
+        try {
+            Field rowsField = findField(adapter.getClass(), "w");
+            Field sourceField = findField(adapter.getClass(), "c");
+            Field contextField = findField(adapter.getClass(), "h");
+            if (rowsField == null || !(rowsField.get(adapter) instanceof ArrayList)) {
+                throw new IllegalStateException("Android Settings adapter display list Lkn8.w is unavailable");
+            }
+            ArrayList rows = (ArrayList) rowsField.get(adapter);
+            Object source = sourceField == null ? null : sourceField.get(adapter);
+            Object template = null;
+            Object firstUsableRow = null;
+
+            for (Object row : rows) {
+                if (row == null) continue;
+                Field title = findField(row.getClass(), "a");
+                if (title != null && title.get(row) instanceof CharSequence &&
+                        SETTINGS_TITLE.contentEquals((CharSequence) title.get(row))) {
+                    android.util.Log.i("MorpheSettingsEntry", "Morphe Settings already exists in Android adapter list");
+                    return;
+                }
+                Field callback = findField(row.getClass(), "b");
+                Field titleField = findField(row.getClass(), "a");
+                if (firstUsableRow == null && titleField != null &&
+                        titleField.get(row) instanceof CharSequence &&
+                        ((CharSequence) titleField.get(row)).length() > 0) {
+                    firstUsableRow = row;
+                }
+                if (template == null && titleField != null && titleField.get(row) instanceof CharSequence &&
+                        ((CharSequence) titleField.get(row)).length() > 0 &&
+                        callback != null && callback.get(row) instanceof Runnable) {
+                    template = row;
+                }
+            }
+
+            if (source != null && source.getClass().isArray()) {
+                int length = Array.getLength(source);
+                for (int i = 0; i < length; i++) {
+                    Object row = Array.get(source, i);
+                    if (row == null) continue;
+                    Field title = findField(row.getClass(), "a");
+                    Field callback = findField(row.getClass(), "b");
+                    if (firstUsableRow == null && title != null && title.get(row) instanceof CharSequence &&
+                            ((CharSequence) title.get(row)).length() > 0) {
+                        firstUsableRow = row;
+                    }
+                    if (template == null && title != null && title.get(row) instanceof CharSequence &&
+                            ((CharSequence) title.get(row)).length() > 0 &&
+                            callback != null && callback.get(row) instanceof Runnable) {
+                        template = row;
+                    }
+                }
+            }
+
+            // The new Morphe row receives its own SettingsAction callback, so the
+            // template only needs to supply Telegram's row kind/icon layout values.
+            // Fall back to any populated native row when this build leaves its
+            // existing Runnable callback field null or stores callbacks elsewhere.
+            if (template == null) template = firstUsableRow;
+            if (template == null) {
+                throw new IllegalStateException("Android Settings adapter has no usable native row template");
+            }
+            Class<?> rowType = template.getClass();
+            Field rowKindField = findField(rowType, "f");
+            Field iconField = findField(rowType, "e");
+            if (rowKindField == null || iconField == null) {
+                throw new NoSuchFieldException("Android Settings row type/icon fields");
+            }
+
+            Context context = contextField != null && contextField.get(adapter) instanceof Context
+                    ? (Context) contextField.get(adapter)
+                    : resolveTelegramApplicationContext(adapter);
+            if (context == null) {
+                throw new IllegalStateException("Android Settings adapter has no Telegram Context");
+            }
+
+            int rowKind = ((Number) rowKindField.get(template)).intValue();
+            int icon = resolveSettingsIconResource(context, ((Number) iconField.get(template)).intValue());
+            Constructor<?> constructor = rowType.getDeclaredConstructor(
+                    int.class, String.class, String.class, int.class, Runnable.class);
+            constructor.setAccessible(true);
+            Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE,
+                    icon, new SettingsAction(adapter, context));
+            rows.add(morpheRow);
+            // Telegram 13.4.4's obfuscated Settings adapter is not a
+            // RecyclerView.Adapter: its inherited public f()V dispatches the
+            // android.database.Observable change notification (Lg29.f on Android,
+            // Lr29.f on Web). notifyDataSetChanged() does not exist on this class.
+            // Calling f() is required after mutating w or the row can remain invisible.
+            Method notifyObservers = adapter.getClass().getMethod("f");
+            if (notifyObservers.getParameterTypes().length != 0 ||
+                    notifyObservers.getReturnType() != Void.TYPE) {
+                throw new NoSuchMethodException("Telegram Settings adapter observer method f()V changed");
+            }
+            notifyObservers.invoke(adapter);
+            int itemCount = -1;
+            try {
+                Method getItemCount = adapter.getClass().getMethod("getItemCount");
+                Object value = getItemCount.invoke(adapter);
+                if (value instanceof Number) itemCount = ((Number) value).intValue();
+            } catch (Throwable ignored) { }
+            int sourceCount = source != null && source.getClass().isArray()
+                    ? Array.getLength(source) : -1;
+            android.util.Log.i("MorpheSettingsEntry",
+                    "Appended Morphe Settings to Android adapter display list; adapter=" +
+                            adapter.getClass().getName() + ", sourceRows=" + sourceCount +
+                            ", rows " + (rows.size() - 1) + " -> " + rows.size() +
+                            ", adapterItemCount=" + itemCount);
+        } catch (Throwable error) {
+            android.util.Log.e("MorpheSettingsEntry",
+                    "Could not append Morphe Settings to Android adapter display list", error);
+        }
+    }
+
     /** Appends a native Lg2c row to Telegram 13.4.3 Web's Settings fragment list. */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void appendWebSettingsRow(Object parentFragment, ArrayList rows) {
