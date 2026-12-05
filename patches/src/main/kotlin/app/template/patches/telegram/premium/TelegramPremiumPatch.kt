@@ -12,6 +12,10 @@ import app.template.patches.telegram.SharedConfigGetDevicePerformanceClassFinger
 import app.template.patches.telegram.UserConfigGetMaxAccountCountFingerprint
 import app.template.patches.telegram.UserConfigHasPremiumOnAccountsFingerprint
 import app.template.patches.telegram.UserConfigIsPremiumFingerprint
+import app.template.patches.telegram.Telegram1344PremiumUserAndroidFingerprint
+import app.template.patches.telegram.Telegram1344PremiumUserWebFingerprint
+import app.template.patches.telegram.Telegram1344UserConfigPremiumAndroidFingerprint
+import app.template.patches.telegram.Telegram1344UserConfigPremiumWebFingerprint
 import app.template.patches.telegram.Telegram1343PremiumUserAndroidFingerprint
 import app.template.patches.telegram.Telegram1343PremiumUserWebFingerprint
 import app.template.patches.telegram.Telegram1343UserConfigPremiumAndroidFingerprint
@@ -74,7 +78,9 @@ val telegramPremiumPatch = bytecodePatch(
         // non-null method across targets: doing so used to leave Plus without a
         // controller entitlement hook.
         val premiumUserMethod = requireNotNull(
-            Telegram1343PremiumUserAndroidFingerprint.methodOrNull
+            Telegram1344PremiumUserAndroidFingerprint.methodOrNull
+                ?: Telegram1344PremiumUserWebFingerprint.methodOrNull
+                ?: Telegram1343PremiumUserAndroidFingerprint.methodOrNull
                 ?: Telegram1343PremiumUserWebFingerprint.methodOrNull
                 ?: Telegram1342PremiumUserAndroidFingerprint.methodOrNull
                 ?: Telegram1342PremiumUserWebFingerprint.methodOrNull
@@ -101,7 +107,9 @@ val telegramPremiumPatch = bytecodePatch(
         // state. Plus 13.2.2.1 uses lm1.H()Z; the older Plus jm1.H()Z fingerprint remains independent. The old
         // named UserConfig fingerprint remains a legacy-only fallback.
         val userConfigPremium = requireNotNull(
-            Telegram1343UserConfigPremiumAndroidFingerprint.methodOrNull
+            Telegram1344UserConfigPremiumAndroidFingerprint.methodOrNull
+                ?: Telegram1344UserConfigPremiumWebFingerprint.methodOrNull
+                ?: Telegram1343UserConfigPremiumAndroidFingerprint.methodOrNull
                 ?: Telegram1343UserConfigPremiumWebFingerprint.methodOrNull
                 ?: Telegram1342UserConfigPremiumAndroidFingerprint.methodOrNull
                 ?: Telegram1342UserConfigPremiumWebFingerprint.methodOrNull
