@@ -206,15 +206,28 @@ public final class MorpheSettingsEntry {
                 throw new NoSuchFieldException("Android Settings row model fields");
             int count = Array.getLength(rows);
             Object template = null;
+            Object firstUsableRow = null;
             for (int i = 0; i < count; i++) {
                 Object row = Array.get(rows, i);
                 if (row == null) continue;
                 Object title = titleField.get(row);
-                if (title instanceof CharSequence && SETTINGS_TITLE.contentEquals((CharSequence) title)) return rows;
-                if (template == null && title instanceof CharSequence && ((CharSequence) title).length() > 0
-                        && callbackField.get(row) instanceof Runnable) template = row;
+                if (title instanceof CharSequence && SETTINGS_TITLE.contentEquals((CharSequence) title)) {
+                    android.util.Log.i("MorpheSettingsEntry", "Android Settings row already exists");
+                    return rows;
+                }
+                if (!(title instanceof CharSequence) || ((CharSequence) title).length() == 0) continue;
+                if (firstUsableRow == null) firstUsableRow = row;
+                // Prefer a row with a Runnable callback, but don't reject the entire
+                // Settings screen when this Telegram build stores callbacks differently.
+                if (callbackField.get(row) instanceof Runnable) {
+                    template = row;
+                    break;
+                }
             }
-            if (template == null) throw new IllegalStateException("No native clickable Settings row template");
+            if (template == null) template = firstUsableRow;
+            if (template == null) {
+                throw new IllegalStateException("Android Settings row array has no usable template (count=" + count + ")");
+            }
             // Android 13.4.3 calls the native Settings row builder with an ActionBar
             // theme object, not a Fragment. Resolve Telegram's application Context as
             // the fallback so the native row is still appended and can launch the
@@ -235,6 +248,8 @@ public final class MorpheSettingsEntry {
             Object expanded = Array.newInstance(rowType, count + 1);
             System.arraycopy(rows, 0, expanded, 0, count);
             Array.set(expanded, count, morpheRow);
+            android.util.Log.i("MorpheSettingsEntry",
+                    "Appended Morphe Settings row to Android Settings model; rows " + count + " -> " + (count + 1));
             return expanded;
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry", "Could not append Android Settings row", error);
