@@ -348,12 +348,17 @@ public final class MorpheSettingsEntry {
             Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE,
                     icon, new SettingsAction(adapter, context));
             rows.add(morpheRow);
-            // The hook runs at the end of Lkn8.J(), after Telegram's own
-            // notifyDataSetChanged() call. Notify again after our late insertion;
-            // otherwise the backing list contains the row but RecyclerView keeps
-            // rendering the previously submitted item count.
-            Method notifyDataSetChanged = adapter.getClass().getMethod("notifyDataSetChanged");
-            notifyDataSetChanged.invoke(adapter);
+            // Telegram 13.4.4's obfuscated Settings adapter is not a
+            // RecyclerView.Adapter: its inherited public f()V dispatches the
+            // android.database.Observable change notification (Lg29.f on Android,
+            // Lr29.f on Web). notifyDataSetChanged() does not exist on this class.
+            // Calling f() is required after mutating w or the row can remain invisible.
+            Method notifyObservers = adapter.getClass().getMethod("f");
+            if (notifyObservers.getParameterTypes().length != 0 ||
+                    notifyObservers.getReturnType() != Void.TYPE) {
+                throw new NoSuchMethodException("Telegram Settings adapter observer method f()V changed");
+            }
+            notifyObservers.invoke(adapter);
             int itemCount = -1;
             try {
                 Method getItemCount = adapter.getClass().getMethod("getItemCount");
