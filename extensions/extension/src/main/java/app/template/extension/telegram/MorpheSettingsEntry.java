@@ -203,7 +203,7 @@ public final class MorpheSettingsEntry {
             Field rowTypeField = findField(rowType, "f");
             Field iconField = findField(rowType, "e");
             if (titleField == null || callbackField == null || rowTypeField == null || iconField == null)
-                throw new NoSuchFieldException("Android Settings row model fields");
+                throw new NoSuchFieldException("Telegram Settings row model fields");
             int count = Array.getLength(rows);
             Object template = null;
             Object firstUsableRow = null;
@@ -212,7 +212,7 @@ public final class MorpheSettingsEntry {
                 if (row == null) continue;
                 Object title = titleField.get(row);
                 if (title instanceof CharSequence && SETTINGS_TITLE.contentEquals((CharSequence) title)) {
-                    android.util.Log.i("MorpheSettingsEntry", "Android Settings row already exists");
+                    android.util.Log.i("MorpheSettingsEntry", "Telegram Settings row already exists");
                     return rows;
                 }
                 if (!(title instanceof CharSequence) || ((CharSequence) title).length() == 0) continue;
@@ -226,16 +226,16 @@ public final class MorpheSettingsEntry {
             }
             if (template == null) template = firstUsableRow;
             if (template == null) {
-                throw new IllegalStateException("Android Settings row array has no usable template (count=" + count + ")");
+                throw new IllegalStateException("Telegram Settings row array has no usable template (count=" + count + ")");
             }
-            // Android 13.4.3 calls the native Settings row builder with an ActionBar
-            // theme object, not a Fragment. Resolve Telegram's application Context as
+            // Telegram 13.4.3/13.4.4 Android and Web builders pass an ActionBar theme
+            // object, not a Fragment. Resolve Telegram's application Context as
             // the fallback so the native row is still appended and can launch the
             // registered MorpheSettingsActivity with FLAG_ACTIVITY_NEW_TASK.
             Context applicationContext = resolveTelegramApplicationContext(parentFragment);
             Context context = resolveHostContext(parentFragment, applicationContext);
             if (context == null) {
-                android.util.Log.e("MorpheSettingsEntry", "No Telegram Context available for Android Settings row");
+                android.util.Log.e("MorpheSettingsEntry", "No Telegram Context available for Settings row");
                 return rows;
             }
             int rowKind = ((Number) rowTypeField.get(template)).intValue();
@@ -244,15 +244,15 @@ public final class MorpheSettingsEntry {
             constructor.setAccessible(true);
             Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE, icon,
                     new SettingsAction(parentFragment, context));
-            // Lkn8.J assigns the native row position/ID after this array is returned.
+            // The adapter rebuild (Lkn8.J / Lln8.K / Lun8.K) assigns its native row position/ID after this array is returned.
             Object expanded = Array.newInstance(rowType, count + 1);
             System.arraycopy(rows, 0, expanded, 0, count);
             Array.set(expanded, count, morpheRow);
             android.util.Log.i("MorpheSettingsEntry",
-                    "Appended Morphe Settings row to Android Settings model; rows " + count + " -> " + (count + 1));
+                     "Appended Morphe Settings row to Telegram Settings model; rows " + count + " -> " + (count + 1));
             return expanded;
         } catch (Throwable error) {
-            android.util.Log.e("MorpheSettingsEntry", "Could not append Android Settings row", error);
+            android.util.Log.e("MorpheSettingsEntry", "Could not append Telegram Settings row", error);
             return rows;
         }
     }
