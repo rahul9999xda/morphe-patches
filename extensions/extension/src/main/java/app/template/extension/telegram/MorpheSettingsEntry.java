@@ -275,6 +275,7 @@ public final class MorpheSettingsEntry {
             ArrayList rows = (ArrayList) rowsField.get(adapter);
             Object source = sourceField == null ? null : sourceField.get(adapter);
             Object template = null;
+            Object firstUsableRow = null;
 
             for (Object row : rows) {
                 if (row == null) continue;
@@ -286,6 +287,11 @@ public final class MorpheSettingsEntry {
                 }
                 Field callback = findField(row.getClass(), "b");
                 Field titleField = findField(row.getClass(), "a");
+                if (firstUsableRow == null && titleField != null &&
+                        titleField.get(row) instanceof CharSequence &&
+                        ((CharSequence) titleField.get(row)).length() > 0) {
+                    firstUsableRow = row;
+                }
                 if (template == null && titleField != null && titleField.get(row) instanceof CharSequence &&
                         ((CharSequence) titleField.get(row)).length() > 0 &&
                         callback != null && callback.get(row) instanceof Runnable) {
@@ -300,6 +306,10 @@ public final class MorpheSettingsEntry {
                     if (row == null) continue;
                     Field title = findField(row.getClass(), "a");
                     Field callback = findField(row.getClass(), "b");
+                    if (firstUsableRow == null && title != null && title.get(row) instanceof CharSequence &&
+                            ((CharSequence) title.get(row)).length() > 0) {
+                        firstUsableRow = row;
+                    }
                     if (template == null && title != null && title.get(row) instanceof CharSequence &&
                             ((CharSequence) title.get(row)).length() > 0 &&
                             callback != null && callback.get(row) instanceof Runnable) {
@@ -308,8 +318,13 @@ public final class MorpheSettingsEntry {
                 }
             }
 
+            // The new Morphe row receives its own SettingsAction callback, so the
+            // template only needs to supply Telegram's row kind/icon layout values.
+            // Fall back to any populated native row when this build leaves its
+            // existing Runnable callback field null or stores callbacks elsewhere.
+            if (template == null) template = firstUsableRow;
             if (template == null) {
-                throw new IllegalStateException("Android Settings adapter has no native clickable row template");
+                throw new IllegalStateException("Android Settings adapter has no usable native row template");
             }
             Class<?> rowType = template.getClass();
             Field rowKindField = findField(rowType, "f");
