@@ -3430,3 +3430,84 @@ val Telegram1343SettingsRowFactoryWebFingerprint = Fingerprint(
         "Ljava/lang/CharSequence;",
     ),
 )
+
+// Telegram / Telegram Web 13.4.4 exact send-helper DEX profiles
+// Builds 74071 / 74079. These descriptors were read from the supplied APK
+// method tables; they are separate from 13.4.3 so legacy maps remain intact.
+val Telegram1344ApplicationOnCreateFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "onCreate", returnType = "V", parameters = emptyList(),
+)
+val Telegram1344MessageObjectAndroidCanForwardFingerprint = Fingerprint(
+    definingClass = "Lzz6;", name = "w", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344MessageObjectWebCanForwardFingerprint = Fingerprint(
+    definingClass = "Le07;", name = "w", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344MessageObjectAndroidSecretMediaFingerprint = Fingerprint(
+    definingClass = "Lzz6;", name = "k4", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344MessageObjectWebSecretMediaFingerprint = Fingerprint(
+    definingClass = "Le07;", name = "k4", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1344DocumentIsMusicAndroidFingerprint = Fingerprint(
+    definingClass = "Lzz6;", name = "J3", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\\$Document;"),
+)
+val Telegram1344DocumentIsMusicWebFingerprint = Fingerprint(
+    definingClass = "Le07;", name = "J3", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\\$Document;"),
+)
+val Telegram1344AccountInstanceAndroidFactoryFingerprint = Fingerprint(
+    definingClass = "Lh5;", name = "a", returnType = "Lh5;", parameters = listOf("I"),
+)
+val Telegram1344AccountInstanceWebFactoryFingerprint = Fingerprint(
+    definingClass = "Li5;", name = "a", returnType = "Li5;", parameters = listOf("I"),
+)
+val Telegram1344SendHelperAndroidInstanceFingerprint = Fingerprint(
+    definingClass = "Lj2a;", name = "B", returnType = "Lj2a;", parameters = listOf("I"),
+)
+val Telegram1344SendHelperWebInstanceFingerprint = Fingerprint(
+    definingClass = "Lj3a;", name = "B", returnType = "Lj3a;", parameters = listOf("I"),
+)
+val Telegram1344SendHelperAndroidForwardFingerprint = Fingerprint(
+    definingClass = "Lj2a;", name = "p0", returnType = "I",
+    parameters = listOf("Ljava/util/ArrayList;", "J", "Z", "Z", "Z", "I", "I", "Lzz6;", "I", "J", "J", "Lk27;"),
+)
+val Telegram1344SendHelperWebForwardFingerprint = Fingerprint(
+    definingClass = "Lj3a;", name = "p0", returnType = "I",
+    parameters = listOf("Ljava/util/ArrayList;", "J", "Z", "Z", "Z", "I", "I", "Le07;", "I", "J", "J", "Lq27;"),
+)
+val Telegram1344ForwardOptionsAndroidDefaultFingerprint = Fingerprint(
+    definingClass = "Lk27;", name = "a", returnType = "Lk27;", parameters = emptyList(),
+)
+val Telegram1344ForwardOptionsWebDefaultFingerprint = Fingerprint(
+    definingClass = "Lq27;", name = "a", returnType = "Lq27;", parameters = emptyList(),
+)
+val Telegram1344SendHelperAndroidCopyFingerprint = Fingerprint(
+    definingClass = "Lj2a;", name = "b0", returnType = "V",
+    parameters = listOf("Lzz6;", "J", "J", "J", "Lk27;"),
+)
+val Telegram1344SendHelperWebCopyFingerprint = Fingerprint(
+    definingClass = "Lj3a;", name = "b0", returnType = "V",
+    parameters = listOf("Le07;", "J", "J", "J", "Lq27;"),
+)
+val Telegram1344SendHelperAndroidCopySendFingerprint = Fingerprint(
+    definingClass = "Lj2a;", name = "q0", returnType = "V", parameters = listOf("Lh2a;"),
+)
+val Telegram1344SendHelperWebCopySendFingerprint = Fingerprint(
+    definingClass = "Lj3a;", name = "q0", returnType = "V", parameters = listOf("Lh3a;"),
+)
+val Telegram1344SendHelperAndroidTextCopyFingerprint = Fingerprint(
+    definingClass = "Lj2a;", name = "Z", returnType = "V",
+    parameters = listOf("Lh5;", "Ljava/lang/CharSequence;", "J", "J", "Z", "I", "I"),
+)
+val Telegram1344SendHelperWebTextCopyFingerprint = Fingerprint(
+    definingClass = "Lj3a;", name = "Z", returnType = "V",
+    parameters = listOf("Li5;", "Ljava/lang/CharSequence;", "J", "J", "Z", "I", "I"),
+)
+val Telegram1344ScreenshotNotificationAndroidFingerprint = Fingerprint(
+    definingClass = "Lj2a;", name = "j0", returnType = "Z", parameters = listOf("J", "Lzz6;", "Z"),
+)
+val Telegram1344ScreenshotNotificationWebFingerprint = Fingerprint(
+    definingClass = "Lj3a;", name = "j0", returnType = "Z", parameters = listOf("J", "Le07;", "Z"),
+)
