@@ -51,6 +51,11 @@ public final class MorpheForwardingRuntime {
     private static final Set<Integer> REGISTERED_ACCOUNTS = new HashSet<>();
     private static volatile boolean installed;
     private static volatile Context applicationContextOverride;
+
+    /** Application context cached from the Application.onCreate startup hook. */
+    public static Context getApplicationContext() {
+        return applicationContextOverride;
+    }
     private static int activeProfile = PROFILE_UNSET;
     private static int installRetryCount;
     private static volatile String lastAccountRegistrationError = "";
