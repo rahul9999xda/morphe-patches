@@ -47,7 +47,7 @@ val telegramVoiceToMusicPatch = bytecodePatch(
         val currentDocumentClassifier =
             Telegram1344DocumentIsMusicAndroidFingerprint.methodOrNull
                 ?: Telegram1344DocumentIsMusicWebFingerprint.methodOrNull
-            Telegram1343DocumentIsMusicAndroidFingerprint.methodOrNull
+                ?: Telegram1343DocumentIsMusicAndroidFingerprint.methodOrNull
                 ?: Telegram1343DocumentIsMusicWebFingerprint.methodOrNull
                 ?: Telegram1342DocumentIsMusicAndroidFingerprint.methodOrNull
                 ?: Telegram1342DocumentIsMusicWebFingerprint.methodOrNull
