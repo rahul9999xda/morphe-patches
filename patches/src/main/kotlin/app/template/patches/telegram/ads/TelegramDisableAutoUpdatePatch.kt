@@ -69,7 +69,7 @@ private val telegram1343WebUpdateRunnableFingerprint = Fingerprint(
     parameters = emptyList(),
     filters = listOf(
         fieldAccess(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\\$TL_help_appUpdate;",
+            definingClass = "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;",
             name = "can_not_skip",
             type = "Z",
             opcode = Opcode.IGET_BOOLEAN,
