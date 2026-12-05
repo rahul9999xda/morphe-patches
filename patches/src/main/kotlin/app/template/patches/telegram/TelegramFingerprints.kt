@@ -3737,3 +3737,39 @@ val Telegram1344ShowAppUpdateWebFingerprint = Fingerprint(
     parameters = listOf("I", "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;", "Z"),
 )
 
+// Telegram / Telegram Web 13.4.4 integrity callback and certificate constructor.
+val Telegram1344SafetyNetCheckAndroidFingerprint = Fingerprint(
+    definingClass = "Lvc6;", name = "u1", returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;", "Lorg/telegram/tgnet/TLRPC\$auth_SentCode;",
+        "Landroid/os/Bundle;", "Z", "Lin9;",
+    ),
+)
+val Telegram1344SafetyNetCheckWebFingerprint = Fingerprint(
+    definingClass = "Lad6;", name = "r1", returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;", "Lorg/telegram/tgnet/TLRPC\$auth_SentCode;",
+        "Landroid/os/Bundle;", "Z", "Ljo9;",
+    ),
+)
+val Telegram1344ConnectionManagerCertificateFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/tgnet/ConnectionsManager;", name = "<init>",
+    returnType = "V", parameters = listOf("I"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/messenger/Utilities;",
+            name = "f", returnType = "Ljava/lang/String;",
+        ),
+    ),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList() ?: emptyList()
+        instructions.indices.any { index ->
+            val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.definingClass == "Lorg/telegram/messenger/Utilities;" &&
+                reference.name == "f" && reference.parameterTypes == listOf("[B") &&
+                reference.returnType == "Ljava/lang/String;" &&
+                instructions.getOrNull(index + 1)?.opcode == Opcode.MOVE_RESULT_OBJECT
+        }
+    },
+)
+
