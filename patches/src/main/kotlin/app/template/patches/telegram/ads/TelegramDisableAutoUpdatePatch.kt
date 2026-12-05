@@ -23,6 +23,10 @@ import app.template.patches.telegram.Telegram1343UpdateObjectStoreWebFingerprint
 import app.template.patches.telegram.Telegram1341UpdateObjectStoreAndroidFingerprint
 import app.template.patches.telegram.Telegram1341UpdateObjectStoreWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400UpdateObjectStoreFingerprint
+import app.template.patches.telegram.TelegramPlus13430UpdateObjectStoreFingerprint
+import app.template.patches.telegram.TelegramPlus13430IsAppUpdateAvailableFingerprint
+import app.template.patches.telegram.TelegramPlus13430HasPendingAppUpdateFingerprint
+import app.template.patches.telegram.TelegramPlus13430UpdateButtonUpdateFingerprint
 import app.template.patches.telegram.Telegram1340UpdateObjectStoreNormalFingerprint
 import app.template.patches.telegram.Telegram1340UpdateObjectStoreWebFingerprint
 import app.template.patches.telegram.TelegramR8CheckPromoInfoInternalNormalFingerprint
@@ -117,7 +121,8 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
         }
 
         val updateAvailable =
-            TelegramR8IsAppUpdateAvailableWebFingerprint.methodOrNull
+            TelegramPlus13430IsAppUpdateAvailableFingerprint.methodOrNull
+                ?: TelegramR8IsAppUpdateAvailableWebFingerprint.methodOrNull
                 ?: TelegramPlus13221R8IsAppUpdateAvailableFingerprint.methodOrNull
                 ?: PlusR8IsAppUpdateAvailableFingerprint.methodOrNull
                 ?: sharedConfigIsAppUpdateAvailableFingerprint.methodOrNull
@@ -139,6 +144,7 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                     Telegram1342UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
                     Telegram1341UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
                     Telegram1341UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty() +
+                    TelegramPlus13430UpdateObjectStoreFingerprint.matchAllOrNull().orEmpty() +
                     TelegramPlus13400UpdateObjectStoreFingerprint.matchAllOrNull().orEmpty() +
                     telegramR8UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
                     telegramR8UpdateObjectStoreWebFingerprint.matchAllOrNull().orEmpty()
@@ -179,7 +185,8 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
         // Plus has a second UI-facing predicate which checks the pending update object
         // directly. Disable it as well, so drawer/update-button surfaces stay hidden even
         // if an update response populated the cached object through another callback.
-        (TelegramPlus13221R8HasPendingAppUpdateFingerprint.methodOrNull
+        (TelegramPlus13430HasPendingAppUpdateFingerprint.methodOrNull
+            ?: TelegramPlus13221R8HasPendingAppUpdateFingerprint.methodOrNull
             ?: PlusR8HasPendingAppUpdateFingerprint.methodOrNull)?.addInstructions(0, """
             const/4 v0, 0x0
             return v0
@@ -198,7 +205,8 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                 ?: messagesControllerCheckPromoInfoInternalFingerprint.methodOrNull
         checkPromoInfo?.addInstructions(0, "return-void")
 
-        (TelegramPlus13221UpdateButtonUpdateFingerprint.methodOrNull
+        (TelegramPlus13430UpdateButtonUpdateFingerprint.methodOrNull
+            ?: TelegramPlus13221UpdateButtonUpdateFingerprint.methodOrNull
             ?: PlusUpdateButtonUpdateFingerprint.methodOrNull)?.addInstructions(0, "return-void")
     }
 }
