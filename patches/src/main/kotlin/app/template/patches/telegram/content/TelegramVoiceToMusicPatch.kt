@@ -66,16 +66,20 @@ val telegramVoiceToMusicPatch = bytecodePatch(
                 ?: TelegramPlusR8DocumentIsMusicFingerprint.methodOrNull
 
         if (currentDocumentClassifier != null) {
-            // The audited Telegram 13.4.4 Android/Web K3(Document) methods have six registers; earlier J3(Document) variants retain their prior layouts.
-            // Plus Y2(Document) has only three locals, so its parameter p0 aliases v3.
-            // Use p0 as a temporary there only after saving the original Document in v2,
-            // and restore p0 on every fall-through path before the native classifier runs.
-            if (currentDocumentClassifier.definingClass == "Lob8;") {
-                require(currentDocumentClassifier.accessFlags and 0x8 != 0) {
-                    "Plus 13.4.0.0 Y2(Document) must be static for the compact p0 restore path"
+            // Telegram 13.4.4 K3(Document) has six registers. Plus 13.4.0.0
+            // Lob8.Y2(Document) and Plus 13.4.3.0 Lhf8.Y2(Document) each have
+            // four registers: v0-v2 are locals and p0 aliases v3. Preserve p0
+            // around the compact scan and restore it on every fall-through path.
+            if (currentDocumentClassifier.definingClass in setOf("Lob8;", "Lhf8;")) {
+                val plusVersion = if (currentDocumentClassifier.definingClass == "Lhf8;") "13.4.3.0" else "13.4.0.0"
+                require(currentDocumentClassifier.accessFlags and 0x8 != 0 &&
+                    currentDocumentClassifier.parameterTypes.map { it.toString() } ==
+                        listOf("Lorg/telegram/tgnet/TLRPC\$Document;") &&
+                    currentDocumentClassifier.returnType == "Z") {
+                    "Plus $plusVersion Y2(Document) must be static with the exact Document -> boolean signature"
                 }
-                require(currentDocumentClassifier.implementation!!.registerCount >= 4) {
-                    "Plus 13.4.0.0 Y2(Document) has insufficient registers for the compact voice classifier"
+                require(currentDocumentClassifier.implementation!!.registerCount == 4) {
+                    "Plus $plusVersion Y2(Document) expected four registers for the compact voice classifier, found ${currentDocumentClassifier.implementation!!.registerCount}"
                 }
                 currentDocumentClassifier.addInstructions(0, """
                     move-object v2, p0
