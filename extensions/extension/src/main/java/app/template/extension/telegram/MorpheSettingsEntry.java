@@ -297,9 +297,9 @@ public final class MorpheSettingsEntry {
     }
 
     /**
-     * Legacy adapter fallback retained for Telegram 13.4.3 only.
-     * Android Lln8 and Web Lun8 keep source rows in c and display rows in w; their
-     * inherited f()V dispatches the Observable update notification.
+     * Synchronizes the source row array c with the visible adapter list w after the
+     * Telegram 13.4.4 K() rebuild, while retaining the 13.4.3 legacy adapter fallback.
+     * The inherited f()V dispatches the Observable update notification.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void appendAndroidSettingsAdapterItem(Object adapter) {
