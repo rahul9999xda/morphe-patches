@@ -357,18 +357,22 @@ val telegramAntiDeletePatch = bytecodePatch(
             // had already recycled for an ArrayList, producing ART VerifyError:
             // "register v3 has type ArrayList but expected Long".
             deleteMapRemovalSites.sortedByDescending { it.first }.forEach { (lookupIndex, registers, mapReference) ->
-                val removeMethod = requireNotNull(mapRemoveFingerprint?.methodOrNull) {
-                    "Missing local ${expectedMapClass}->l(J)V delete-map remover"
+                val removeMethod = mapRemoveFingerprint?.methodOrNull
+                if (removeMethod != null) {
+                    require(removeMethod.accessFlags and 0x8 == 0) {
+                        "Delete-map remover ${expectedMapClass}->l(J)V must be an instance method"
+                    }
+                    require(removeMethod.definingClass == mapReference.definingClass) {
+                        "Delete-map getter/remover class mismatch: ${mapReference.definingClass} vs ${removeMethod.definingClass}"
+                    }
                 }
-                require(removeMethod.accessFlags and 0x8 == 0) {
-                    "Delete-map remover ${expectedMapClass}->l(J)V must be an instance method"
-                }
-                require(removeMethod.definingClass == mapReference.definingClass) {
-                    "Delete-map getter/remover class mismatch: ${mapReference.definingClass} vs ${removeMethod.definingClass}"
-                }
+                // 13.4.0 legacy maps predate dedicated fingerprints in this file;
+                // retain their previously verified same-class l(J)V reference.
+                val removeOwner = removeMethod?.definingClass ?: mapReference.definingClass
+                val removeName = removeMethod?.name ?: "l"
                 currentR8UpdateMethod.addInstructions(
                     lookupIndex + 2,
-                    "invoke-virtual {${registers.joinToString(", ") { "v$it" }}}, ${removeMethod.definingClass}->${removeMethod.name}(J)V",
+                    "invoke-virtual {${registers.joinToString(", ") { "v$it" }}}, ${removeOwner}->${removeName}(J)V",
                 )
             }
 
