@@ -50,6 +50,7 @@ public final class MorpheForwardingRuntime {
     private static final ArrayList<Object> OBSERVERS = new ArrayList<>();
     private static final Set<Integer> REGISTERED_ACCOUNTS = new HashSet<>();
     private static volatile boolean installed;
+    private static volatile Context applicationContextOverride;
     private static int activeProfile = PROFILE_UNSET;
     private static int installRetryCount;
     private static volatile String lastAccountRegistrationError = "";
@@ -66,24 +67,36 @@ public final class MorpheForwardingRuntime {
 
     /** Legacy entry point kept for previously supported Telegram/Plus builds. */
     public static synchronized void install() {
-        installInternal(PROFILE_LEGACY);
+        installInternal(PROFILE_LEGACY, null);
     }
 
-    /** Called by the 13.3.1 Telegram Android/Web patch with its exact R8 profile. */
+    /** Backward-compatible profile entry point for previously patched builds. */
     public static synchronized void install(int profile) {
+        install(profile, null);
+    }
+
+    /**
+     * R8 profile entry point. Application.onCreate passes its own Application instance so
+     * runtime setup does not depend on an obfuscated static applicationContext field.
+     */
+    public static synchronized void install(int profile, Object application) {
         if (profile != PROFILE_TELEGRAM_ANDROID_1331 && profile != PROFILE_TELEGRAM_WEB_1331
                 && profile != PROFILE_TELEGRAM_ANDROID_1340 && profile != PROFILE_TELEGRAM_WEB_1340
                 && profile != PROFILE_TELEGRAM_ANDROID_1341 && profile != PROFILE_TELEGRAM_WEB_1341
                 && profile != PROFILE_TELEGRAM_ANDROID_1342 && profile != PROFILE_TELEGRAM_WEB_1342
                 && profile != PROFILE_TELEGRAM_ANDROID_1343 && profile != PROFILE_TELEGRAM_WEB_1343
                 && profile != PROFILE_TELEGRAM_ANDROID_1344 && profile != PROFILE_TELEGRAM_WEB_1344) {
-            installInternal(PROFILE_LEGACY);
+            installInternal(PROFILE_LEGACY, application);
             return;
         }
-        installInternal(profile);
+        installInternal(profile, application);
     }
 
     private static synchronized void installInternal(int profile) {
+        installInternal(profile, null);
+    }
+
+    private static synchronized void installInternal(int profile, Object application) {
         if (installed && activeProfile == profile) return;
         if (activeProfile != profile) {
             // A process only contains one Telegram application variant. Ignore stale retry
@@ -92,7 +105,8 @@ public final class MorpheForwardingRuntime {
             activeProfile = profile;
         }
         try {
-            Context context = applicationContext(profile);
+            Context context = applicationContext(profile, application);
+            if (context != null) applicationContextOverride = context;
             if (context == null) {
                 updateRuntimeStatus("Waiting for Telegram application context");
                 scheduleInstallRetry(profile);
@@ -170,7 +184,7 @@ public final class MorpheForwardingRuntime {
         if (installRetryCount >= MAX_INSTALL_RETRIES) return;
         installRetryCount++;
         MAIN.postDelayed(new Runnable() {
-            @Override public void run() { MorpheForwardingRuntime.installInternal(profile); }
+            @Override public void run() { MorpheForwardingRuntime.installInternal(profile, applicationContextOverride); }
         }, 15000L);
     }
 
@@ -179,7 +193,14 @@ public final class MorpheForwardingRuntime {
         if (current != null) current.setRuntimeStatus(status);
     }
 
-    private static Context applicationContext(int profile) {
+    private static Context applicationContext(int profile, Object application) {
+        if (application instanceof Context) {
+            Context supplied = (Context) application;
+            Context appContext = supplied.getApplicationContext();
+            return appContext != null ? appContext : supplied;
+        }
+        Context cached = applicationContextOverride;
+        if (cached != null) return cached;
         RuntimeProfile mapping = RuntimeProfile.forId(profile);
         try {
             Class<?> appClass = Class.forName(mapping.applicationClass);
