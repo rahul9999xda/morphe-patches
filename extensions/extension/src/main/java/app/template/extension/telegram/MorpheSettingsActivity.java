@@ -638,6 +638,8 @@ public final class MorpheSettingsActivity extends Activity {
         }
 
         String[] controllerNames = {
+                "e87", // Telegram Android 13.4.4 build 74071 (default package)
+                "l87", // Telegram Web 13.4.4 build 74079 (default package)
                 "d87", // Telegram Android 13.4.3 build 74031 (default package)
                 "k87", // Telegram Web 13.4.3 build 74039 (default package)
                 "org.telegram.messenger.tp", // Telegram Android 13.3.1 build 73461
@@ -688,8 +690,8 @@ public final class MorpheSettingsActivity extends Activity {
         // M0(Long):Chat. The similarly named a2() is an unrelated account accessor.
         boolean current1343 = "d87".equals(controllerClass.getName())
                 || "k87".equals(controllerClass.getName());
-        boolean current1344 = "Le87".equals(controllerClass.getName())
-                || "Ll87".equals(controllerClass.getName());
+        boolean current1344 = "e87".equals(controllerClass.getName())
+                || "l87".equals(controllerClass.getName());
         java.lang.reflect.Method getUser = findMethod(controllerClass,
                 legacyController ? "getUser" : (plusController ? "ze"
                         : (current1331 ? "c2" : ((current1343 || current1344) ? "X1" : "a2"))), Long.class);
