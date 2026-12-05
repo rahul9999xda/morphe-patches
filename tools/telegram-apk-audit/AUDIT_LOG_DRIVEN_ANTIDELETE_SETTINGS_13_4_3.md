@@ -60,6 +60,7 @@ This is a source-level repair based on the adapter fields and methods found in t
 - `4611d56a65756720606098b386d40e85535f5a14` — move Android Settings injection to adapter rebuild
 - `0153c07c3e59c8eb8aab5af4e6841f58f5ac1828` — supported register-layout validation
 - `d0449e1eed0daa34a3be414011143203e7bd3536` — clean up adapter helper and avoid source-array early return
+- `5210623d4e0cd1f15cd70a96e1afe4d4cd2754d9` — preserve the 13.4.0 legacy map-remover fallback
 
 ## Verification limits
 
