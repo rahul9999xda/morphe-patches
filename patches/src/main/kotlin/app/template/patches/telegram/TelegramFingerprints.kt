@@ -3975,13 +3975,32 @@ val TelegramPlus13430GetSponsoredMessagesFingerprint = Fingerprint(
 val TelegramPlus13430SecretMediaViewerCloseFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "c", returnType = "Z",
     parameters = listOf("Z", "Z"),
-    // Plus 13.4.3.0's actual c(ZZ)Z layout matches the current Telegram/Web
-    // viewer: g0 is the active MessageObject and o1 is the close Runnable.
-    filters = listOf(
-        fieldAccess(definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "g0", type = "Lhf8;", opcode = Opcode.IGET_OBJECT),
-        fieldAccess(definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "o1", type = "Ljava/lang/Runnable;", opcode = Opcode.IGET_OBJECT),
-        methodCall(definingClass = "Ljava/lang/Runnable;", name = "run", returnType = "V"),
-    ),
+    // Plus 13.4.3.0 uses w0 (active Lhf8; MessageObject) and D0 (close Runnable).
+    // Match the DEX body directly: the callback uses invoke-interface Runnable.run(),
+    // which is not reliably covered by the generic methodCall filter in this patcher.
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList() ?: emptyList()
+        val hasActiveMessage = instructions.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IGET_OBJECT &&
+                reference?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
+                reference.name == "w0" && reference.type == "Lhf8;"
+        }
+        val hasCloseRunnable = instructions.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IGET_OBJECT &&
+                reference?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
+                reference.name == "D0" && reference.type == "Ljava/lang/Runnable;"
+        }
+        val hasRunnableRun = instructions.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_INTERFACE &&
+                reference?.definingClass == "Ljava/lang/Runnable;" &&
+                reference.name == "run" && reference.parameterTypes.isEmpty() &&
+                reference.returnType == "V"
+        }
+        hasActiveMessage && hasCloseRunnable && hasRunnableRun
+    },
 )
 
 val TelegramPlus13430SafetyNetCheckFingerprint = Fingerprint(
