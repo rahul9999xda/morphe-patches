@@ -389,19 +389,27 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     val patchedInstructions = requireNotNull(startupMethod.instructionsOrNull) {
                         "Startup method $startupClass->$startupName()V lost its instructions after injection"
                     }
+                    val passesApplicationInstance = runtimeInstallInstructions.contains("install(ILjava/lang/Object;)V")
+                    val expectedInstallParameters = if (passesApplicationInstance) {
+                        listOf("I", "Ljava/lang/Object;")
+                    } else {
+                        listOf("I")
+                    }
                     val installIndexes = patchedInstructions.mapIndexedNotNull { index, instruction ->
                         val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                         index.takeIf {
                             reference?.definingClass == "Lapp/template/extension/telegram/MorpheForwardingRuntime;" &&
                                 reference.name == "install" && reference.returnType == "V" &&
-                                reference.parameterTypes == listOf("I")
+                                reference.parameterTypes == expectedInstallParameters
                         }
                     }
                     require(installIndexes.size == 1) {
-                        "Expected exactly one MorpheForwardingRuntime.install(I)V call in $startupClass->$startupName()V; found $installIndexes"
+                        "Expected exactly one MorpheForwardingRuntime.install$expectedInstallParameters call in $startupClass->$startupName()V; found $installIndexes"
                     }
                     val installIndex = installIndexes.single()
-                    require(installIndex > 0) { "Morphe startup install call has no profile constant" }
+                    require(installIndex > if (passesApplicationInstance) 1 else 0) {
+                        "Morphe startup install call has no profile constant/context setup"
+                    }
                     val invoke = patchedInstructions[installIndex]
                     val invokeRegisters = when (invoke) {
                         is FiveRegisterInstruction -> when (invoke.registerCount) {
@@ -416,19 +424,35 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                             .map { invoke.startRegister + it }
                         else -> emptyList()
                     }
-                    require(invoke.opcode == Opcode.INVOKE_STATIC && invokeRegisters.size == 1) {
-                        "Morphe startup install must be invoke-static with one int register; found $invokeRegisters"
+                    val expectedRegisterCount = if (passesApplicationInstance) 2 else 1
+                    require(invoke.opcode == Opcode.INVOKE_STATIC && invokeRegisters.size == expectedRegisterCount) {
+                        "Morphe startup install must be invoke-static with $expectedRegisterCount register(s); found $invokeRegisters"
                     }
-                    val constant = patchedInstructions[installIndex - 1]
+                    val profileRegister = invokeRegisters.first()
+                    val constantIndex = installIndex - if (passesApplicationInstance) 2 else 1
+                    val constant = patchedInstructions[constantIndex]
                     val constantRegister = constant as? OneRegisterInstruction
                     val constantLiteral = constant as? NarrowLiteralInstruction
                     require(
                         constant.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) &&
-                            constantRegister?.registerA == invokeRegisters.single() &&
+                            constantRegister?.registerA == profileRegister &&
                             constantLiteral?.narrowLiteral == expectedProfileId
                     ) {
                         "Invalid Morphe startup profile injection: expected const profile $expectedProfileId " +
-                            "into v${invokeRegisters.single()} immediately before install(I); found $constant"
+                            "into v$profileRegister before install; found $constant"
+                    }
+                    if (passesApplicationInstance) {
+                        val applicationRegister = invokeRegisters[1]
+                        val move = patchedInstructions[installIndex - 1] as? com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+                        val expectedP0Register = startupMethod.implementation!!.registerCount - 1
+                        require(
+                            applicationRegister == 1 && move?.opcode == Opcode.MOVE_OBJECT_FROM16 &&
+                                move.registerA == applicationRegister && move.registerB == expectedP0Register &&
+                                startupMethod.accessFlags and 0x8 == 0
+                        ) {
+                            "Morphe startup must pass Application instance p0 through v1 to install(ILjava/lang/Object;); " +
+                                "registers=${invokeRegisters}, move=${move}, p0=v${expectedP0Register}"
+                        }
                     }
                 }
             }
@@ -680,7 +704,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 }
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/16 v0, 0x${if (androidProfile) "a" else "b"}
-                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                    move-object/from16 v1, p0
+                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(ILjava/lang/Object;)V
                 """.trimIndent(), 2, if (androidProfile) 10 else 11)
             }
             current1343Profile != null -> {
@@ -963,7 +988,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 }
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/16 v0, 0x${if (androidProfile) "8" else "9"}
-                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                    move-object/from16 v1, p0
+                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(ILjava/lang/Object;)V
                 """.trimIndent(), 2, if (androidProfile) 8 else 9)
             }
             current1342Profile != null -> {
@@ -1076,7 +1102,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 }
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/4 v0, 0x${if (androidProfile) "6" else "7"}
-                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                    move-object/from16 v1, p0
+                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(ILjava/lang/Object;)V
                 """.trimIndent(), 2, if (androidProfile) 6 else 7)
             }
             current1341Profile != null -> {
@@ -1187,7 +1214,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 }
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/4 v0, 0x${if (androidProfile) "4" else "5"}
-                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                    move-object/from16 v1, p0
+                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(ILjava/lang/Object;)V
                 """.trimIndent(), 2, if (androidProfile) 4 else 5)
             }
             else -> error("Could not uniquely resolve the Telegram Android or Telegram Web Morphe Settings row builder")
@@ -1225,7 +1253,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 } }
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/4 v0, 0x2
-                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                    move-object/from16 v1, p0
+                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(ILjava/lang/Object;)V
                 """.trimIndent(), 0, 2)
             }
             currentWeb != null -> {
@@ -1251,7 +1280,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 } }
                 injectStartup("Lorg/telegram/messenger/a;", "onCreate", """
                     const/4 v0, 0x3
-                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                    move-object/from16 v1, p0
+                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(ILjava/lang/Object;)V
                 """.trimIndent(), 0, 3)
             }
             legacyR8Android != null -> {
@@ -1261,7 +1291,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 val startupClass = "Lorg/telegram/messenger/t0;"
                 injectStartup(startupClass, "onCreate", """
                     const/4 v0, 0x0
-                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                    move-object/from16 v1, p0
+                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(ILjava/lang/Object;)V
                 """.trimIndent(), 2, 0)
             }
             legacyR8Web != null -> {
@@ -1271,7 +1302,8 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 val startupClass = "Lorg/telegram/messenger/s0;"
                 injectStartup(startupClass, "onCreate", """
                     const/4 v0, 0x1
-                    invoke-static {v0}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(I)V
+                    move-object/from16 v1, p0
+                invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheForwardingRuntime;->install(ILjava/lang/Object;)V
                 """.trimIndent(), 2, 1)
             }
             else -> {
