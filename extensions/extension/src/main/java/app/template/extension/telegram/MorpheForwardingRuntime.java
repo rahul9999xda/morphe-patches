@@ -908,11 +908,11 @@ public final class MorpheForwardingRuntime {
             // b0 with Telegram's native default options and restricted-channel behavior.
             if (id == PROFILE_TELEGRAM_ANDROID_1344) return new RuntimeProfile(true,
                     "org.telegram.messenger.a", "b", "xi7", "ti7", "f", "a", 1, 4,
-                    "k", "v", "w", "", "", "j2a", "B", "p0", "k27", "",
+                    "k", "v", "p5", "", "", "j2a", "B", "p0", "k27", "",
                     "h5", "a", "Z", "h2a", "zz6", "b0", false);
             if (id == PROFILE_TELEGRAM_WEB_1344) return new RuntimeProfile(true,
                     "org.telegram.messenger.a", "b", "fj7", "bj7", "f", "a", 1, 4,
-                    "k", "v", "w", "", "", "j3a", "B", "p0", "q27", "",
+                    "k", "v", "p5", "", "", "j3a", "B", "p0", "q27", "",
                     "i5", "a", "Z", "h3a", "e07", "b0", false);
             // Telegram 13.4.3 exact DEX profiles (Android 74031 / Web 74039):
             // NotificationCenter xi7/fj7, delegates ti7/bj7; getInstance=f,
