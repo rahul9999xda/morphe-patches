@@ -172,7 +172,7 @@ val packageNameOption by stringOption(
         val hookClass = SignatureHookAppOnCreateFingerprint.originalClassDef
 
         // For apps that already have a custom Application subclass, redirect their superclass
-        // to SignatureHookApp so the static initializer fires without replacing app logic.
+        // to SignatureHookApp so its deferred onCreate hook runs without replacing app logic.
         classDefForEach { classDef ->
             if (classDef != hookClass && classDef.superclass == "Landroid/app/Application;") {
                 mutableClassDefBy(classDef).setSuperClass(hookClass.type)
