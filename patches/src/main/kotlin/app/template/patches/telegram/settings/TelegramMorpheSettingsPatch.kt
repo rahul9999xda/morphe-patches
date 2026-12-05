@@ -491,6 +491,22 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                                 check-cast v$resultReg, [Ljn8;
                             """.trimIndent())
                         }
+                        // Verify the actual mutable DEX now contains exactly one helper
+                        // invocation per original exit. This catches silent/no-op edits
+                        // before the patcher reports the patch as successful.
+                        val emittedInstructions = requireNotNull(method.instructionsOrNull) {
+                            "Android Settings row-array builder lost its instructions after injection"
+                        }
+                        val appendCalls = emittedInstructions.count { instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                            reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
+                                reference.name == "appendAndroidSettingsItem" &&
+                                reference.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
+                                reference.returnType == "Ljava/lang/Object;"
+                        }
+                        require(appendCalls == returns.size) {
+                            "Android Settings row insertion was not emitted at every exit: expected ${returns.size}, found $appendCalls"
+                        }
                         patched = true
                     }
                     require(patched) { "Android Settings row-array builder Lkn8.H was not patched" }
