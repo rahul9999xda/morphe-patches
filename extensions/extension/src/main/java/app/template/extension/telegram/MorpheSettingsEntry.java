@@ -333,9 +333,22 @@ public final class MorpheSettingsEntry {
             Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE,
                     icon, new SettingsAction(adapter, context));
             rows.add(morpheRow);
+            // The hook runs at the end of Lkn8.J(), after Telegram's own
+            // notifyDataSetChanged() call. Notify again after our late insertion;
+            // otherwise the backing list contains the row but RecyclerView keeps
+            // rendering the previously submitted item count.
+            Method notifyDataSetChanged = adapter.getClass().getMethod("notifyDataSetChanged");
+            notifyDataSetChanged.invoke(adapter);
+            int itemCount = -1;
+            try {
+                Method getItemCount = adapter.getClass().getMethod("getItemCount");
+                Object value = getItemCount.invoke(adapter);
+                if (value instanceof Number) itemCount = ((Number) value).intValue();
+            } catch (Throwable ignored) { }
             android.util.Log.i("MorpheSettingsEntry",
                     "Appended Morphe Settings to Android adapter display list; rows " +
-                            (rows.size() - 1) + " -> " + rows.size());
+                            (rows.size() - 1) + " -> " + rows.size() +
+                            ", adapterItemCount=" + itemCount);
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry",
                     "Could not append Morphe Settings to Android adapter display list", error);
