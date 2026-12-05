@@ -3998,3 +3998,24 @@ val Telegram1344FileLoadOperationUpdateParamsWebFingerprint = Fingerprint(
     ),
 )
 
+val TelegramPlus13430LoginCodeSettingsFingerprint = Fingerprint(
+    definingClass = "Lao7;", name = "h", returnType = "V",
+    parameters = listOf("Ljava/lang/String;"),
+    custom = { method, classDef ->
+        if (classDef.type != "Lao7;" || method.name != "h") false else {
+            val instructions = method.implementation?.instructions?.toList().orEmpty()
+            val firebaseWrites = instructions.count { instruction ->
+                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                    field?.definingClass == "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;" &&
+                    field.name == "allow_firebase" && field.type == "Z"
+            }
+            firebaseWrites == 2 && instructions.any { instruction ->
+                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                field?.definingClass == "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;" &&
+                    field.name == "logout_tokens"
+            }
+        }
+    },
+)
+
