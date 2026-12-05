@@ -500,7 +500,7 @@ public final class MorpheForwardingRuntime {
 
         private void enqueueNativeForward(final int accountId, final ForwardingMessage source,
                                           final long destinationChatId, final boolean dropAuthor,
-                                          final boolean dropMedia, final ResultCallback callback) {
+                                          final boolean dropMediaCaptions, final ResultCallback callback) {
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {
