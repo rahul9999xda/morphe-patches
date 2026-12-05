@@ -28,7 +28,7 @@ import android.widget.Toast;
  * the bytecode injection can call this stable extension API.
  */
 public final class MorpheSettingsEntry {
-    private static final int MORPHE_BLACK = 0xff171717;
+    private static final int MORPHE_WHITE = 0xffffffff;
 
     private MorpheSettingsEntry() { }
 
@@ -136,8 +136,7 @@ public final class MorpheSettingsEntry {
     }
 
     /**
-     * Telegram-style filled app tile: a single solid brand colour with a simple,
-     * high-contrast white Morphe "M" mark. Avoids font-dependent glyphs and puzzle silhouettes.
+     * White app tile with a centred black Morphe "M" mark. Avoids font-dependent glyphs.
      */
     private static final class MorpheMarkView extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -146,7 +145,7 @@ public final class MorpheSettingsEntry {
 
         MorpheMarkView(Context context) {
             super(context);
-            tile.setColor(MORPHE_BLACK);
+            tile.setColor(MORPHE_WHITE);
             tile.setCornerRadius(dp(context, 15));
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
@@ -181,7 +180,7 @@ public final class MorpheSettingsEntry {
             mark.lineTo(19.5f, 25.5f);
             mark.lineTo(19.5f, 39f);
             mark.close();
-            paint.setColor(Color.WHITE);
+            paint.setColor(Color.BLACK);
             paint.setStyle(Paint.Style.FILL);
             canvas.drawPath(mark, paint);
             canvas.restore();
