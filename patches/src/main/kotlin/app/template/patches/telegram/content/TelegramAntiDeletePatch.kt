@@ -200,7 +200,7 @@ val telegramAntiDeletePatch = bytecodePatch(
             // exhaustively proven. The Android remote-delete update-array and push
             // suppression hooks below remain the targeted Anti-Delete implementation.
             if (currentR8UpdateMethod.definingClass in setOf(
-                    "Lk87;", "Ls77;", "Lt67;",
+                    "Ll87;", "Lk87;", "Ls77;", "Lt67;",
                     "Lorg/telegram/messenger/sp;", "Lorg/telegram/messenger/pp;",
                 )) {
                 val storageDeleteMethod = requireNotNull(
