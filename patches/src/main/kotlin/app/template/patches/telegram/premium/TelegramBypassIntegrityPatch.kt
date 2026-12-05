@@ -15,6 +15,9 @@ import app.template.patches.telegram.TelegramR8ConnectionManagerCertificateFinge
 import app.template.patches.telegram.TelegramPlusR8CertificateHashFingerprint
 import app.template.patches.telegram.TelegramPlus13221R8CertificateHashFingerprint
 import app.template.patches.telegram.TelegramPlus13400ConnectionManagerCertificateFingerprint
+import app.template.patches.telegram.Telegram1344SafetyNetCheckAndroidFingerprint
+import app.template.patches.telegram.Telegram1344SafetyNetCheckWebFingerprint
+import app.template.patches.telegram.Telegram1344ConnectionManagerCertificateFingerprint
 import app.template.patches.telegram.Telegram1342SafetyNetCheckAndroidFingerprint
 import app.template.patches.telegram.Telegram1342SafetyNetCheckWebFingerprint
 import app.template.patches.telegram.Telegram1341SafetyNetCheckAndroidFingerprint
@@ -89,7 +92,8 @@ val telegramBypassIntegrityPatch = bytecodePatch(
         val plusCertMethod = TelegramPlus13221R8CertificateHashFingerprint.methodOrNull
             ?: TelegramPlusR8CertificateHashFingerprint.methodOrNull
         val currentPlusCertificateMethod = TelegramPlus13400ConnectionManagerCertificateFingerprint.methodOrNull
-        val currentR8CertificateMethod = TelegramR8ConnectionManagerCertificateFingerprint.methodOrNull
+        val currentR8CertificateMethod = Telegram1344ConnectionManagerCertificateFingerprint.methodOrNull
+            ?: TelegramR8ConnectionManagerCertificateFingerprint.methodOrNull
         if (certMethod != null) {
             certMethod.addInstructions(0, """
                 const-string v0, "$certHash"
@@ -173,7 +177,9 @@ val telegramBypassIntegrityPatch = bytecodePatch(
         // Current Android/Web 13.4.1/13.4.2 and Plus 13.4.0.0 callbacks are explicitly
         // identified; retain the generic fingerprint as a legacy fallback.
         val safetyNetCheckMethod = requireNotNull(
-            Telegram1342SafetyNetCheckAndroidFingerprint.methodOrNull
+            Telegram1344SafetyNetCheckAndroidFingerprint.methodOrNull
+                ?: Telegram1344SafetyNetCheckWebFingerprint.methodOrNull
+                ?: Telegram1342SafetyNetCheckAndroidFingerprint.methodOrNull
                 ?: Telegram1342SafetyNetCheckWebFingerprint.methodOrNull
                 ?: Telegram1341SafetyNetCheckAndroidFingerprint.methodOrNull
                 ?: TelegramPlus13400SafetyNetCheckFingerprint.methodOrNull
