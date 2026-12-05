@@ -49,6 +49,11 @@ import app.template.patches.telegram.Telegram1342DeleteNotificationWebFingerprin
 import app.template.patches.telegram.Telegram1341ProcessUpdateArrayAndroidFingerprint
 import app.template.patches.telegram.Telegram1341ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400ProcessUpdateArrayFingerprint
+import app.template.patches.telegram.TelegramPlus13430ProcessUpdateArrayFingerprint
+import app.template.patches.telegram.TelegramPlus13430DeleteMapGetFingerprint
+import app.template.patches.telegram.TelegramPlus13430DeleteMapRemoveFingerprint
+import app.template.patches.telegram.TelegramPlus13430DeleteNotificationFingerprint
+import app.template.patches.telegram.TelegramPlus13430PushRemoteMessageDeleteFingerprint
 import app.template.patches.telegram.Telegram1341DeleteMapGetAndroidFingerprint
 import app.template.patches.telegram.Telegram1341DeleteMapRemoveAndroidFingerprint
 import app.template.patches.telegram.Telegram1341DeleteMapGetWebFingerprint
@@ -160,6 +165,7 @@ val telegramAntiDeletePatch = bytecodePatch(
             Telegram1342ProcessUpdateArrayWebFingerprint,
             Telegram1341ProcessUpdateArrayAndroidFingerprint,
             Telegram1341ProcessUpdateArrayWebFingerprint,
+            TelegramPlus13430ProcessUpdateArrayFingerprint,
             TelegramPlus13400ProcessUpdateArrayFingerprint,
             Telegram1340ProcessUpdateArrayNormalFingerprint,
             Telegram1340ProcessUpdateArrayWebFingerprint,
@@ -275,6 +281,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                 "Ls77;" -> "Loc6;"
                 "Lq67;" -> "Lpb6;"
                 "Lt67;" -> "Lsb6;"
+                "Lbo8;" -> "Loo7;"
                 "Lgk8;" -> "Lal7;"
                 "Le47;" -> "Lh96;"
                 "Li47;" -> "Lk96;"
@@ -292,6 +299,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                 "Loc6;" -> Telegram1342DeleteMapGetWebFingerprint
                 "Lpb6;" -> Telegram1341DeleteMapGetAndroidFingerprint
                 "Lsb6;" -> Telegram1341DeleteMapGetWebFingerprint
+                "Loo7;" -> TelegramPlus13430DeleteMapGetFingerprint
                 "Lal7;" -> TelegramPlus13400DeleteMapGetFingerprint
                 else -> null
             }
@@ -304,6 +312,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                 "Loc6;" -> Telegram1342DeleteMapRemoveWebFingerprint
                 "Lpb6;" -> Telegram1341DeleteMapRemoveAndroidFingerprint
                 "Lsb6;" -> Telegram1341DeleteMapRemoveWebFingerprint
+                "Loo7;" -> TelegramPlus13430DeleteMapRemoveFingerprint
                 "Lal7;" -> TelegramPlus13400DeleteMapRemoveFingerprint
                 else -> null
             }
@@ -406,6 +415,8 @@ val telegramAntiDeletePatch = bytecodePatch(
             val pushDeleteMethod = requireNotNull(
                 if (currentR8UpdateMethod.definingClass in setOf("Le87;", "Ll87;"))
                     Telegram1344PushRemoteMessageDeleteFingerprint.methodOrNull
+                else if (currentR8UpdateMethod.definingClass == "Lbo8;")
+                    TelegramPlus13430PushRemoteMessageDeleteFingerprint.methodOrNull
                 else if (currentR8UpdateMethod.definingClass in setOf("Ld87;", "Lk87;", "Lo77;", "Ls77;", "Lq67;", "Lt67;", "Lgk8;"))
                     Telegram1341PushRemoteMessageDeleteFingerprint.methodOrNull
                 else TelegramR8PushRemoteMessageDeleteFingerprint.methodOrNull
@@ -415,13 +426,14 @@ val telegramAntiDeletePatch = bytecodePatch(
             val deleteNotificationMethod = when (currentR8UpdateMethod.definingClass) {
                 "Le87;" -> Telegram1344DeleteNotificationAndroidFingerprint.methodOrNull
                 "Ll87;" -> Telegram1344DeleteNotificationWebFingerprint.methodOrNull
+                "Lbo8;" -> TelegramPlus13430DeleteNotificationFingerprint.methodOrNull
                 "Ld87;" -> Telegram1343DeleteNotificationAndroidFingerprint.methodOrNull
                 "Lk87;" -> Telegram1343DeleteNotificationWebFingerprint.methodOrNull
                 "Lo77;" -> Telegram1342DeleteNotificationAndroidFingerprint.methodOrNull
                 "Ls77;" -> Telegram1342DeleteNotificationWebFingerprint.methodOrNull
                 else -> null
             }
-            if (currentR8UpdateMethod.definingClass in setOf("Le87;", "Ll87;", "Ld87;", "Lk87;", "Lo77;", "Ls77;")) {
+            if (currentR8UpdateMethod.definingClass in setOf("Le87;", "Ll87;", "Lbo8;", "Ld87;", "Lk87;", "Lo77;", "Ls77;")) {
                 requireNotNull(deleteNotificationMethod) {
                     "Missing 13.4.2 delete notification controller callback"
                 }
@@ -435,6 +447,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                 "Ls77;" -> Triple("Lqk7;", "M", listOf("Loc6;", "Z"))
                 "Lq67;" -> Triple("Lkj7;", "M", listOf("Lpb6;", "Z"))
                 "Lt67;" -> Triple("Loj7;", "M", listOf("Lsb6;", "Z"))
+                "Lbo8;" -> Triple("Lc39;", "M", listOf("Loo7;", "Z"))
                 "Lgk8;" -> Triple("Loy8;", "M", listOf("Lal7;", "Z"))
                 "Lorg/telegram/messenger/wp;" -> Triple(
                     "Lorg/telegram/messenger/nt;", "M", listOf("La0/h;", "Z"),
