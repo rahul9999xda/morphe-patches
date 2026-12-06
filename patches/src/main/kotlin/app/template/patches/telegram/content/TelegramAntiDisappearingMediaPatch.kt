@@ -184,7 +184,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Lob8;"
         val currentPlus13430 = currentR8Methods.size == 1 &&
-            currentR8Methods.single().name == "k4" &&
+            currentR8Methods.single().name == "t5" &&
             currentR8Methods.single().definingClass == "Lhf8;"
         val current1344Android = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "n5" &&
@@ -287,21 +287,21 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             "Lorg/telegram/messenger/x20;", "Lorg/telegram/messenger/z20;", "Lob8;", "Lhf8;",
         )
         // n0 is the animation/transition completion callback in 13.3.1.
-        // The one-shot close callback is o1 in Telegram/Web and D0 in Plus 13.4.0.0/13.4.3.0.
+        // The one-shot callback is o1 in Telegram/Web, D0 in Plus 13.4.0.0, and E1 in Plus 13.4.3.0.
         // Plus 13.4.0.0's c(ZZ)Z close method has boolean p1/p2 parameters; its
-        // callback is loaded from D0 and its active MessageObject is viewer.w0.
-        // Plus 13.4.0.0 and Plus 13.4.3.0 both use the w0/D0 close layout.
+        // Plus 13.4.0.0 loads its close callback from D0; Plus 13.4.3.0 loads the supplied expiry callback from E1. Both use viewer.w0.
+        // Plus 13.4.0.0 uses w0/D0; Plus 13.4.3.0 uses w0/E1.
         // Older synthetic Plus callbacks remain on their separate p2/p1 path.
         val currentPlusCloseLayout = current1341Plus || currentPlus13430
         val legacyPlusCloseLayout = plusClassifier && !current1341Plus && !currentPlus13430
-        val callbackFieldName = if (currentPlusCloseLayout) "D0" else "o1"
+        val callbackFieldName = if (currentPlus13430) "E1" else if (current1341Plus) "D0" else "o1"
         val callbackIndex = if (legacyPlusCloseLayout) {
             require(runIndexes.size == 1) {
                 "Expected one legacy Plus close-time Runnable.run() callback, found ${runIndexes.size}"
             }
             runIndexes.single()
         } else {
-            // Current Android/Web use SecretMediaViewer.g0 + o1. Plus 13.4.0.0/13.4.3.0 use w0 + D0.
+            // Current Android/Web use SecretMediaViewer.g0 + o1. Plus 13.4.0.0 uses w0 + D0; Plus 13.4.3.0 uses w0 + E1.
             // Verify both exact fields and their receiver register.
             val activeMessageFieldName = if (currentPlusCloseLayout) "w0" else "g0"
             val activeMessageFieldIndexes = instructions.indices.filter { index ->
@@ -342,8 +342,8 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             require(closeCallbackRuns.isNotEmpty()) {
                 "No close callback Runnable.run() follows the active callback field register"
             }
-            // Plus 13.4.0.0 has a second Runnable.run() for E1. Bind D0 to the
-            // nearest call after its field load so the later animation callback is untouched.
+            // Bind the run call to the exact callback field read. Plus 13.4.3.0's E1 is the
+            // caller-supplied expiry Runnable; D0 is the unrelated transition callback.
             closeCallbackRuns.minByOrNull { it - callbackFieldIndex }!!
         }
         require(callbackIndex in runIndexes) { "Resolved callback index is not a Runnable.run() call" }
@@ -352,7 +352,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             currentPlusCloseLayout -> {
                 // Use a single invoke here: the inline-smali lexer rejects the
                 // labelled multi-instruction replacement for Plus c(ZZ)Z.
-                // v0 is the verified viewer receiver and v1 is the D0 Runnable.
+                // v0 is the verified viewer receiver and v1 is the selected expiry Runnable.
                 "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runSecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
             }
             legacyPlusCloseLayout -> {
