@@ -3697,30 +3697,23 @@ val Telegram1344UserConfigClientIdWebFieldFingerprint = Fingerprint(
     returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
     filters = listOf(fieldAccess(definingClass = "Le5c;", name = "n", type = "J", opcode = Opcode.IGET_WIDE)),
 )
-val Telegram1344SettingsRowsAndroidFingerprint = Fingerprint(
-    definingClass = "Lln8;", name = "I", returnType = "[Lkn8;",
-    parameters = listOf("Lorg/telegram/ui/ActionBar/e;"),
+// Native main Settings-page row builder and click dispatcher (13.4.4).
+// These are distinct from Lln8/Lun8's settings-search row catalogue.
+val Telegram1344NativeSettingsBuilderAndroidFingerprint = Fingerprint(
+    definingClass = "Lk5a;", name = "b0", returnType = "V",
+    parameters = listOf("Ljava/util/ArrayList;"),
 )
-val Telegram1344SettingsRowsWebFingerprint = Fingerprint(
-    definingClass = "Lun8;", name = "I", returnType = "[Ltn8;",
-    parameters = listOf("Lorg/telegram/ui/ActionBar/e;"),
+val Telegram1344NativeSettingsClickAndroidFingerprint = Fingerprint(
+    definingClass = "Lk5a;", name = "i0", returnType = "V",
+    parameters = listOf("Lh1c;"),
 )
-
-// The 13.4.4 row-array result is copied into c and then Lln8/Lun8.K() rebuilds
-// the adapter's visible w list. These exact K() methods read both fields.
-val Telegram1344SettingsAdapterRebuildAndroidFingerprint = Fingerprint(
-    definingClass = "Lln8;", name = "K", returnType = "V", parameters = emptyList(),
-    filters = listOf(
-        fieldAccess(definingClass = "Lln8;", name = "c", type = "[Lkn8;", opcode = Opcode.IGET_OBJECT),
-        fieldAccess(definingClass = "Lln8;", name = "w", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
-    ),
+val Telegram1344NativeSettingsBuilderWebFingerprint = Fingerprint(
+    definingClass = "Lj6a;", name = "a0", returnType = "V",
+    parameters = listOf("Ljava/util/ArrayList;"),
 )
-val Telegram1344SettingsAdapterRebuildWebFingerprint = Fingerprint(
-    definingClass = "Lun8;", name = "K", returnType = "V", parameters = emptyList(),
-    filters = listOf(
-        fieldAccess(definingClass = "Lun8;", name = "c", type = "[Ltn8;", opcode = Opcode.IGET_OBJECT),
-        fieldAccess(definingClass = "Lun8;", name = "w", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
-    ),
+val Telegram1344NativeSettingsClickWebFingerprint = Fingerprint(
+    definingClass = "Lj6a;", name = "i0", returnType = "V",
+    parameters = listOf("Lg2c;"),
 )
 
 val Telegram1344MessageObjectAndroidOwnerFieldFingerprint = fieldAccess(
