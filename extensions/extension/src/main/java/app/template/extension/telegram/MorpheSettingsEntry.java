@@ -245,10 +245,9 @@ public final class MorpheSettingsEntry {
             if (template == null) {
                 throw new IllegalStateException("Telegram Settings row array has no usable template (count=" + count + ")");
             }
-            // Telegram 13.4.3/13.4.4 Android and Web builders pass an ActionBar theme
-            // object, not a Fragment. Resolve Telegram's application Context as
-            // the fallback so the native row is still appended and can launch the
-            // registered MorpheSettingsActivity with FLAG_ACTIVITY_NEW_TASK.
+            // Legacy Telegram row builders pass an ActionBar theme object, not a
+            // Fragment. Resolve Telegram's application Context as the fallback so
+            // the row can launch the registered MorpheSettingsActivity.
             Context applicationContext = resolveTelegramApplicationContext(parentFragment);
             Context context = resolveHostContext(parentFragment, applicationContext);
             if (context == null) {
@@ -436,10 +435,8 @@ public final class MorpheSettingsEntry {
             Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE,
                     icon, new SettingsAction(adapter, context));
             rows.add(morpheRow);
-            // Telegram 13.4.4's obfuscated Settings adapter is not a
-            // RecyclerView.Adapter: its inherited public f()V dispatches the
-            // android.database.Observable change notification (Lg29.f on Android,
-            // Lr29.f on Web). notifyDataSetChanged() does not exist on this class.
+            // This legacy adapter is not a RecyclerView.Adapter: its inherited
+            // public f()V dispatches the android.database.Observable notification.
             // Calling f() is required after mutating w or the row can remain invisible.
             Method notifyObservers = adapter.getClass().getMethod("f");
             if (notifyObservers.getParameterTypes().length != 0 ||
