@@ -209,7 +209,7 @@ public final class MorpheSettingsEntry {
         launchSettings(activity);
     }
 
-    /** Appends a native settings row to Telegram 13.4.3/13.4.4 Android and Web row arrays. */
+    /** Legacy row-array helper for 13.4.3; 13.4.4 uses Telegram native page rows. */
     public static Object appendAndroidSettingsItem(Object parentFragment, Object rows) {
         if (rows == null || !rows.getClass().isArray()) return rows;
         try {
@@ -279,8 +279,8 @@ public final class MorpheSettingsEntry {
     }
 
     /**
-     * Synchronizes the source row array c with the visible adapter list w after the
-     * Telegram 13.4.4 K() rebuild, while retaining the 13.4.3 legacy adapter fallback.
+     * Legacy adapter synchronization retained for the 13.4.3 compatibility path.
+     * Telegram 13.4.4 now inserts directly into its native main Settings page.
      * The inherited f()V dispatches the Observable update notification.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -310,8 +310,7 @@ public final class MorpheSettingsEntry {
                 }
             }
 
-            // 13.4.4's K() rebuild hook runs after c has been populated and w rebuilt.
-            // Reuse the exact row object from c instead of creating a second row.
+            // Legacy adapter rebuild: reuse the exact row object from c instead of creating a second row.
             if (sourceMorpheRow != null) {
                 for (Object row : rows) {
                     if (row == null) continue;
@@ -346,10 +345,8 @@ public final class MorpheSettingsEntry {
                 return;
             }
 
-            // A row-array hook may already have appended Morphe to source field c.
-            // In that case do NOT append a second copy to adapter field w: Telegram's
-            // b()I prefers a non-empty w list, so changing an empty w into a one-item
-            // list collapses the entire Settings screen to a single row.
+            // If an older row-array hook already populated source field c, do not append
+            // a second copy to adapter field w. Telegram prefers a non-empty w list.
             if (source != null && source.getClass().isArray()) {
                 int sourceLength = Array.getLength(source);
                 for (int i = 0; i < sourceLength; i++) {
