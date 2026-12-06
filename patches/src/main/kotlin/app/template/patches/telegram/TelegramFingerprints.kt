@@ -3886,7 +3886,9 @@ val TelegramPlus13430MessageObjectCanForwardFingerprint = Fingerprint(
     definingClass = "Lhf8;", name = "w", returnType = "Z", parameters = emptyList(),
 )
 val TelegramPlus13430MessageObjectSecretMediaFingerprint = Fingerprint(
-    definingClass = "Lhf8;", name = "k4", returnType = "Z", parameters = emptyList(),
+    // t5()Z classifies both timed (3/10/30-second) and view-once media; k4()Z
+    // is narrower and only accepts the max-TTL view-once sentinel.
+    definingClass = "Lhf8;", name = "t5", returnType = "Z", parameters = emptyList(),
 )
 val TelegramPlus13430MessageObjectSensitiveFingerprint = Fingerprint(
     definingClass = "Lhf8;", name = "t4", returnType = "Z", parameters = emptyList(),
