@@ -3,6 +3,7 @@ package app.template.extension.telegram;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 
 import app.template.extension.forwarding.ForwardingCoordinator;
 import app.template.extension.forwarding.ForwardingMessage;
@@ -32,6 +33,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * The no-argument entry point is retained for older, unobfuscated targets.
  */
 public final class MorpheForwardingRuntime {
+    private static final String TAG = "MorpheForwarding";
     private static final int PROFILE_UNSET = -2;
     private static final int PROFILE_LEGACY = -1;
     private static final int PROFILE_TELEGRAM_ANDROID_1331 = 0;
@@ -419,6 +421,9 @@ public final class MorpheForwardingRuntime {
                         Object nativeMessage = source.getNativeMessage();
                         if (nativeMessage == null) throw new IllegalStateException("Original Telegram message is unavailable");
                         ClassLoader loader = nativeMessage.getClass().getClassLoader();
+                        Log.i(TAG, "COPY start profile=" + mapping.sendHelperClass + " account=" + accountId
+                                + " source=" + source.getSourceChatId() + " message=" + source.getMessageId()
+                                + " destination=" + destinationChatId);
                         Class<?> helperClass = Class.forName(mapping.sendHelperClass, false, loader);
                         if (mapping.copyAllViaNativeMessageComposer) {
                             // Telegram 13.4.x's native b0(MessageObject, destination, ...) is
@@ -433,6 +438,8 @@ public final class MorpheForwardingRuntime {
                                     destinationChatId, mapping, loader)) {
                                 throw new NoSuchMethodException("Telegram 13.4 native MessageObject COPY composer not found");
                             }
+                            Log.i(TAG, "COPY native MessageObject composer returned account=" + accountId
+                                    + " destination=" + destinationChatId);
                         } else if (mapping.currentR8 && (isWebPagePreview(nativeMessage, mapping)
                                 || hasNativeEntities(nativeMessage, mapping))) {
                             // Webpage previews and messages with native formatting/link entities
@@ -466,6 +473,8 @@ public final class MorpheForwardingRuntime {
                             // dialogId must be the FIRST long argument; ordinary chats use
                             // topicId=0 as the SECOND long argument.
                             textCopy.invoke(null, account, richText, destinationChatId, 0L, false, 0, 0);
+                            Log.i(TAG, "COPY native text composer returned account=" + accountId
+                                    + " destination=" + destinationChatId + " chars=" + richText.length());
                         } else {
                             // Native media COPY still uses the independent new-message
                             // SendMessageParams path. It never falls back to q0/forwardMessages.
@@ -480,6 +489,8 @@ public final class MorpheForwardingRuntime {
                                         destinationChatId, mapping, loader)) {
                                     throw new NoSuchMethodException("Telegram native media COPY composer not found");
                                 }
+                                Log.i(TAG, "COPY native media composer returned account=" + accountId
+                                        + " destination=" + destinationChatId);
                             } else if (mapping.currentR8) {
                                 if (!trySendParamsCopy(helperClass, helper, nativeMessage,
                                         destinationChatId, source.getSourceChatId())) {
@@ -491,7 +502,11 @@ public final class MorpheForwardingRuntime {
                         }
                         if (callback != null) callback.onQueued();
                     } catch (Throwable error) {
-                        updateRuntimeStatus("Copy request failed: " + unwrap(error).getClass().getSimpleName());
+                        Log.e(TAG, "COPY invocation failed account=" + accountId + " destination="
+                                + destinationChatId + " source=" + (source == null ? 0L : source.getSourceChatId())
+                                + " message=" + (source == null ? 0 : source.getMessageId()), unwrap(error));
+                        updateRuntimeStatus("Copy request failed: " + unwrap(error).getClass().getSimpleName()
+                                + (unwrap(error).getMessage() == null ? "" : ": " + unwrap(error).getMessage()));
                         if (callback != null) callback.onFailure(unwrap(error));
                     }
                 }
@@ -507,6 +522,9 @@ public final class MorpheForwardingRuntime {
                         Object nativeMessage = source.getNativeMessage();
                         if (nativeMessage == null) throw new IllegalStateException("Original Telegram message is unavailable");
                         ClassLoader loader = nativeMessage.getClass().getClassLoader();
+                        Log.i(TAG, "FORWARD start profile=" + mapping.sendHelperClass + " method=" + mapping.forwardMethod
+                                + " account=" + accountId + " source=" + source.getSourceChatId()
+                                + " message=" + source.getMessageId() + " destination=" + destinationChatId);
                         Class<?> helperClass = Class.forName(mapping.sendHelperClass, false, loader);
                         Object helper = mapping.currentR8
                                 ? helperClass.getMethod(mapping.sendHelperInstance, int.class).invoke(null, accountId)
@@ -543,9 +561,15 @@ public final class MorpheForwardingRuntime {
                             throw new IllegalStateException(
                                     "Telegram refused the native forward request (code " + sendResult + ")");
                         }
+                        Log.i(TAG, "FORWARD native send accepted result=" + sendResult + " account=" + accountId
+                                + " destination=" + destinationChatId + " method=" + mapping.forwardMethod);
                         if (callback != null) callback.onQueued();
                     } catch (Throwable error) {
-                        updateRuntimeStatus("Forward request failed: " + unwrap(error).getClass().getSimpleName());
+                        Log.e(TAG, "FORWARD invocation failed account=" + accountId + " destination="
+                                + destinationChatId + " source=" + (source == null ? 0L : source.getSourceChatId())
+                                + " message=" + (source == null ? 0 : source.getMessageId()), unwrap(error));
+                        updateRuntimeStatus("Forward request failed: " + unwrap(error).getClass().getSimpleName()
+                                + (unwrap(error).getMessage() == null ? "" : ": " + unwrap(error).getMessage()));
                         if (callback != null) callback.onFailure(unwrap(error));
                     }
                 }
