@@ -398,9 +398,9 @@ public final class MorpheForwardingRuntime {
             // channel content. Calling the native p0(...) path is the same path
             // Telegram uses for a manual forward; it remains authoritative for
             // eligibility and will surface any real failure through reflection.
-            // The gateway flag means "show sender"; Telegram's p0 first flag means
-            // "drop author". DEX confirms the next flags are drop_media_captions
-            // and isCopy. Forward keeps captions and isCopy=false.
+            // The gateway flag means "show sender"; Telegram's first native flag
+            // controls hiding the original author. The second hides captions and the
+            // third controls notification delivery. Keep captions and enable notification.
             final boolean dropAuthor = !showSenderName;
             enqueueNativeForward(accountId, source, destinationChatId, dropAuthor, callback);
         }
