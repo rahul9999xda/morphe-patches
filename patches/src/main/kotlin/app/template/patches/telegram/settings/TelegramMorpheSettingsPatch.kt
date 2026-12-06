@@ -1,6 +1,15 @@
 package app.template.patches.telegram.settings
 
 import app.morphe.patcher.Fingerprint
+import com.android.tools.smali.dexlib2.iface.reference.StringReference
+import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import com.android.tools.smali.dexlib2.AccessFlags
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.bytecodePatch
@@ -13,10 +22,6 @@ import app.template.patches.telegram.Telegram1344ProfileActivityCreateViewWebFin
 import app.template.patches.telegram.Telegram1344ProfileActivityUserIdFieldFingerprint
 import app.template.patches.telegram.Telegram1344UserConfigClientIdAndroidFieldFingerprint
 import app.template.patches.telegram.Telegram1344UserConfigClientIdWebFieldFingerprint
-import app.template.patches.telegram.Telegram1344SettingsRowsAndroidFingerprint
-import app.template.patches.telegram.Telegram1344SettingsRowsWebFingerprint
-import app.template.patches.telegram.Telegram1344SettingsAdapterRebuildAndroidFingerprint
-import app.template.patches.telegram.Telegram1344SettingsAdapterRebuildWebFingerprint
 import app.template.patches.telegram.Telegram1344ProcessUpdateArrayAndroidFingerprint
 import app.template.patches.telegram.Telegram1344ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.Telegram1344MessageObjectAndroidCanForwardFingerprint
@@ -208,6 +213,215 @@ private val telegramWebSettingsRowsLegacyFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/ui/t91;", name = "b0", returnType = "V",
     parameters = listOf("Lorg/telegram/ui/t91;", "Ljava/util/ArrayList;"),
 )
+
+
+private const val MORPHE_NATIVE_SETTINGS_ROW_ID = 0x4d4f5250
+
+/**
+ * Adds Morphe Settings to Telegram's actual 13.4.4 Settings page, not the separate
+ * settings-search catalogue. The row is made by Telegram's native h1c/g2c factory
+ * and its dedicated ID is intercepted in the native Settings click dispatcher.
+ */
+private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProfile: Boolean) {
+    val ownerType = if (androidProfile) "Lk5a;" else "Lj6a;"
+    val builderName = if (androidProfile) "b0" else "a0"
+    val itemType = if (androidProfile) "Lh1c;" else "Lg2c;"
+    val factoryClass = if (androidProfile) "Lg5a;" else "Lf6a;"
+    val iconResource = if (androidProfile) 0x7f0807cc else 0x7f0807d2
+    val builderFingerprint = requireNotNull(
+        (if (androidProfile) Telegram1344NativeSettingsBuilderAndroidFingerprint
+        else Telegram1344NativeSettingsBuilderWebFingerprint).methodOrNull
+    ) { "Missing Telegram 13.4.4 native Settings row builder" }
+    val clickFingerprint = requireNotNull(
+        (if (androidProfile) Telegram1344NativeSettingsClickAndroidFingerprint
+        else Telegram1344NativeSettingsClickWebFingerprint).methodOrNull
+    ) { "Missing Telegram 13.4.4 native Settings click dispatcher" }
+
+    require(builderFingerprint.definingClass == ownerType &&
+        builderFingerprint.name == builderName &&
+        builderFingerprint.returnType == "V" &&
+        builderFingerprint.parameterTypes.map { it.toString() } == listOf("Ljava/util/ArrayList;")) {
+        "Telegram 13.4.4 native Settings builder signature changed"
+    }
+    require(clickFingerprint.definingClass == ownerType &&
+        clickFingerprint.name == "i0" &&
+        clickFingerprint.returnType == "V" &&
+        clickFingerprint.parameterTypes.map { it.toString() } == listOf(itemType)) {
+        "Telegram 13.4.4 native Settings click dispatcher signature changed"
+    }
+
+    val factoryParameters = listOf(
+        "I", "I", "I", "I",
+        "Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;",
+    )
+    val factoryReturn = itemType
+    val factoryReference = "$factoryClass->i(${factoryParameters.joinToString("")})$factoryReturn"
+    val bridgeName = "morpheAddSettingsRow"
+    val bridgeDescriptor = "(Ljava/util/ArrayList;)V"
+    var patched = false
+
+    classDefForEach { classDef ->
+        if (classDef.type != ownerType) return@classDefForEach
+        require(classDef.superclass == "Lorg/telegram/ui/ActionBar/e;") {
+            "Telegram 13.4.4 native Settings owner no longer extends ActionBar.BaseFragment"
+        }
+        val mutableClass = mutableClassDefBy(classDef)
+        val builder = mutableClass.methods.singleOrNull {
+            it.name == builderName &&
+                it.parameterTypes.map { parameter -> parameter.toString() } == listOf("Ljava/util/ArrayList;") &&
+                it.returnType == "V"
+        } ?: error("Could not mutate Telegram 13.4.4 native Settings builder $ownerType->$builderName")
+        val click = mutableClass.methods.singleOrNull {
+            it.name == "i0" &&
+                it.parameterTypes.map { parameter -> parameter.toString() } == listOf(itemType) &&
+                it.returnType == "V"
+        } ?: error("Could not mutate Telegram 13.4.4 native Settings dispatcher $ownerType->i0")
+
+        val builderImplementation = requireNotNull(builder.implementation) {
+            "Telegram 13.4.4 native Settings builder has no implementation"
+        }
+        val builderInstructions = requireNotNull(builder.instructionsOrNull)
+        require(builderImplementation.registerCount == 24) {
+            "Telegram 13.4.4 native Settings builder register layout changed: ${builderImplementation.registerCount}"
+        }
+        require(builderInstructions.count { it.opcode == Opcode.RETURN_VOID } == 2 &&
+            builderInstructions.lastOrNull()?.opcode == Opcode.RETURN_VOID) {
+            "Telegram 13.4.4 native Settings builder no longer has the verified search-return/main-list-return layout"
+        }
+        val listMove = builderInstructions.getOrNull(1) as? TwoRegisterInstruction
+        require(builderInstructions[1].opcode == Opcode.MOVE_OBJECT_FROM16 &&
+            listMove?.registerA == 1 && listMove.registerB == 23) {
+            "Telegram 13.4.4 native Settings builder no longer keeps its ArrayList in v1"
+        }
+
+        // Verify the native Account row factory call and reuse its exact palette/icon.
+        val accountTitleIndices = builderInstructions.mapIndexedNotNull { index, instruction ->
+            index.takeIf {
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0fd9b6L
+            }
+        }
+        require(accountTitleIndices.size == 1) {
+            "Telegram 13.4.4 native Settings Account row anchor changed: ${accountTitleIndices.size} matches"
+        }
+        val accountTitleIndex = accountTitleIndices.single()
+        val accountFactoryIndex = (accountTitleIndex until builderInstructions.size).firstOrNull { index ->
+            val reference = (builderInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.definingClass == factoryClass &&
+                reference.name == "i" &&
+                reference.parameterTypes.map { it.toString() } == factoryParameters &&
+                reference.returnType == factoryReturn
+        } ?: error("Telegram 13.4.4 native Account row factory call was not found")
+        val accountFactoryCall = builderInstructions[accountFactoryIndex] as? RegisterRangeInstruction
+        require(accountFactoryCall?.startRegister == 14 && accountFactoryCall.registerCount == 7) {
+            "Telegram 13.4.4 native Account row factory register range changed"
+        }
+
+        fun literalLoadAt(index: Int, register: Int, expected: Long): Boolean {
+            val instruction = builderInstructions.getOrNull(index) ?: return false
+            val destination = instruction as? OneRegisterInstruction ?: return false
+            val literal = instruction as? NarrowLiteralInstruction ?: return false
+            return destination.registerA == register && literal.narrowLiteral == expected
+        }
+        require(literalLoadAt(accountFactoryIndex - 4, 14, 1L) &&
+            literalLoadAt(accountFactoryIndex - 3, 15, -0xe35a13L) &&
+            literalLoadAt(accountFactoryIndex - 2, 16, -0xeb771fL) &&
+            literalLoadAt(accountFactoryIndex - 1, 17, iconResource.toLong())) {
+            "Telegram 13.4.4 native Account row ID, palette, or icon changed"
+        }
+        require(builderInstructions.none {
+            (it as? NarrowLiteralInstruction)?.narrowLiteral == MORPHE_NATIVE_SETTINGS_ROW_ID.toLong()
+        }) { "Morphe native Settings row ID already appears in Telegram's builder" }
+
+        require(mutableClass.methods.none {
+            it.name == bridgeName && it.parameterTypes.map { parameter -> parameter.toString() } == listOf("Ljava/util/ArrayList;")
+        }) { "Morphe native Settings bridge already exists in $ownerType" }
+
+        val bridge = ImmutableMethod(
+            ownerType,
+            bridgeName,
+            listOf(ImmutableMethodParameter("Ljava/util/ArrayList;", null, null)),
+            "V",
+            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+            null,
+            null,
+            MutableMethodImplementation(8),
+        ).toMutable().apply {
+            addInstructions(0, """
+                invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsRowId()I
+                move-result v0
+                const v1, -0xe35a13
+                const v2, -0xeb771f
+                const v3, $iconResource
+                invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsTitle()Ljava/lang/String;
+                move-result-object v4
+                invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsSubtitle()Ljava/lang/String;
+                move-result-object v5
+                const/4 v6, 0x0
+                invoke-static/range {v0 .. v6}, $factoryReference
+                move-result-object v0
+                invoke-virtual {p0, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+                return-void
+            """.trimIndent())
+        }
+        mutableClass.methods.add(bridge)
+
+        // The first return belongs to Settings search. The final return belongs to the
+        // main Settings list, so this hook cannot leak the row into search-only results.
+        val mainListReturn = builderInstructions.lastIndex
+        builder.addInstructions(mainListReturn,
+            "invoke-static {v1}, $ownerType->$bridgeName$bridgeDescriptor")
+
+        val clickImplementation = requireNotNull(click.implementation) {
+            "Telegram 13.4.4 native Settings click dispatcher has no implementation"
+        }
+        val clickInstructions = requireNotNull(click.instructionsOrNull)
+        require(clickImplementation.registerCount == 8) {
+            "Telegram 13.4.4 native Settings click register layout changed: ${clickImplementation.registerCount}"
+        }
+        val idReadIndices = clickInstructions.mapIndexedNotNull { index, instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            index.takeIf {
+                instruction.opcode == Opcode.IGET &&
+                    reference?.definingClass == itemType &&
+                    reference.name == "d" &&
+                    reference.type == "I"
+            }
+        }
+        require(idReadIndices.size == 1) {
+            "Telegram 13.4.4 native Settings click ID read changed: ${idReadIndices.size} matches"
+        }
+        val idReadIndex = idReadIndices.single()
+        val idRead = clickInstructions[idReadIndex] as? TwoRegisterInstruction
+        require(idRead?.registerA == 7 && idRead.registerB == 7) {
+            "Telegram 13.4.4 native Settings click ID is no longer read from p1"
+        }
+        val clickAt = idReadIndex + 1
+        val settingsString = clickInstructions.getOrNull(clickAt) as? ReferenceInstruction
+        val settingsStringValue = settingsString?.reference as? StringReference
+        require(clickInstructions[clickAt].opcode == Opcode.CONST_STRING &&
+            settingsStringValue?.string == "settings" &&
+            clickInstructions.getOrNull(clickAt + 1)?.opcode == Opcode.PACKED_SWITCH) {
+            "Telegram 13.4.4 native Settings click switch layout changed"
+        }
+        require(clickInstructions.none {
+            (it as? NarrowLiteralInstruction)?.narrowLiteral == MORPHE_NATIVE_SETTINGS_ROW_ID.toLong()
+        }) { "Morphe native Settings row ID already appears in Telegram's click dispatcher" }
+
+        click.addInstructions(clickAt, """
+            const v0, $MORPHE_NATIVE_SETTINGS_ROW_ID
+            if-ne p1, v0, :morphe_native_settings_stock_1344
+            invoke-virtual {p0}, Lorg/telegram/ui/ActionBar/e;->getParentActivity()Landroid/app/Activity;
+            move-result-object v0
+            invoke-static {v0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->openFromNative(Landroid/app/Activity;)V
+            return-void
+            :morphe_native_settings_stock_1344
+        """.trimIndent())
+
+        patched = true
+    }
+    require(patched) { "Telegram 13.4.4 native Settings builder/dispatcher owner $ownerType was not patched" }
+}
+
 
 private val morpheSettingsActivityManifestPatch = resourcePatch(
     name = "Register Morphe Settings Activity",
@@ -509,175 +723,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     "Could not uniquely identify Telegram Android vs Web 13.4.4 Morphe runtime profile"
                 }
 
-                if (androidProfile) {
-                    val fp = requireNotNull(Telegram1344SettingsRowsAndroidFingerprint.methodOrNull) {
-                        "Missing Telegram 13.4.4 Android Settings row builder Lln8.I(ActionBar)[Lkn8;"
-                    }
-                    require(fp.accessFlags and 0x8 != 0 && fp.returnType == "[Lkn8;" &&
-                        fp.parameterTypes.map { it.toString() } == listOf("Lorg/telegram/ui/ActionBar/e;")) {
-                        "Telegram 13.4.4 Android Settings row builder signature changed"
-                    }
-                    var patched = false
-                    classDefForEach { classDef ->
-                        if (classDef.type != fp.definingClass) return@classDefForEach
-                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
-                            it.name == fp.name && it.parameterTypes.map { t -> t.toString() } == fp.parameterTypes.map { t -> t.toString() } && it.returnType == fp.returnType
-                        } ?: error("Could not mutate Telegram 13.4.4 Android Settings row builder")
-                        val implementation = requireNotNull(method.implementation) {
-                            "Telegram 13.4.4 Android Settings row builder has no implementation"
-                        }
-                        require(implementation.registerCount == 177) {
-                            "Telegram 13.4.4 Android Settings row builder register layout changed: ${implementation.registerCount}"
-                        }
-                        val instructions = requireNotNull(method.instructionsOrNull)
-                        val returns = instructions.mapIndexedNotNull { index, instruction ->
-                            index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
-                        }
-                        require(returns.isNotEmpty()) {
-                            "Telegram 13.4.4 Android Settings row builder has no RETURN_OBJECT sites"
-                        }
-                        returns.asReversed().forEach { index ->
-                            val returnRegister = (instructions[index] as? OneRegisterInstruction)?.registerA
-                                ?: error("Could not resolve Telegram 13.4.4 Android Settings row-array return register")
-                            require(returnRegister in 0..15 && returnRegister != 2) { "Settings row return register v$returnRegister cannot share invoke-static context register v2" }
-                            method.addInstructions(index, """
-                                move-object/from16 v2, p0
-                                invoke-static {v2, v$returnRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-                                move-result-object v$returnRegister
-                                check-cast v$returnRegister, [Lkn8;
-                            """.trimIndent())
-                        }
-                        val emitted = requireNotNull(method.instructionsOrNull)
-                        val appendCalls = emitted.count { instruction ->
-                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                            reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
-                                reference.name == "appendAndroidSettingsItem" &&
-                                reference.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
-                                reference.returnType == "Ljava/lang/Object;"
-                        }
-                        require(appendCalls == returns.size) {
-                            "Telegram 13.4.4 Android Settings row append hooks were not emitted for every return: expected ${returns.size}, found $appendCalls"
-                        }
-                        patched = true
-                    }
-                    require(patched) { "Telegram 13.4.4 Android Settings row builder Lln8.I was not patched" }
-                } else {
-                    // Web 13.4.4's main Settings list is Lun8.I(ActionBar)[Ltn8;.
-                    // Lj6a.a0 is a separate profile/secondary screen and must not be used.
-                    val fp = requireNotNull(Telegram1344SettingsRowsWebFingerprint.methodOrNull) {
-                        "Missing Telegram 13.4.4 Web main Settings row builder Lun8.I(ActionBar)[Ltn8;"
-                    }
-                    require(fp.accessFlags and 0x8 != 0 && fp.returnType == "[Ltn8;" &&
-                        fp.parameterTypes.map { it.toString() } == listOf("Lorg/telegram/ui/ActionBar/e;")) {
-                        "Telegram 13.4.4 Web main Settings row builder signature changed"
-                    }
-                    var patched = false
-                    classDefForEach { classDef ->
-                        if (classDef.type != fp.definingClass) return@classDefForEach
-                        val method = mutableClassDefBy(classDef).methods.firstOrNull {
-                            it.name == fp.name &&
-                                it.parameterTypes.map { t -> t.toString() } == fp.parameterTypes.map { t -> t.toString() } &&
-                                it.returnType == fp.returnType
-                        } ?: error("Could not mutate Telegram 13.4.4 Web main Settings row builder")
-                        val implementation = requireNotNull(method.implementation) {
-                            "Telegram 13.4.4 Web main Settings row builder has no implementation"
-                        }
-                        require(implementation.registerCount == 177) {
-                            "Telegram 13.4.4 Web main Settings row builder register layout changed: ${implementation.registerCount}"
-                        }
-                        val instructions = requireNotNull(method.instructionsOrNull)
-                        val returns = instructions.mapIndexedNotNull { index, instruction ->
-                            index.takeIf { instruction.opcode == Opcode.RETURN_OBJECT }
-                        }
-                        require(returns.isNotEmpty()) {
-                            "Telegram 13.4.4 Web main Settings row builder has no RETURN_OBJECT sites"
-                        }
-                        returns.asReversed().forEach { index ->
-                            val returnRegister = (instructions[index] as? OneRegisterInstruction)?.registerA
-                                ?: error("Could not resolve Telegram 13.4.4 Web Settings row-array return register")
-                        require(returnRegister in 0..15 && returnRegister != 2) { "Settings row return register v$returnRegister cannot share invoke-static context register v2" }
-                            method.addInstructions(index, """
-                                move-object/from16 v2, p0
-                                invoke-static {v2, v$returnRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsItem(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
-                                move-result-object v$returnRegister
-                                check-cast v$returnRegister, [Ltn8;
-                            """.trimIndent())
-                        }
-                        val emitted = requireNotNull(method.instructionsOrNull)
-                        val appendCalls = emitted.count { instruction ->
-                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                            reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
-                                reference.name == "appendAndroidSettingsItem" &&
-                                reference.parameterTypes == listOf("Ljava/lang/Object;", "Ljava/lang/Object;") &&
-                                reference.returnType == "Ljava/lang/Object;"
-                        }
-                        require(appendCalls == returns.size) {
-                            "Telegram 13.4.4 Web Settings row append hooks were not emitted for every return: expected ${returns.size}, found $appendCalls"
-                        }
-                        patched = true
-                    }
-                    require(patched) { "Telegram 13.4.4 Web main Settings row builder Lun8.I was not patched" }
-                }
-
-                // The row-array hook above is the sole insertion path. The adapter's `w`
-                // field is an optional ordering/override list, not the source row array `c`.
-                // Its b()I item-count method returns w.size() when non-empty; adding a row
-                // model there collapses the Settings adapter to one item and hides the menu.
-
-                // The row-array result is copied into adapter field c. Telegram 13.4.4
-                // then rebuilds its visible w list in K(). Hook after that rebuild: when w
-                // is populated, append the already-created row from c; when w remains empty,
-                // leave it empty so b()I continues to use the complete source array.
-                val rebuildFingerprint = if (androidProfile) {
-                    Telegram1344SettingsAdapterRebuildAndroidFingerprint
-                } else {
-                    Telegram1344SettingsAdapterRebuildWebFingerprint
-                }
-                val rebuildMethod = requireNotNull(rebuildFingerprint.methodOrNull) {
-                    "Missing Telegram 13.4.4 Settings adapter K() rebuild method"
-                }
-                require(rebuildMethod.accessFlags and 0x8 == 0 &&
-                    rebuildMethod.parameterTypes.isEmpty() &&
-                    rebuildMethod.returnType == "V") {
-                    "Telegram 13.4.4 Settings adapter K() signature changed"
-                }
-                var rebuildHooked = false
-                classDefForEach { classDef ->
-                    if (classDef.type != rebuildMethod.definingClass) return@classDefForEach
-                    val method = mutableClassDefBy(classDef).methods.firstOrNull {
-                        it.name == rebuildMethod.name &&
-                            it.parameterTypes.isEmpty() && it.returnType == "V"
-                    } ?: error("Could not mutate Telegram 13.4.4 Settings adapter K()")
-                    val instructions = requireNotNull(method.instructionsOrNull) {
-                        "Telegram 13.4.4 Settings adapter K() has no implementation"
-                    }
-                    val returns = instructions.mapIndexedNotNull { index, instruction ->
-                        index.takeIf { instruction.opcode == Opcode.RETURN_VOID }
-                    }
-                    require(returns.isNotEmpty()) {
-                        "Telegram 13.4.4 Settings adapter K() has no RETURN_VOID exit"
-                    }
-                    returns.asReversed().forEach { index ->
-                        method.addInstructions(index, """
-                            invoke-static {p0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendAndroidSettingsAdapterItem(Ljava/lang/Object;)V
-                        """.trimIndent())
-                    }
-                    val emitted = requireNotNull(method.instructionsOrNull)
-                    val calls = emitted.count { instruction ->
-                        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                        reference?.definingClass == "Lapp/template/extension/telegram/MorpheSettingsEntry;" &&
-                            reference.name == "appendAndroidSettingsAdapterItem" &&
-                            reference.parameterTypes == listOf("Ljava/lang/Object;") &&
-                            reference.returnType == "V"
-                    }
-                    require(calls == returns.size) {
-                        "Telegram 13.4.4 adapter K() hook count mismatch: expected ${returns.size}, found $calls"
-                    }
-                    rebuildHooked = true
-                }
-                require(rebuildHooked) {
-                    "Telegram 13.4.4 Settings adapter K() was not patched"
-                }
+                patchTelegram1344NativeSettingsMenu(androidProfile)
 
                 requireNotNull(Telegram1344ApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.4.4 Application.onCreate()V"
