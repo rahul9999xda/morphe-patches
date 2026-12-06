@@ -524,33 +524,15 @@ public final class MorpheForwardingRuntime {
                         boolean nativeDropAuthor = dropAuthor;
                         boolean nativeDropMediaCaptions = mapping.currentR8 ? dropMediaCaptions : false;
                         boolean nativeIsCopy = false;
-                        // p0 dereferences its final options parameter. Use Telegram's own
-                        // default factory rather than null.
-                        Object options = defaultNativeSendOptions(mapping, loader);
-                        // scheduleDate=0, scheduleRepeatPeriod=0, update=0; no topic/effect
-                        // IDs for ordinary destination chats.
-                        // 13.3.1 retains its separately audited q0 argument order.
-                        // The p0 path used by 13.4.x has the DEX-confirmed
-                        // (dropAuthor, dropMediaCaptions, isCopy) order.
-                        Object localMessageId;
-                        if ("q0".equals(mapping.forwardMethod)) {
-                            // HushTelegram's verified SendMessagesHelper.sendMessage call
-                            // establishes the q0 order as (fromMyName, hideCaption, notify).
-                            // The reply MessageObject must be null and quickReplyShortcutId
-                            // must be -1; passing the source MessageObject here turns the
-                            // automation into a reply-style send instead of a normal forward.
-                            localMessageId = method.invoke(helper, messages, destinationChatId,
-                                    nativeDropAuthor, false, true,
-                                    0, 0, null, -1, 0L, 0L, options);
-                        } else {
-                            // The 13.4.x p0 overload has its DEX-verified order:
-                            // (dropAuthor, dropMediaCaptions, isCopy). Its trailing
-                            // MessageObject is the optional reply target, not the source;
-                            // the source is already present in the messages list.
-                            localMessageId = method.invoke(helper, messages, destinationChatId,
-                                    nativeDropAuthor, nativeDropMediaCaptions, nativeIsCopy,
-                                    0, 0, null, -1, 0L, 0L, options);
-                        }
+                        // Telegram's native forward API uses the same three flags as
+                        // HushTelegram's verified 13.4.4 SendMessagesHelper.sendMessage call:
+                        // (fromMyName/dropAuthor, hideCaption, notify). The third flag is
+                        // NOT an isCopy flag: it must be true for a normal immediate send.
+                        // The optional reply target and MessageSuggestionParams are null for
+                        // ordinary forwards; the source MessageObject is already in messages.
+                        Object localMessageId = method.invoke(helper, messages, destinationChatId,
+                                nativeDropAuthor, false, true,
+                                0, 0, null, -1, 0L, 0L, null);
                         // HushTelegram's verified q0/sendMessage adapter treats its
                         // 13.3.1 return value as a status: 0 means accepted, nonzero refused.
                         // The 13.4.x p0 overload has a separately audited local-message-ID
