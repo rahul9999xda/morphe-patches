@@ -530,6 +530,35 @@ public final class MorpheSettingsActivity extends Activity {
      * narrow subset of chats and misrepresent their types.
      */
     private static ArrayList<Object> readDialogObjects(Object controller, Class<?> dialogBase) throws Exception {
+        // Telegram 13.4.4 Android/Web changed MessagesController.R from the
+        // LongSparseArray dialog store used by 13.4.3 into a ConcurrentHashMap.
+        // The actual loaded dialogs are grouped by folder in MessagesController.w,
+        // a SparseArray< ArrayList<TLRPC.Dialog> >. Read every folder so archived
+        // and custom-folder chats remain selectable as well as the main inbox.
+        Field folderMapField = findField(controller.getClass(), "w");
+        if (folderMapField != null) {
+            folderMapField.setAccessible(true);
+            Object folderMap = folderMapField.get(controller);
+            if (folderMap != null) {
+                java.lang.reflect.Method size = findMethod(folderMap.getClass(), "size");
+                java.lang.reflect.Method valueAt = findMethod(folderMap.getClass(), "valueAt", int.class);
+                if (size != null && valueAt != null) {
+                    size.setAccessible(true);
+                    valueAt.setAccessible(true);
+                    int folderCount = ((Number) size.invoke(folderMap)).intValue();
+                    ArrayList<Object> dialogs = new ArrayList<>();
+                    for (int folder = 0; folder < folderCount; folder++) {
+                        Object folderDialogs = valueAt.invoke(folderMap, folder);
+                        if (!(folderDialogs instanceof Iterable)) continue;
+                        for (Object value : (Iterable<?>) folderDialogs) {
+                            if (dialogBase.isInstance(value)) dialogs.add(value);
+                        }
+                    }
+                    if (!dialogs.isEmpty()) return dialogs;
+                }
+            }
+        }
+
         // Telegram 13.4.3: d87.R / k87.R are bd6/gd6 (m() / n(int)).
         // Telegram 13.2.2: controller.R is La0/h (m() / n(int)).
         // Current Plus: controller.v0 is Lu/k (n() / q(int)).
