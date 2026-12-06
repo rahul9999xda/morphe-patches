@@ -301,7 +301,7 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
         // Verify the native Account row factory call and reuse its exact palette/icon.
         val accountTitleIndices = builderInstructions.mapIndexedNotNull { index, instruction ->
             index.takeIf {
-                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0fd9b6L
+                (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0fd9b6
             }
         }
         require(accountTitleIndices.size == 1) {
@@ -320,20 +320,20 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
             "Telegram 13.4.4 native Account row factory register range changed"
         }
 
-        fun literalLoadAt(index: Int, register: Int, expected: Long): Boolean {
+        fun literalLoadAt(index: Int, register: Int, expected: Int): Boolean {
             val instruction = builderInstructions.getOrNull(index) ?: return false
             val destination = instruction as? OneRegisterInstruction ?: return false
             val literal = instruction as? NarrowLiteralInstruction ?: return false
             return destination.registerA == register && literal.narrowLiteral == expected
         }
-        require(literalLoadAt(accountFactoryIndex - 4, 14, 1L) &&
-            literalLoadAt(accountFactoryIndex - 3, 15, -0xe35a13L) &&
-            literalLoadAt(accountFactoryIndex - 2, 16, -0xeb771fL) &&
-            literalLoadAt(accountFactoryIndex - 1, 17, iconResource.toLong())) {
+        require(literalLoadAt(accountFactoryIndex - 4, 14, 1) &&
+            literalLoadAt(accountFactoryIndex - 3, 15, -0xe35a13) &&
+            literalLoadAt(accountFactoryIndex - 2, 16, -0xeb771f) &&
+            literalLoadAt(accountFactoryIndex - 1, 17, iconResource)) {
             "Telegram 13.4.4 native Account row ID, palette, or icon changed"
         }
         require(builderInstructions.none {
-            (it as? NarrowLiteralInstruction)?.narrowLiteral == MORPHE_NATIVE_SETTINGS_ROW_ID.toLong()
+            (it as? NarrowLiteralInstruction)?.narrowLiteral == MORPHE_NATIVE_SETTINGS_ROW_ID
         }) { "Morphe native Settings row ID already appears in Telegram's builder" }
 
         require(mutableClass.methods.none {
@@ -408,7 +408,7 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
             "Telegram 13.4.4 native Settings click switch layout changed"
         }
         require(clickInstructions.none {
-            (it as? NarrowLiteralInstruction)?.narrowLiteral == MORPHE_NATIVE_SETTINGS_ROW_ID.toLong()
+            (it as? NarrowLiteralInstruction)?.narrowLiteral == MORPHE_NATIVE_SETTINGS_ROW_ID
         }) { "Morphe native Settings row ID already appears in Telegram's click dispatcher" }
 
         click.addInstructions(clickAt, """
