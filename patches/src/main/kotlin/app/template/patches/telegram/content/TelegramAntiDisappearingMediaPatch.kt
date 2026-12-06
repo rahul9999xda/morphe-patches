@@ -288,8 +288,8 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         )
         // n0 is the animation/transition completion callback in 13.3.1.
         // The one-shot callback is o1 in Telegram/Web, D0 in Plus 13.4.0.0, and E1 in Plus 13.4.3.0.
-        // Plus 13.4.0.0's c(ZZ)Z close method has boolean p1/p2 parameters; its
-        // Plus 13.4.0.0 loads its close callback from D0; Plus 13.4.3.0 loads the supplied expiry callback from E1. Both use viewer.w0.
+        // Plus 13.4.0.0's c(ZZ)Z close method uses viewer.w0 with D0.
+        // Plus 13.4.3.0 uses viewer.w0 with E1 for the caller-supplied expiry callback.
         // Plus 13.4.0.0 uses w0/D0; Plus 13.4.3.0 uses w0/E1.
         // Older synthetic Plus callbacks remain on their separate p2/p1 path.
         val currentPlusCloseLayout = current1341Plus || currentPlus13430
