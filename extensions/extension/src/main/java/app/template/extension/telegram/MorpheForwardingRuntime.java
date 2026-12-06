@@ -551,10 +551,15 @@ public final class MorpheForwardingRuntime {
                                     nativeDropAuthor, nativeDropMediaCaptions, nativeIsCopy,
                                     0, 0, null, -1, 0L, 0L, options);
                         }
-                        // The native forward method returns a local message identifier (Int),
-                        // not a Boolean success flag. Do not reject zero/negative IDs: Telegram's
-                        // send queue may legitimately use them. A thrown exception is the
-                        // reliable indication that invocation failed before local enqueue.
+                        // HushTelegram's verified auto-forward adapter treats Telegram's
+                        // SendMessagesHelper forward result as a status: 0 means Telegram
+                        // accepted the request; a nonzero result means it refused it. Do not
+                        // count a refused request as queued or silently report success.
+                        int sendResult = ((Number) localMessageId).intValue();
+                        if (sendResult != 0) {
+                            throw new IllegalStateException(
+                                    "Telegram refused the native forward request (code " + sendResult + ")");
+                        }
                         if (callback != null) callback.onQueued();
                     } catch (Throwable error) {
                         updateRuntimeStatus("Forward request failed: " + unwrap(error).getClass().getSimpleName());
