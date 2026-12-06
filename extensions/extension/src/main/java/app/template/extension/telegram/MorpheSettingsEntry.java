@@ -227,6 +227,44 @@ public final class MorpheSettingsEntry {
         if (!secretMedia) callback.run();
     }
 
+    /**
+     * Runs Telegram 13.4.4's SecretMediaViewer close callback only for expiring media.
+     * Normal Android and Web store the active MessageObject in g0; MessageObject.n5()
+     * identifies timed and view-once media using ttl/ttl_seconds.
+     *
+     * Keep this bridge to one invoke instruction: replaceInstruction() is a
+     * single-instruction replacement API and cannot safely hold a multi-line block.
+     */
+    public static void runTelegramSecretMediaCloseCallback(Object viewer, Runnable callback) {
+        if (callback == null) return;
+        boolean secretMedia = false;
+        try {
+            if (viewer != null) {
+                Field messageField = findField(viewer.getClass(), "g0");
+                Object message = messageField == null ? null : messageField.get(viewer);
+                if (message != null) {
+                    Class<?> current = message.getClass();
+                    Method classifier = null;
+                    while (current != null && classifier == null) {
+                        try {
+                            classifier = current.getDeclaredMethod("n5");
+                        } catch (NoSuchMethodException ignored) {
+                            current = current.getSuperclass();
+                        }
+                    }
+                    if (classifier != null) {
+                        classifier.setAccessible(true);
+                        secretMedia = Boolean.TRUE.equals(classifier.invoke(message));
+                    }
+                }
+            }
+        } catch (Throwable error) {
+            // Fail open: preserve Telegram's original close behavior if classification fails.
+            android.util.Log.e("MorpheSettingsEntry", "Could not classify Telegram SecretMediaViewer message", error);
+        }
+        if (!secretMedia) callback.run();
+    }
+
     /** Appends a native settings row to Telegram 13.4.3/13.4.4 Android and Web row arrays. */
     public static Object appendAndroidSettingsItem(Object parentFragment, Object rows) {
         if (rows == null || !rows.getClass().isArray()) return rows;
