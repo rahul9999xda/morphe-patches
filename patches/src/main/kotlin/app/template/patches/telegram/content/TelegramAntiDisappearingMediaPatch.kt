@@ -369,6 +369,12 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                     :morphe_skip_expiry_callback
                 """.trimIndent()
             }
+            current1344Android || current1344Web -> {
+                // 13.4.4 Normal Android/Web use SecretMediaViewer.g0 and
+                // MessageObject.n5(). Use a single-instruction Java bridge rather
+                // than a multi-line replaceInstruction() payload.
+                "invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheSettingsEntry;->runTelegramSecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
+            }
             else -> {
             val messageClass = messageClassifier.definingClass
             val classifierName = messageClassifier.name
