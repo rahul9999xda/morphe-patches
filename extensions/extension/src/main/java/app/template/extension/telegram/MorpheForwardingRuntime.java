@@ -426,9 +426,9 @@ public final class MorpheForwardingRuntime {
                         if (mapping.copyAllViaNativeMessageComposer) {
                             // Telegram 13.4.x's native b0(MessageObject, destination, ...) is
                             // its copy composer. It builds SendMessageParams and enqueues them
-                            // through q0(params); special media fallbacks call p0 with the
-                            // copy-mode flag and drop-author enabled. This is intentionally
-                            // separate from the user's Forward action and preserves Telegram's
+                            // through q0(params); its special-media fallback calls p0 with
+                            // drop-author=true, hide-caption=false and notify=true. This is
+                            // intentionally separate from the user's Forward action and preserves Telegram's
                             // native webpage, entity, caption and media handling.
                             Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
                                     .invoke(null, accountId);
@@ -916,8 +916,8 @@ public final class MorpheForwardingRuntime {
             // MessageObject=bw6/dw6. Native SendMessagesHelper binary names=ex9/dy9
             // (DEX descriptors Lex9;/Ldy9;), singleton=B(int),
             // forward=p0(...), options=ly6/oy6. COPY uses b0(MessageObject, dialogId, 0, 0,
-            // native default options), which builds SendMessageParams and dispatches through q0(params); its
-            // special media fallback invokes p0 with the native copy flags (true,false,true).
+            // native default options), which builds SendMessageParams and dispatches through q0(params);
+            // its special-media fallback invokes p0 with drop-author=true, hide-caption=false, notify=true.
             // AccountInstance=h5/i5, factory=a(int).
             if (id == PROFILE_TELEGRAM_ANDROID_1340) return new RuntimeProfile(true,
                     "org.telegram.messenger.a", "b", "he7", "de7", "f", "b", 1, 4,
