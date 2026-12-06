@@ -349,10 +349,13 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         require(callbackIndex in runIndexes) { "Resolved callback index is not a Runnable.run() call" }
 
         val replacement = when {
+            currentPlus13430 -> {
+                // Plus 13.4.3.0 stores the actual expiry callback in E1 and uses
+                // t5() for timed/view-once media. D0 is only the transition callback.
+                "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runPlus13430SecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
+            }
             currentPlusCloseLayout -> {
-                // Use a single invoke here: the inline-smali lexer rejects the
-                // labelled multi-instruction replacement for Plus c(ZZ)Z.
-                // v0 is the verified viewer receiver and v1 is the selected expiry Runnable.
+                // Older Plus builds keep their separate D0/k4 callback layout.
                 "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runSecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
             }
             legacyPlusCloseLayout -> {
