@@ -402,9 +402,7 @@ public final class MorpheForwardingRuntime {
             // "drop author". DEX confirms the next flags are drop_media_captions
             // and isCopy. Forward keeps captions and isCopy=false.
             final boolean dropAuthor = !showSenderName;
-            final boolean dropMediaCaptions = false;
-            enqueueNativeForward(accountId, source, destinationChatId,
-                    dropAuthor, dropMediaCaptions, callback);
+            enqueueNativeForward(accountId, source, destinationChatId, dropAuthor, callback);
         }
 
         @Override public void copy(final int accountId, final ForwardingMessage source,
@@ -452,6 +450,8 @@ public final class MorpheForwardingRuntime {
                                     destinationChatId, mapping, loader)) {
                                 throw new NoSuchMethodException("Native webpage-preview COPY method not found");
                             }
+                            Log.i(TAG, "COPY native rich/webpage composer returned account=" + accountId
+                                    + " destination=" + destinationChatId);
                         } else if (mapping.currentR8 && isTextOrWebPagePreview(nativeMessage, mapping)) {
                             // Plain text COPY remains on Telegram's existing text composer.
                             // This path is already working and is intentionally not changed.
@@ -515,7 +515,7 @@ public final class MorpheForwardingRuntime {
 
         private void enqueueNativeForward(final int accountId, final ForwardingMessage source,
                                           final long destinationChatId, final boolean dropAuthor,
-                                          final boolean dropMediaCaptions, final ResultCallback callback) {
+                                          final ResultCallback callback) {
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {
@@ -533,15 +533,6 @@ public final class MorpheForwardingRuntime {
                                 ? currentForwardMethod(helperClass, mapping)
                                 : legacyForwardMethod(helperClass, nativeMessage.getClass());
                         ArrayList<Object> messages = new ArrayList<>(Collections.singletonList(nativeMessage));
-                        // DEX-confirmed p0 boolean order is:
-                        //   1) drop_author
-                        //   2) drop_media_captions
-                        //   3) isCopy (true only for Telegram's internal copy fallback)
-                        // The previous adapter shifted dropAuthor into slot 2, which
-                        // stripped captions while leaving sender attribution enabled.
-                        boolean nativeDropAuthor = dropAuthor;
-                        boolean nativeDropMediaCaptions = mapping.currentR8 ? dropMediaCaptions : false;
-                        boolean nativeIsCopy = false;
                         // Telegram's native forward API uses the same three flags as
                         // HushTelegram's verified 13.4.4 SendMessagesHelper.sendMessage call:
                         // (fromMyName/dropAuthor, hideCaption, notify). The third flag is
@@ -549,7 +540,7 @@ public final class MorpheForwardingRuntime {
                         // The optional reply target and MessageSuggestionParams are null for
                         // ordinary forwards; the source MessageObject is already in messages.
                         Object nativeResult = method.invoke(helper, messages, destinationChatId,
-                                nativeDropAuthor, false, true,
+                                dropAuthor, false, true,
                                 0, 0, null, -1, 0L, 0L, null);
                         // HushTelegram's current auto-forward adapter invokes this exact
                         // SendMessagesHelper.sendMessage(ArrayList, long, Z, Z, Z, ...): 0
