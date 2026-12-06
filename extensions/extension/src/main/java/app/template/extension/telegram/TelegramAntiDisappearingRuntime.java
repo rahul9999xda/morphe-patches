@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
 public final class TelegramAntiDisappearingRuntime {
     private TelegramAntiDisappearingRuntime() { }
 
-    /** Plus 13.4.3 stores the active MessageObject in w0 and expiry callback in E1; older Plus uses k4/D0. */
+    /** Older Plus builds use w0 (active MessageObject), k4() and D0 (close callback). */
     public static void runSecretMediaCloseCallback(Object viewer, Runnable callback) {
         if (callback == null) return;
         boolean secretMedia = false;
@@ -20,10 +20,7 @@ public final class TelegramAntiDisappearingRuntime {
                 Field messageField = findField(viewer.getClass(), "w0");
                 Object message = messageField == null ? null : messageField.get(viewer);
                 if (message != null) {
-                    // Plus 13.4.3.0 t5()Z covers timed and view-once media.
-                    // Retain k4()Z as the older Plus 13.4.0 compatibility fallback.
-                    Method classifier = findMethod(message.getClass(), "t5");
-                    if (classifier == null) classifier = findMethod(message.getClass(), "k4");
+                    Method classifier = findMethod(message.getClass(), "k4");
                     if (classifier != null) {
                         classifier.setAccessible(true);
                         secretMedia = Boolean.TRUE.equals(classifier.invoke(message));
@@ -32,7 +29,30 @@ public final class TelegramAntiDisappearingRuntime {
             }
         } catch (Throwable error) {
             android.util.Log.e("TelegramAntiDisappearingRuntime",
-                    "Could not classify Plus timed/view-once SecretMediaViewer message", error);
+                    "Could not classify legacy Plus SecretMediaViewer message", error);
+        }
+        if (!secretMedia) callback.run();
+    }
+
+    /** Plus 13.4.3.0 uses w0 and t5() to classify timed and view-once media. */
+    public static void runPlus13430SecretMediaCloseCallback(Object viewer, Runnable callback) {
+        if (callback == null) return;
+        boolean secretMedia = false;
+        try {
+            if (viewer != null) {
+                Field messageField = findField(viewer.getClass(), "w0");
+                Object message = messageField == null ? null : messageField.get(viewer);
+                if (message != null) {
+                    Method classifier = findMethod(message.getClass(), "t5");
+                    if (classifier != null) {
+                        classifier.setAccessible(true);
+                        secretMedia = Boolean.TRUE.equals(classifier.invoke(message));
+                    }
+                }
+            }
+        } catch (Throwable error) {
+            android.util.Log.e("TelegramAntiDisappearingRuntime",
+                    "Could not classify Plus 13.4.3.0 SecretMediaViewer message", error);
         }
         if (!secretMedia) callback.run();
     }
