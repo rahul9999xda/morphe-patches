@@ -11,7 +11,7 @@ import java.lang.reflect.Method;
 public final class TelegramAntiDisappearingRuntime {
     private TelegramAntiDisappearingRuntime() { }
 
-    /** Plus 13.4.0/13.4.3 stores the active MessageObject in w0 and callback in D0. */
+    /** Plus 13.4.3 stores the active MessageObject in w0 and expiry callback in E1; older Plus uses k4/D0. */
     public static void runSecretMediaCloseCallback(Object viewer, Runnable callback) {
         if (callback == null) return;
         boolean secretMedia = false;
