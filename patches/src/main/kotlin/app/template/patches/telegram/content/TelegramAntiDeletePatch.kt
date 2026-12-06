@@ -392,19 +392,25 @@ val telegramAntiDeletePatch = bytecodePatch(
                 )) {
                     "Remote-delete addAll result is consumed; refusing an unsafe replacement"
                 }
-                Triple(mapLookupIndex, registers, mapReference)
+                val removalIndex = index - 1
+                require(removalIndex > mapLookupIndex + 1) {
+                    "Delete-map removal must follow the optional get-or-create list path"
+                }
+                Triple(removalIndex, registers, mapReference)
             }
             require(deleteMapRemovalSites.map { it.first }.distinct().size == deleteMapRemovalSites.size) {
-                "Multiple remote-delete ID appends unexpectedly share one delete-map lookup"
+                "Multiple remote-delete ID appends unexpectedly share one delete-map removal site"
             }
-            // Remove the key immediately after its lookup, while the original wide
-            // key registers are still live. The returned ArrayList remains in its
-            // destination register, but is now detached from the delete map; Telegram
-            // can finish processing the local list without publishing a remote-delete
-            // entry. Replacing addAll at its later site reused registers that Telegram
-            // had already recycled for an ArrayList, producing ART VerifyError:
-            // "register v3 has type ArrayList but expected Long".
-            deleteMapRemovalSites.sortedByDescending { it.first }.forEach { (lookupIndex, registers, mapReference) ->
+            // Remove the key at the merge point immediately before Telegram loads
+            // the update's message-ID list. The f(J) lookup may return null; in that
+            // case Telegram calls its t(Lcd6;J)ArrayList helper (or Plus p(...))
+            // to create/store the list. Removing immediately after f/p is too early:
+            // the helper can recreate the map entry, and the downstream worker then
+            // still receives the delete IDs. At this merge point both the existing-
+            // list and newly-created-list branches converge, while the map and wide
+            // key registers are still live. The local ArrayList remains usable for
+            // pts/update processing, but the map no longer publishes a delete entry.
+            deleteMapRemovalSites.sortedByDescending { it.first }.forEach { (removalIndex, registers, mapReference) ->
                 val removeMethod = mapRemoveFingerprint?.methodOrNull
                 if (removeMethod != null) {
                     require(removeMethod.accessFlags and 0x8 == 0) {
@@ -419,7 +425,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                 val removeOwner = removeMethod?.definingClass ?: expectedMapClass
                 val removeName = removeMethod?.name ?: "l"
                 currentR8UpdateMethod.addInstructions(
-                    lookupIndex + 2,
+                    removalIndex,
                     "invoke-virtual {${registers.joinToString(", ") { "v$it" }}}, ${removeOwner}->${removeName}(J)V",
                 )
             }
