@@ -3975,7 +3975,7 @@ val TelegramPlus13430GetSponsoredMessagesFingerprint = Fingerprint(
 val TelegramPlus13430SecretMediaViewerCloseFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "c", returnType = "Z",
     parameters = listOf("Z", "Z"),
-    // Plus 13.4.3.0 uses w0 (active Lhf8; MessageObject) and D0 (close Runnable).
+    // Plus 13.4.3.0 uses w0 (active Lhf8; MessageObject) and E1 (expiry callback Runnable).
     // Match the DEX body directly: the callback uses invoke-interface Runnable.run(),
     // which is not reliably covered by the generic methodCall filter in this patcher.
     custom = { method, _ ->
@@ -3990,7 +3990,7 @@ val TelegramPlus13430SecretMediaViewerCloseFingerprint = Fingerprint(
             val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
             instruction.opcode == Opcode.IGET_OBJECT &&
                 reference?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
-                reference.name == "D0" && reference.type == "Ljava/lang/Runnable;"
+                reference.name == "E1" && reference.type == "Ljava/lang/Runnable;"
         }
         val hasRunnableRun = instructions.any { instruction ->
             val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
