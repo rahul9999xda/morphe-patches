@@ -530,19 +530,18 @@ public final class MorpheForwardingRuntime {
                         // NOT an isCopy flag: it must be true for a normal immediate send.
                         // The optional reply target and MessageSuggestionParams are null for
                         // ordinary forwards; the source MessageObject is already in messages.
-                        Object localMessageId = method.invoke(helper, messages, destinationChatId,
+                        Object nativeResult = method.invoke(helper, messages, destinationChatId,
                                 nativeDropAuthor, false, true,
                                 0, 0, null, -1, 0L, 0L, null);
-                        // HushTelegram's verified q0/sendMessage adapter treats its
-                        // 13.3.1 return value as a status: 0 means accepted, nonzero refused.
-                        // The 13.4.x p0 overload has a separately audited local-message-ID
-                        // return contract, so do not interpret its ID as a Boolean/status.
-                        if ("q0".equals(mapping.forwardMethod)) {
-                            int sendResult = ((Number) localMessageId).intValue();
-                            if (sendResult != 0) {
-                                throw new IllegalStateException(
-                                        "Telegram refused the native forward request (code " + sendResult + ")");
-                            }
+                        // HushTelegram's current auto-forward adapter invokes this exact
+                        // SendMessagesHelper.sendMessage(ArrayList, long, Z, Z, Z, ...): 0
+                        // means Telegram accepted the forward; nonzero means it refused it.
+                        // The 13.4.x R8 p0 method retains that same original descriptor and
+                        // return contract. Never report a nonzero result as a queued send.
+                        int sendResult = ((Number) nativeResult).intValue();
+                        if (sendResult != 0) {
+                            throw new IllegalStateException(
+                                    "Telegram refused the native forward request (code " + sendResult + ")");
                         }
                         if (callback != null) callback.onQueued();
                     } catch (Throwable error) {
