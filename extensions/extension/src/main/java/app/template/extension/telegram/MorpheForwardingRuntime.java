@@ -534,13 +534,22 @@ public final class MorpheForwardingRuntime {
                         // (dropAuthor, dropMediaCaptions, isCopy) order.
                         Object localMessageId;
                         if ("q0".equals(mapping.forwardMethod)) {
+                            // HushTelegram's verified SendMessagesHelper.sendMessage call
+                            // establishes the q0 order as (fromMyName, hideCaption, notify).
+                            // The reply MessageObject must be null and quickReplyShortcutId
+                            // must be -1; passing the source MessageObject here turns the
+                            // automation into a reply-style send instead of a normal forward.
                             localMessageId = method.invoke(helper, messages, destinationChatId,
-                                    false, nativeDropAuthor, nativeDropMediaCaptions,
-                                    0, 0, nativeMessage, 0, 0L, 0L, options);
+                                    nativeDropAuthor, false, true,
+                                    0, 0, null, -1, 0L, 0L, options);
                         } else {
+                            // The 13.4.x p0 overload has its DEX-verified order:
+                            // (dropAuthor, dropMediaCaptions, isCopy). Its trailing
+                            // MessageObject is the optional reply target, not the source;
+                            // the source is already present in the messages list.
                             localMessageId = method.invoke(helper, messages, destinationChatId,
                                     nativeDropAuthor, nativeDropMediaCaptions, nativeIsCopy,
-                                    0, 0, nativeMessage, 0, 0L, 0L, options);
+                                    0, 0, null, -1, 0L, 0L, options);
                         }
                         // The native forward method returns a local message identifier (Int),
                         // not a Boolean success flag. Do not reject zero/negative IDs: Telegram's
@@ -654,7 +663,13 @@ public final class MorpheForwardingRuntime {
                 for (Class<?> type = media.getClass(); type != null && type != Object.class;
                      type = type.getSuperclass()) {
                     String mediaName = type.getName().toLowerCase(java.util.Locale.ROOT);
-                    if (mediaName.contains("tl_messagemediawebpage") || mediaName.contains("webpage")) {
+                    // Telegram stores ordinary text messages with a non-null
+                    // TL_messageMediaEmpty instance. Treating only null media as text
+                    // sent these through b0(MessageObject, ...) instead of the native
+                    // standalone Z(...) text composer on 13.4.3/13.4.4.
+                    if (mediaName.contains("tl_messagemediaempty")
+                            || mediaName.contains("tl_messagemediawebpage")
+                            || mediaName.contains("webpage")) {
                         return true;
                     }
                     Field webpageField = findField(type, "webpage");
