@@ -353,7 +353,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 // Use a single invoke here: the inline-smali lexer rejects the
                 // labelled multi-instruction replacement for Plus c(ZZ)Z.
                 // v0 is the verified viewer receiver and v1 is the D0 Runnable.
-                "invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheSettingsEntry;->runSecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
+                "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runSecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
             }
             legacyPlusCloseLayout -> {
                 // Historical Plus synthetic close animation receives its active
@@ -373,7 +373,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 // 13.4.4 Normal Android/Web use SecretMediaViewer.g0 and
                 // MessageObject.n5(). Use a single-instruction Java bridge rather
                 // than a multi-line replaceInstruction() payload.
-                "invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheSettingsEntry;->runTelegramSecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
+                "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runTelegramSecretMediaCloseCallback(Ljava/lang/Object;Ljava/lang/Runnable;)V"
             }
             else -> {
             val messageClass = messageClassifier.definingClass
