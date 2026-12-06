@@ -117,7 +117,7 @@ private val needDrawBluredPreviewFingerprint = Fingerprint(
 @Suppress("unused")
 val telegramAntiDisappearingMediaPatch = bytecodePatch(
     name = "Anti-disappearing media",
-    description = "Keeps secret media in local storage after viewing without disabling Telegram's media viewer or read-state setup.",
+    description = "Keeps timed and view-once media locally after viewer close; pair with Anti-delete to retain the message after Telegram's server-side TTL deletion update.",
 ) {
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
