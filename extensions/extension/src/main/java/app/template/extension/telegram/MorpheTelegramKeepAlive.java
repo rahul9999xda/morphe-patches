@@ -189,7 +189,13 @@ public final class MorpheTelegramKeepAlive {
                         .edit().putBoolean(OWNED, false).apply();
                 Log.i(TAG, "Telegram background connection setting was changed by the user; "
                         + "Morphe will leave it unchanged when automation is disabled");
-                applyInTelegram(app);
+                if (!backgroundConnectionEnabled(app) && wasInFront) {
+                    Intent stop = new Intent().setClassName(app, "org.telegram.messenger.NotificationsService");
+                    app.stopService(stop);
+                    wasInFront = false;
+                } else {
+                    applyInTelegram(app);
+                }
             };
             telegram.registerOnSharedPreferenceChangeListener(preferenceListener);
         }
