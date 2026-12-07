@@ -77,7 +77,7 @@ public final class MorpheTelegramKeepAlive {
         if (service == null) return;
         try {
             boolean promised = intent != null && intent.getBooleanExtra(IN_FRONT, false);
-            boolean enabled = automationEnabled(service);
+            boolean enabled = automationEnabled(service) && backgroundConnectionEnabled(service);
             if (promised || (intent == null && enabled)) {
                 enterForeground(service, true);
             } else if (wasInFront && !enabled) {
@@ -139,6 +139,7 @@ public final class MorpheTelegramKeepAlive {
     private static void enableOwnConnection(Context context) {
         try {
             SharedPreferences telegram = context.getSharedPreferences(TELEGRAM_PREFS, Context.MODE_PRIVATE);
+            registerPreferenceListener(context, telegram);
             if (telegram.contains(KEEP_ALIVE) || telegram.contains(BACKGROUND_CONNECTION)) {
                 boolean bothOn = telegram.getBoolean(KEEP_ALIVE, false)
                         && telegram.getBoolean(BACKGROUND_CONNECTION, false);
@@ -153,7 +154,6 @@ public final class MorpheTelegramKeepAlive {
 
             SharedPreferences ours = context.getSharedPreferences(OWN_PREFS, Context.MODE_PRIVATE);
             if (!ours.getBoolean(OWNED, false)) {
-                registerPreferenceListener(context, telegram);
                 writingTelegramPreferences = true;
                 boolean saved;
                 try {
@@ -189,6 +189,7 @@ public final class MorpheTelegramKeepAlive {
                         .edit().putBoolean(OWNED, false).apply();
                 Log.i(TAG, "Telegram background connection setting was changed by the user; "
                         + "Morphe will leave it unchanged when automation is disabled");
+                applyInTelegram(app);
             };
             telegram.registerOnSharedPreferenceChangeListener(preferenceListener);
         }
@@ -222,6 +223,16 @@ public final class MorpheTelegramKeepAlive {
         }
     }
 
+    private static boolean backgroundConnectionEnabled(Context context) {
+        try {
+            SharedPreferences telegram = context.getSharedPreferences(TELEGRAM_PREFS, Context.MODE_PRIVATE);
+            return telegram.getBoolean(KEEP_ALIVE, false)
+                    && telegram.getBoolean(BACKGROUND_CONNECTION, false);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
     private static boolean automationEnabled(Context context) {
         try {
             return new SharedPreferencesForwardingRuleStore(context.getApplicationContext()).isEnabled();
@@ -231,11 +242,7 @@ public final class MorpheTelegramKeepAlive {
     }
 
     private static boolean wanted(Context context, ComponentName service) {
-        if (!automationEnabled(context) || service == null) return false;
-        SharedPreferences telegram = context.getSharedPreferences(TELEGRAM_PREFS, Context.MODE_PRIVATE);
-        if (!telegram.getBoolean(KEEP_ALIVE, false)
-                || !telegram.getBoolean(BACKGROUND_CONNECTION, false)) {
-            Log.i(TAG, "Telegram background connection preferences are disabled; not promoting NotificationsService");
+        if (!automationEnabled(context) || !backgroundConnectionEnabled(context) || service == null) {
             return false;
         }
         if (Build.VERSION.SDK_INT < 34) return true;
