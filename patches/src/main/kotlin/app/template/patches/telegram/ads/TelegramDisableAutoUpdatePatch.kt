@@ -116,8 +116,16 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
         // Web 13.4.4 has a separate update banner/progress view. Hiding only the
         // modal presenter leaves the bottom update banner visible after a cached
         // update has already been received.
-        Telegram1344UpdateAppUpdateViewsWebFingerprint.methodOrNull?.addInstructions(0, "return-void")
-        Telegram1344UpdateFileProgressWebFingerprint.methodOrNull?.addInstructions(0, "return-void")
+        if (current1344WebUpdateMethod != null) {
+            val updateBanner = requireNotNull(Telegram1344UpdateAppUpdateViewsWebFingerprint.methodOrNull) {
+                "Telegram Web 13.4.4 update banner method Lp4c.updateAppUpdateViews(I,Z)V was not found"
+            }
+            val updateProgress = requireNotNull(Telegram1344UpdateFileProgressWebFingerprint.methodOrNull) {
+                "Telegram Web 13.4.4 update progress method Lp4c.updateFileProgress(Object[])V was not found"
+            }
+            updateBanner.addInstructions(0, "return-void")
+            updateProgress.addInstructions(0, "return-void")
+        }
 
         val webUpdateStore = Telegram1343UpdateObjectStoreWebFingerprint.methodOrNull
         if (webUpdateStore != null && current1344WebUpdateMethod == null) {
@@ -144,8 +152,15 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
         // availability predicate also resolves. The old if/else skipped these
         // writes whenever that predicate existed, allowing cached Android 13.4.4
         // update data to repopulate the popup and persistent update banner.
+        val current1344AndroidUpdateStores =
+            Telegram1344UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty()
+        if (Telegram1344UpdateObjectStoreAndroidFingerprint.methodOrNull != null) {
+            require(current1344AndroidUpdateStores.isNotEmpty()) {
+                "Telegram 13.4.4 Android update cache field Lj8a.e1 had no writable instructions"
+            }
+        }
         val updateStores = (
-            Telegram1344UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
+            current1344AndroidUpdateStores +
                 Telegram1343UpdateObjectStoreAndroidFingerprint.matchAllOrNull().orEmpty() +
                 // Web 13.4.3 is handled by suppressing h25.run(); never clear
                 // its TL_help_appUpdate object because that callback requires it.
