@@ -23,7 +23,7 @@ public final class ForwardingCoordinator {
     private final Executor copyExecutor;
     private final Set<String> inFlight = Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
     private final LinkedHashSet<String> recentlyDispatched = new LinkedHashSet<>();
-    private static final int MAX_RECENT_KEYS = 2048;
+    private static final int MAX_RECENT_KEYS = 8192;
     private volatile boolean running;
 
     /** Backward-compatible constructor; older callers intentionally share one delivery queue. */
