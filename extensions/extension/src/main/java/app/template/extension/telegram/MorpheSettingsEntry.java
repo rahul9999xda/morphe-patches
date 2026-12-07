@@ -199,7 +199,8 @@ public final class MorpheSettingsEntry {
 
     /** Resource ID of the bundled green Morphe M mark on a white tile. */
     public static int nativeSettingsIconResourceId() {
-        return resolveSettingsIconResource(null, android.R.drawable.ic_menu_manage);
+        Context context = resolveTelegramApplicationContext(null);
+        return resolveSettingsIconResource(context, android.R.drawable.ic_menu_manage);
     }
 
     /**
@@ -589,17 +590,31 @@ public final class MorpheSettingsEntry {
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {
-        // Resolve the extension-owned drawable through its generated R class first.
-        // Looking it up under Telegram's package name can return 0 when the extension
-        // namespace differs, silently falling back to Telegram's original Settings icon.
+        // Extension drawables are merged into the host Telegram package at patch time.
+        // Resolve through the live host Resources first: a library R value can be stale
+        // after Morphe's resource table is merged/remapped into the APK.
+        if (context != null) {
+            try {
+                int hostResource = context.getResources().getIdentifier(
+                        "morphe_settings_icon", "drawable", context.getPackageName());
+                if (hostResource != 0) {
+                    android.util.Log.i("MorpheSettingsEntry", "Resolved Morphe icon from host resources: "
+                            + context.getPackageName() + " id=0x" + Integer.toHexString(hostResource));
+                    return hostResource;
+                }
+            } catch (Throwable error) {
+                android.util.Log.w("MorpheSettingsEntry", "Could not resolve Morphe icon from host resources", error);
+            }
+        }
         try {
             int resource = app.template.extension.R.drawable.morphe_settings_icon;
-            if (resource != 0) return resource;
-        } catch (Throwable ignored) { }
-        if (context != null) {
-            int resource = context.getResources().getIdentifier(
-                    "morphe_settings_icon", "drawable", "app.template.extension");
-            if (resource != 0) return resource;
+            if (resource != 0) {
+                android.util.Log.i("MorpheSettingsEntry", "Resolved Morphe icon from extension R id=0x"
+                        + Integer.toHexString(resource));
+                return resource;
+            }
+        } catch (Throwable error) {
+            android.util.Log.w("MorpheSettingsEntry", "Extension R drawable lookup failed", error);
         }
         return fallback != 0 ? fallback : android.R.drawable.ic_menu_manage;
     }
