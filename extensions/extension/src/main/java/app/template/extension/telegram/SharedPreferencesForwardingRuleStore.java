@@ -123,8 +123,9 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
             while (metrics.hasNext()) {
                 String metric = metrics.next();
                 if (!("automation".equals(metric) || "forwardQueued".equals(metric)
-                        || "copyQueued".equals(metric) || "forwarded".equals(metric)
-                        || "copied".equals(metric) || "failed".equals(metric))) continue;
+                        || "copyQueued".equals(metric) || "copySkipped".equals(metric)
+                        || "forwarded".equals(metric) || "copied".equals(metric)
+                        || "failed".equals(metric))) continue;
                 Object raw = values.opt(metric);
                 if (!(raw instanceof Number)) throw new JSONException("Invalid counter " + metric + " for rule " + id);
                 double number = ((Number) raw).doubleValue();
