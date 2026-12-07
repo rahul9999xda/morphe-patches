@@ -227,7 +227,7 @@ public final class MorpheSettingsEntry {
             }
             // Keep Settings usable on an unforeseen host layout, but make the
             // missing Account anchor explicit instead of silently claiming exact placement.
-            insertBeforeAccountSettingsRow(rows, morpheRow);
+            rows.add(0, morpheRow);
             android.util.Log.w("MorpheSettingsEntry",
                     "Account row ID 1 was not present; inserted Morphe Settings at index 0 as fallback");
         } catch (Throwable error) {
@@ -474,7 +474,7 @@ public final class MorpheSettingsEntry {
             constructor.setAccessible(true);
             Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE,
                     icon, new SettingsAction(adapter, context));
-            rows.add(0, morpheRow);
+            insertBeforeAccountSettingsRow(rows, morpheRow);
             // This legacy adapter is not a RecyclerView.Adapter: its inherited
             // public f()V dispatches the android.database.Observable notification.
             // Calling f() is required after mutating w or the row can remain invisible.
@@ -550,7 +550,7 @@ public final class MorpheSettingsEntry {
                 colorField.setLong(morpheRow, colorField.getLong(row));
                 break;
             }
-            rows.add(0, morpheRow);
+            insertBeforeAccountSettingsRow(rows, morpheRow);
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry", "Could not append Web Settings row", error);
         }
