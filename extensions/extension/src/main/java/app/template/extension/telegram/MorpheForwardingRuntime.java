@@ -531,6 +531,28 @@ public final class MorpheForwardingRuntime {
                             }
                             Log.i(TAG, "COPY native MessageObject composer returned account=" + accountId
                                     + " destination=" + destinationChatId);
+                        } else if (mapping.currentR8 && !isTextOrWebPagePreview(nativeMessage, mapping)) {
+                            // Copy mode is Telegram's text copy/paste operation, not a media
+                            // forward. For a photo/video/document with a caption, copy the
+                            // caption text (including MessageObject formatting spans) through
+                            // Telegram's standalone Z(...) composer and deliberately omit the
+                            // attachment. A media-only message has no copyable payload and is
+                            // counted as skipped rather than being reported as a send failure.
+                            CharSequence caption = readNativeRichText(nativeMessage, mapping);
+                            if (caption == null || caption.toString().trim().isEmpty()) {
+                                Log.i(TAG, "COPY skipped media-only message without caption source="
+                                        + source.getSourceChatId() + " message=" + source.getMessageId()
+                                        + " destination=" + destinationChatId);
+                                if (callback != null) callback.onSkipped("media-only message has no text caption");
+                                return;
+                            }
+                            if (!tryNativeTextCopy(helperClass, nativeMessage, caption,
+                                    destinationChatId, accountId, mapping, loader)) {
+                                throw new NoSuchMethodException("Telegram native text composer unavailable for media caption COPY");
+                            }
+                            Log.i(TAG, "COPY media caption text composer returned account=" + accountId
+                                    + " destination=" + destinationChatId + " chars=" + caption.length()
+                                    + " attachment=omitted");
                         } else if (mapping.currentR8 && (isWebPagePreview(nativeMessage, mapping)
                                 || hasNativeEntities(nativeMessage, mapping))) {
                             // Webpage previews and messages with native formatting/link entities
@@ -658,6 +680,24 @@ public final class MorpheForwardingRuntime {
                     }
                 }
             }, callback, "Forward");
+        }
+
+        private static boolean tryNativeTextCopy(Class<?> helperClass, Object nativeMessage,
+                                                     CharSequence richText, long destinationChatId,
+                                                     int accountId, RuntimeProfile mapping,
+                                                     ClassLoader loader) throws Exception {
+            if (richText == null || richText.length() == 0) return false;
+            Class<?> accountClass = Class.forName(mapping.accountInstanceClass, false, loader);
+            Object account = accountClass.getMethod(mapping.accountInstanceFactory, int.class)
+                    .invoke(null, accountId);
+            Method textCopy = helperClass.getDeclaredMethod(mapping.copyMethod, accountClass,
+                    CharSequence.class, long.class, long.class, boolean.class, int.class, int.class);
+            if (!java.lang.reflect.Modifier.isStatic(textCopy.getModifiers())) {
+                throw new NoSuchMethodException("Telegram native text composer is not static: " + mapping.copyMethod);
+            }
+            textCopy.setAccessible(true);
+            textCopy.invoke(null, account, richText, destinationChatId, 0L, false, 0, 0);
+            return true;
         }
 
         private static CharSequence readNativeRichText(Object nativeMessage, RuntimeProfile mapping) {
