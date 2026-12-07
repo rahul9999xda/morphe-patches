@@ -3,6 +3,9 @@ package app.template.patches.telegram.signature
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.patch.ApkFileType
+import app.morphe.patcher.patch.AppTarget
+import app.morphe.patcher.patch.Compatibility
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
@@ -16,6 +19,14 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val PLUS_CLONE_SIGNATURE_HASH = "7907B891941A"
+
+private val PLUS_13430_STARTUP_COMPATIBILITY = Compatibility(
+    name = "Telegram Plus",
+    packageName = "org.telegram.plus",
+    apkFileType = ApkFileType.APK,
+    appIconColor = 0x2CA5E0,
+    targets = listOf(AppTarget(version = "13.4.3.0", versionCode = 22798)),
+)
 
 /**
  * Plus 13.4.3.0 build 22798 computes its signing-certificate hash in u2a.p() and checks
@@ -139,7 +150,7 @@ val telegramPlusStartupLocationLockRepairPatch = bytecodePatch(
     description = "Defers the Plus LocationController main-thread post until its singleton class monitor is released, preventing the startup MessageQueue lock inversion.",
     default = true,
 ) {
-    compatibleWith(TELEGRAM_PLUS_COMPATIBILITY)
+    compatibleWith(PLUS_13430_STARTUP_COMPATIBILITY)
     extendWith("extensions/extension.mpe")
 
     execute {
