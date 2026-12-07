@@ -225,10 +225,17 @@ public final class MorpheForwardingRuntime {
                     if (executor.isShutdown()) {
                         throw new java.util.concurrent.RejectedExecutionException(name + " executor is shut down");
                     }
-                    // A burst must apply backpressure, not drop a message because a small
-                    // 128-item queue filled while multiple destinations were being scheduled.
-                    Log.w(TAG, name + " queue saturated; applying caller-runs backpressure");
-                    command.run();
+                    // Preserve the single-worker send order under bursts. Block the producer
+                    // until capacity is available rather than dropping or concurrently running
+                    // a send on the caller thread.
+                    Log.w(TAG, name + " queue saturated; applying producer backpressure");
+                    try {
+                        executor.getQueue().put(command);
+                    } catch (InterruptedException interrupted) {
+                        Thread.currentThread().interrupt();
+                        throw new java.util.concurrent.RejectedExecutionException(
+                                name + " queue backpressure interrupted", interrupted);
+                    }
                 });
     }
 
