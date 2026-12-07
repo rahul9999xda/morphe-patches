@@ -3733,6 +3733,26 @@ val Telegram1344ShowAppUpdateWebFingerprint = Fingerprint(
     parameters = listOf("I", "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;", "Z"),
 )
 
+// Telegram Android 13.4.4 (74071) persists the update object in Lj8a.e1.
+// This exact DEX field write is retained separately from the 13.4.3 profile.
+val Telegram1344UpdateObjectStoreAndroidFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(
+        definingClass = "Lj8a;", name = "e1",
+        type = "Lorg/telegram/tgnet/TLRPC\\$TL_help_appUpdate;",
+        opcode = Opcode.SPUT_OBJECT,
+    )),
+)
+
+// Telegram Web 13.4.4 update banner and progress views.
+val Telegram1344UpdateAppUpdateViewsWebFingerprint = Fingerprint(
+    definingClass = "Lp4c;", name = "updateAppUpdateViews", returnType = "V",
+    parameters = listOf("I", "Z"),
+)
+val Telegram1344UpdateFileProgressWebFingerprint = Fingerprint(
+    definingClass = "Lp4c;", name = "updateFileProgress", returnType = "V",
+    parameters = listOf("[Ljava/lang/Object;"),
+)
+
 // Telegram / Telegram Web 13.4.4 integrity callback and certificate constructor.
 val Telegram1344SafetyNetCheckAndroidFingerprint = Fingerprint(
     definingClass = "Lvc6;", name = "u1", returnType = "V",
