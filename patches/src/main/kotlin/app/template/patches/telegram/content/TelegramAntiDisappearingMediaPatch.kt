@@ -34,27 +34,6 @@ import app.template.patches.telegram.TelegramPlus13400MessageObjectSecretMediaFi
 import app.template.patches.telegram.TelegramPlus13430MessageObjectSecretMediaFingerprint
 import app.template.patches.telegram.TelegramPlus13430SecretMediaViewerCloseFingerprint
 
-/** Plus Messenger 13.4.3.0 build 22791 mapping from the maintained Plus reference patches. */
-private val telegramPlus13430ReferenceMessageObjectSecretMediaFingerprint = Fingerprint(
-    definingClass = "Lif8;",
-    name = "p4",
-    returnType = "Z",
-    parameters = emptyList(),
-)
-
-private val telegramPlus13430ReferenceSecretMediaViewerCloseFingerprint = Fingerprint(
-    definingClass = "Lzpb;",
-    name = "onAnimationEnd",
-    returnType = "V",
-    parameters = listOf("Landroid/animation/Animator;"),
-    filters = listOf(
-        methodCall(
-            definingClass = "Ljava/lang/Runnable;",
-            name = "run",
-            returnType = "V",
-        ),
-    ),
-)
 import app.template.patches.telegram.Telegram1341SecretMediaViewerCloseAndroidFingerprint
 import app.template.patches.telegram.Telegram1341SecretMediaViewerCloseWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400SecretMediaViewerCloseFingerprint
@@ -79,6 +58,28 @@ import app.template.patches.telegram.TelegramPlus13221R8MessageObjectIsSecretMed
 import app.template.patches.telegram.TelegramR8SecretMediaViewerCloseFingerprint
 import app.template.patches.telegram.TelegramPlusR8SecretMediaViewerCloseFingerprint
 import app.template.patches.telegram.TelegramPlus13221R8SecretMediaViewerCloseFingerprint
+
+/** Plus Messenger 13.4.3.0 build 22791 mapping from the maintained Plus reference patches. */
+private val telegramPlus13430ReferenceMessageObjectSecretMediaFingerprint = Fingerprint(
+    definingClass = "Lif8;",
+    name = "p4",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+private val telegramPlus13430ReferenceSecretMediaViewerCloseFingerprint = Fingerprint(
+    definingClass = "Lzpb;",
+    name = "onAnimationEnd",
+    returnType = "V",
+    parameters = listOf("Landroid/animation/Animator;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Ljava/lang/Runnable;",
+            name = "run",
+            returnType = "V",
+        ),
+    ),
+)
 
 private val isSecretMediaInstanceFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/MessageObject;",
