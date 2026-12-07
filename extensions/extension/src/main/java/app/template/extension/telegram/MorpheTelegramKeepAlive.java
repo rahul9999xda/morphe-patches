@@ -44,6 +44,8 @@ public final class MorpheTelegramKeepAlive {
     private static final AtomicBoolean CALLBACKS_REGISTERED = new AtomicBoolean();
     private static volatile ComponentName waiting;
     private static volatile boolean wasInFront;
+    private static volatile boolean writingTelegramPreferences;
+    private static volatile SharedPreferences.OnSharedPreferenceChangeListener preferenceListener;
 
     private MorpheTelegramKeepAlive() { }
 
@@ -127,8 +129,9 @@ public final class MorpheTelegramKeepAlive {
             enableOwnConnection(app);
         } else {
             waiting = null;
+            disableOwnConnection(app);
             // Re-run Telegram's own start method so a service that Morphe promoted can step
-            // back out of foreground mode. Telegram's connection preferences are left intact.
+            // back out of foreground mode or stop if Morphe restored Telegram's defaults.
             applyInTelegram(app);
         }
     }
@@ -150,10 +153,17 @@ public final class MorpheTelegramKeepAlive {
 
             SharedPreferences ours = context.getSharedPreferences(OWN_PREFS, Context.MODE_PRIVATE);
             if (!ours.getBoolean(OWNED, false)) {
-                boolean saved = telegram.edit()
-                        .putBoolean(KEEP_ALIVE, true)
-                        .putBoolean(BACKGROUND_CONNECTION, true)
-                        .commit();
+                registerPreferenceListener(context, telegram);
+                writingTelegramPreferences = true;
+                boolean saved;
+                try {
+                    saved = telegram.edit()
+                            .putBoolean(KEEP_ALIVE, true)
+                            .putBoolean(BACKGROUND_CONNECTION, true)
+                            .commit();
+                } finally {
+                    writingTelegramPreferences = false;
+                }
                 if (!saved) {
                     Log.w(TAG, "Could not enable Telegram's own background connection preferences");
                     return;
@@ -164,6 +174,51 @@ public final class MorpheTelegramKeepAlive {
             applyInTelegram(context);
         } catch (Throwable error) {
             Log.e(TAG, "Could not enable Telegram's own background connection", error);
+        }
+    }
+
+    private static void registerPreferenceListener(Context context, SharedPreferences telegram) {
+        if (preferenceListener != null) return;
+        synchronized (MorpheTelegramKeepAlive.class) {
+            if (preferenceListener != null) return;
+            final Context app = context.getApplicationContext();
+            preferenceListener = (preferences, key) -> {
+                if (writingTelegramPreferences) return;
+                if (!KEEP_ALIVE.equals(key) && !BACKGROUND_CONNECTION.equals(key)) return;
+                app.getSharedPreferences(OWN_PREFS, Context.MODE_PRIVATE)
+                        .edit().putBoolean(OWNED, false).apply();
+                Log.i(TAG, "Telegram background connection setting was changed by the user; "
+                        + "Morphe will leave it unchanged when automation is disabled");
+            };
+            telegram.registerOnSharedPreferenceChangeListener(preferenceListener);
+        }
+    }
+
+    /** Restore Telegram defaults only if Morphe enabled both switches and the user did not change them. */
+    private static void disableOwnConnection(Context context) {
+        try {
+            SharedPreferences ours = context.getSharedPreferences(OWN_PREFS, Context.MODE_PRIVATE);
+            if (!ours.getBoolean(OWNED, false)) return;
+            SharedPreferences telegram = context.getSharedPreferences(TELEGRAM_PREFS, Context.MODE_PRIVATE);
+            boolean restored = false;
+            if (telegram.getBoolean(KEEP_ALIVE, false)
+                    && telegram.getBoolean(BACKGROUND_CONNECTION, false)) {
+                writingTelegramPreferences = true;
+                try {
+                    restored = telegram.edit().remove(KEEP_ALIVE).remove(BACKGROUND_CONNECTION).commit();
+                } finally {
+                    writingTelegramPreferences = false;
+                }
+            }
+            ours.edit().remove(OWNED).commit();
+            if (restored && wasInFront) {
+                Intent stop = new Intent().setClassName(context, "org.telegram.messenger.NotificationsService");
+                context.stopService(stop);
+                wasInFront = false;
+                Log.i(TAG, "Restored Telegram's default connection settings and stopped Morphe's foreground connection");
+            }
+        } catch (Throwable error) {
+            Log.e(TAG, "Could not restore Telegram's original background connection settings", error);
         }
     }
 
