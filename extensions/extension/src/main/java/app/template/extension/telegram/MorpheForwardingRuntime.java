@@ -121,6 +121,7 @@ public final class MorpheForwardingRuntime {
             }
             MorpheRulesBackup.schedule(context);
             if (store == null) store = new SharedPreferencesForwardingRuleStore(context);
+            if (store.isEnabled()) startBackgroundKeepAlive(context);
             updateRuntimeStatus("Registering Telegram message listener");
             if (coordinator == null) {
                 // Keep event matching ordered, but isolate the two delivery modes. A slow
@@ -175,6 +176,37 @@ public final class MorpheForwardingRuntime {
             installed = false;
             updateRuntimeStatus("Listener setup failed: " + unwrap(error).getClass().getSimpleName());
             scheduleInstallRetry(profile);
+        }
+    }
+
+    /**
+     * Keeps Telegram's in-process NotificationCenter listener alive while automation is enabled.
+     * The foreground service does not perform forwarding itself; it keeps the host process
+     * eligible to remain running so the registered listener/coordinator can receive updates.
+     */
+    public static void setAutomationEnabled(Context context, boolean enabled) {
+        if (context == null) return;
+        if (enabled) startBackgroundKeepAlive(context.getApplicationContext());
+        else {
+            try { context.getApplicationContext().stopService(
+                    new Intent(context.getApplicationContext(), MorpheForwardingKeepAliveService.class)); }
+            catch (Throwable error) {
+                updateRuntimeStatus("Could not stop background automation service: "
+                        + error.getClass().getSimpleName());
+            }
+        }
+    }
+
+    private static void startBackgroundKeepAlive(Context context) {
+        try {
+            Intent intent = new Intent(context, MorpheForwardingKeepAliveService.class);
+            if (android.os.Build.VERSION.SDK_INT >= 26) context.startForegroundService(intent);
+            else context.startService(intent);
+        } catch (Throwable error) {
+            updateRuntimeStatus("Background service could not start: "
+                    + error.getClass().getSimpleName()
+                    + ". Keep Telegram open and check system background restrictions.");
+            Log.e(TAG, "Could not start forwarding keep-alive service", error);
         }
     }
 
