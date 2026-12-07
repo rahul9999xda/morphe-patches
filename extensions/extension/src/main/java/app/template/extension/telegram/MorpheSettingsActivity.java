@@ -206,6 +206,15 @@ public final class MorpheSettingsActivity extends Activity {
         subtitleParams.topMargin = dp(6);
         content.addView(subtitle, subtitleParams);
 
+        TextView backgroundRestrictionNote = label(
+                "Please remove Background Restrictions & Battery Restrictions of this application to allow automation to be run smoothly.",
+                secondary);
+        backgroundRestrictionNote.setTextSize(12);
+        backgroundRestrictionNote.setLineSpacing(dp(2), 1.0f);
+        LinearLayout.LayoutParams backgroundNoteParams = params(-1, -2);
+        backgroundNoteParams.topMargin = dp(8);
+        content.addView(backgroundRestrictionNote, backgroundNoteParams);
+
         LinearLayout masterCard = card(surface);
         enabledSwitch = new Switch(this);
         enabledSwitch.setText("Enable automatic forwarding");
