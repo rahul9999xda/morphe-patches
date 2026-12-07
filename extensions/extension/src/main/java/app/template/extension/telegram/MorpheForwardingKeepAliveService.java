@@ -8,6 +8,7 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.Log;
 
 /**
  * User-visible keep-alive for the Telegram in-process forwarding listener.
@@ -34,13 +35,23 @@ public final class MorpheForwardingKeepAliveService extends Service {
         }
 
         Notification notification = buildNotification();
-        if (Build.VERSION.SDK_INT >= 34) {
-            startForeground(NOTIFICATION_ID, notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        } else {
-            startForeground(NOTIFICATION_ID, notification);
+        try {
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(NOTIFICATION_ID, notification,
+                        ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+            Log.i("MorpheForwarding", "Foreground automation service started");
+            store.setRuntimeStatus("Background automation service is running");
+            return START_STICKY;
+        } catch (Throwable error) {
+            Log.e("MorpheForwarding", "Could not enter foreground for automation service", error);
+            store.setRuntimeStatus("Background service failed: "
+                    + error.getClass().getSimpleName() + ": " + error.getMessage());
+            stopSelf(startId);
+            return START_NOT_STICKY;
         }
-        return START_STICKY;
     }
 
     @Override public IBinder onBind(Intent intent) {
