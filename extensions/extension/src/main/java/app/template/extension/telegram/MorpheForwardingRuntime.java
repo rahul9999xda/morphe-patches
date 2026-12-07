@@ -402,6 +402,11 @@ public final class MorpheForwardingRuntime {
 
             Object idValue = ownerType.getField("id").get(owner);
             int messageId = ((Number) idValue).intValue();
+            long peerDialogId = resolveNativePeerDialogId(owner);
+            long sourceChatId = peerDialogId != 0L ? peerDialogId : dialogId;
+            Log.i(TAG, "ADAPTER source identity eventDialog=" + dialogId
+                    + " peerDialog=" + peerDialogId + " selected=" + sourceChatId
+                    + " message=" + messageId);
             CharSequence richText = null;
             try {
                 Object value = messageType.getField(mapping.messageTextField).get(messageObject);
@@ -428,11 +433,11 @@ public final class MorpheForwardingRuntime {
             int entityCount = entities instanceof List ? ((List<?>) entities).size() : -1;
             String mediaType = media == null ? "null" : media.getClass().getSimpleName();
             Log.i(TAG, "ADAPTER accepted profile=" + mapping.sendHelperClass
-                    + " account=" + accountId + " source=" + dialogId + " message=" + messageId
+                    + " account=" + accountId + " source=" + sourceChatId + " eventDialog=" + dialogId + " peerDialog=" + peerDialogId + " message=" + messageId
                     + " media=" + mediaType + " captionChars=" + text.length()
                     + " entities=" + entityCount + " canForward=" + canForward
                     + " protected=" + protectedContent);
-            return new ForwardingMessage(accountId, dialogId, messageId, text,
+            return new ForwardingMessage(accountId, sourceChatId, messageId, text,
                     false, false, false, protectedContent, canForward,
                     messageObject);
         } catch (Throwable error) {
@@ -461,6 +466,36 @@ public final class MorpheForwardingRuntime {
             // behavior for unknown non-null actions rather than forwarding service events.
             return false;
         }
+    }
+
+    /**
+     * Derive the canonical Telegram dialog ID from TL_message.peer_id. This is the same
+     * identity used by Telegram's DialogObject.getPeerDialogId and by the Morphe source picker.
+     * NotificationCenter's event dialog can refer to a linked discussion context; peer_id is
+     * the actual peer that owns this message.
+     */
+    private static long resolveNativePeerDialogId(Object owner) {
+        if (owner == null) return 0L;
+        try {
+            Field peerField = findField(owner.getClass(), "peer_id");
+            if (peerField == null) return 0L;
+            peerField.setAccessible(true);
+            Object peer = peerField.get(owner);
+            if (peer == null) return 0L;
+            for (String fieldName : new String[] { "channel_id", "chat_id", "user_id" }) {
+                Field idField = findField(peer.getClass(), fieldName);
+                if (idField == null) continue;
+                idField.setAccessible(true);
+                Object value = idField.get(peer);
+                if (!(value instanceof Number)) continue;
+                long id = ((Number) value).longValue();
+                if (id == 0L) continue;
+                return "user_id".equals(fieldName) ? id : -Math.abs(id);
+            }
+        } catch (Throwable error) {
+            Log.w(TAG, "Could not resolve native peer_id; using NotificationCenter dialog ID", error);
+        }
+        return 0L;
     }
 
     private static Field findField(Class<?> type, String name) {
