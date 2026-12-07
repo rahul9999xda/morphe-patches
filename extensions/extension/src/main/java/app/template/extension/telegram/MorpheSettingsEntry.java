@@ -434,7 +434,7 @@ public final class MorpheSettingsEntry {
             constructor.setAccessible(true);
             Object morpheRow = constructor.newInstance(rowKind, SETTINGS_TITLE, SETTINGS_SUBTITLE,
                     icon, new SettingsAction(adapter, context));
-            rows.add(morpheRow);
+            rows.add(0, morpheRow);
             // This legacy adapter is not a RecyclerView.Adapter: its inherited
             // public f()V dispatches the android.database.Observable notification.
             // Calling f() is required after mutating w or the row can remain invisible.
@@ -510,7 +510,7 @@ public final class MorpheSettingsEntry {
                 colorField.setLong(morpheRow, colorField.getLong(row));
                 break;
             }
-            rows.add(morpheRow);
+            rows.add(0, morpheRow);
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry", "Could not append Web Settings row", error);
         }
