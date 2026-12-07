@@ -152,6 +152,12 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
     )
 
     execute {
+        // Plus 13.4.3.0 exists in two R8 layouts in the supplied references:
+        // build 22798 uses Lhf8.t5/E1; build 22791 uses Lif8.p4/D0.
+        // Select one exact mapping instead of counting both as separate classifiers.
+        val plus13430CurrentMethod = TelegramPlus13430MessageObjectSecretMediaFingerprint.methodOrNull
+        val plus13430ReferenceMethod = telegramPlus13430ReferenceMessageObjectSecretMediaFingerprint.methodOrNull
+        val selectedPlus13430Method = plus13430CurrentMethod ?: plus13430ReferenceMethod
         val currentR8Methods = listOf(
             Telegram1344MessageObjectAndroidSecretMediaFingerprint,
             Telegram1344MessageObjectWebSecretMediaFingerprint,
@@ -161,8 +167,6 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             Telegram1342MessageObjectSecretMediaWebFingerprint,
             Telegram1341MessageObjectSecretMediaAndroidFingerprint,
             Telegram1341MessageObjectSecretMediaWebFingerprint,
-            TelegramPlus13430MessageObjectSecretMediaFingerprint,
-            telegramPlus13430ReferenceMessageObjectSecretMediaFingerprint,
             TelegramPlus13400MessageObjectSecretMediaFingerprint,
             Telegram1340MessageObjectIsSecretMediaInstanceNormalFingerprint,
             Telegram1340MessageObjectIsSecretMediaInstanceWebFingerprint,
@@ -180,7 +184,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             TelegramPlusR8MessageObjectIsSecretMediaInstanceFingerprint,
             TelegramPlus13221R8MessageObjectIsSecretMediaExpiryFingerprint,
             TelegramPlusR8MessageObjectIsSecretMediaExpiryFingerprint,
-        ).mapNotNull { it.methodOrNull }
+        ).mapNotNull { it.methodOrNull } + listOfNotNull(selectedPlus13430Method)
 
         val legacyMethods = listOf(
             isSecretMediaInstanceFingerprint,
