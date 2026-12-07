@@ -51,8 +51,14 @@ public final class MorpheTelegramKeepAlive {
 
     /** Called instead of Telegram's Context.startService for NotificationsService. */
     public static ComponentName start(Context context, Intent intent) {
-        if (context == null || intent == null || !wanted(context, intent.getComponent())) {
-            return context == null || intent == null ? null : context.startService(intent);
+        if (context == null || intent == null) return null;
+        if (!wanted(context, intent.getComponent())) {
+            try {
+                return context.startService(intent);
+            } catch (Throwable error) {
+                Log.w(TAG, "Telegram's normal NotificationsService start was refused", error);
+                return null;
+            }
         }
         intent.putExtra(IN_FRONT, true);
         if (Build.VERSION.SDK_INT < 26) {
@@ -68,7 +74,12 @@ public final class MorpheTelegramKeepAlive {
             intent.removeExtra(IN_FRONT);
             waiting = intent.getComponent();
             Log.w(TAG, "Android refused Telegram background foreground-service start; will retry on resume", refused);
-            return context.startService(intent);
+            try {
+                return context.startService(intent);
+            } catch (Throwable fallbackError) {
+                Log.w(TAG, "Telegram normal service fallback was also refused; retry will occur on next resume", fallbackError);
+                return null;
+            }
         }
     }
 
