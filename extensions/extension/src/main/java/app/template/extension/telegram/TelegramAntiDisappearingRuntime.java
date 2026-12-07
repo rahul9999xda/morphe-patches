@@ -115,7 +115,9 @@ public final class TelegramAntiDisappearingRuntime {
         for (Class<?> current = messageObject.getClass(); current != null && current != Object.class;
              current = current.getSuperclass()) {
             for (Field field : current.getDeclaredFields()) {
-                if (!"org.telegram.tgnet.TLRPC$Message".equals(field.getType().getName())) continue;
+                Class<?> fieldType = field.getType();
+                if (!fieldType.getName().startsWith("org.telegram.tgnet.TLRPC$")) continue;
+                if (findField(fieldType, "ttl") == null || findField(fieldType, "media") == null) continue;
                 try {
                     field.setAccessible(true);
                     Object value = field.get(messageObject);
