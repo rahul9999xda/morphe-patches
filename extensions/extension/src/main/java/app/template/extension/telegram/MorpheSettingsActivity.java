@@ -225,6 +225,7 @@ public final class MorpheSettingsActivity extends Activity {
         enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (syncingEnabledSwitch) return;
             store.setEnabled(checked);
+            MorpheForwardingRuntime.setAutomationEnabled(this, checked);
             Toast.makeText(this, checked ? "Automatic forwarding enabled" : "Automatic forwarding paused", Toast.LENGTH_SHORT).show();
         });
         LinearLayout.LayoutParams masterParams = params(-1, -2);
@@ -376,6 +377,7 @@ public final class MorpheSettingsActivity extends Activity {
                                 int count = store.importBackupJson(backupJson);
                                 refreshRules();
                                 if (enabledSwitch != null) enabledSwitch.setChecked(store.isEnabled());
+                                MorpheForwardingRuntime.setAutomationEnabled(this, store.isEnabled());
                                 Toast.makeText(this, "Restored " + count + " rules", Toast.LENGTH_LONG).show();
                             } catch (Throwable error) { Toast.makeText(this, "Restore failed; current rules were preserved. " + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show(); }
                         }).show();
