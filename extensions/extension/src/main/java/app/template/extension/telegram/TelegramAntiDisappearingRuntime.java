@@ -31,7 +31,11 @@ public final class TelegramAntiDisappearingRuntime {
             android.util.Log.e("TelegramAntiDisappearingRuntime",
                     "Could not classify legacy Plus SecretMediaViewer message", error);
         }
+        android.util.Log.i("TelegramAntiDisappearingRuntime",
+                "Legacy Plus expiry callback classification=" + secretMedia
+                        + " viewer=" + (viewer == null ? "null" : viewer.getClass().getName()));
         if (!secretMedia) callback.run();
+        else android.util.Log.i("TelegramAntiDisappearingRuntime", "Suppressed legacy Plus expiry callback");
     }
 
     /** Plus 13.4.3.0 uses w0 and t5() to classify timed and view-once media. */
@@ -54,7 +58,11 @@ public final class TelegramAntiDisappearingRuntime {
             android.util.Log.e("TelegramAntiDisappearingRuntime",
                     "Could not classify Plus 13.4.3.0 SecretMediaViewer message", error);
         }
+        android.util.Log.i("TelegramAntiDisappearingRuntime",
+                "Plus 13.4.3.0 expiry callback classification=" + secretMedia
+                        + " viewer=" + (viewer == null ? "null" : viewer.getClass().getName()));
         if (!secretMedia) callback.run();
+        else android.util.Log.i("TelegramAntiDisappearingRuntime", "Suppressed Plus 13.4.3.0 expiry callback");
     }
 
     /** Telegram 13.4.4 Android/Web stores the active MessageObject in g0; n5() classifies expiring media. */
@@ -77,7 +85,11 @@ public final class TelegramAntiDisappearingRuntime {
             android.util.Log.e("TelegramAntiDisappearingRuntime",
                     "Could not classify Telegram SecretMediaViewer message", error);
         }
+        android.util.Log.i("TelegramAntiDisappearingRuntime",
+                "Telegram 13.4.4 expiry callback classification=" + secretMedia
+                        + " viewer=" + (viewer == null ? "null" : viewer.getClass().getName()));
         if (!secretMedia) callback.run();
+        else android.util.Log.i("TelegramAntiDisappearingRuntime", "Suppressed Telegram 13.4.4 expiry callback");
     }
 
     private static Field findField(Class<?> type, String name) {
