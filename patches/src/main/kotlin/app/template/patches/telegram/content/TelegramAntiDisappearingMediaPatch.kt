@@ -210,11 +210,11 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Lob8;"
         val plus13430Classifier = currentR8Methods.singleOrNull()
-        val currentPlus13430 = currentR8Methods.size == 1 &&
-            plus13430Classifier?.definingClass in setOf("Lhf8;", "Lif8;") &&
-            plus13430Classifier.name in setOf("t5", "p4")
+        val currentPlus13430 = currentR8Methods.size == 1 && plus13430Classifier != null &&
+            (plus13430Classifier.definingClass == "Lhf8;" || plus13430Classifier.definingClass == "Lif8;") &&
+            (plus13430Classifier.name == "t5" || plus13430Classifier.name == "p4")
         val currentPlus13430ReferenceLayout = currentPlus13430 &&
-            plus13430Classifier?.definingClass == "Lif8;" && plus13430Classifier.name == "p4"
+            plus13430Classifier?.definingClass == "Lif8;" && plus13430Classifier?.name == "p4"
         val current1344Android = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "n5" &&
             currentR8Methods.single().definingClass == "Lzz6;"
