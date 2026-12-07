@@ -337,7 +337,6 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                     ?: throw app.morphe.patcher.patch.PatchException(
                         "No instruction follows Plus Runnable.run() for skip label"
                     )
-                val runLabel = "morphe_ad_run_callback_$runIndex"
                 val skipLabel = "morphe_ad_skip_callback_$runIndex"
                 closeMethod.addInstructionsWithLabels(
                     runIndex,
