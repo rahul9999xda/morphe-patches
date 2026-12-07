@@ -548,7 +548,7 @@ val telegramMorpheSettingsPatch = bytecodePatch(
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     // Morphe COPY uses Telegram's native copy/drop-author send path. It must receive
     // the same narrow noforwards bypass implementation as the standalone patch.
-    dependsOn(telegramSpoofDependency(), morpheSettingsActivityManifestPatch)
+    dependsOn(telegramSpoofDependency(), morpheSettingsActivityManifestPatch, telegramMorpheBackgroundAutomationPatch)
 
     execute {
         /** Resolve the editable method through the patcher's mutable class API. */
