@@ -211,11 +211,11 @@ public final class MorpheTelegramKeepAlive {
                 }
             }
             ours.edit().remove(OWNED).commit();
-            if (restored && wasInFront) {
+            if (restored) {
                 Intent stop = new Intent().setClassName(context, "org.telegram.messenger.NotificationsService");
                 context.stopService(stop);
                 wasInFront = false;
-                Log.i(TAG, "Restored Telegram's default connection settings and stopped Morphe's foreground connection");
+                Log.i(TAG, "Restored Telegram's default connection settings and stopped Morphe's background connection");
             }
         } catch (Throwable error) {
             Log.e(TAG, "Could not restore Telegram's original background connection settings", error);
