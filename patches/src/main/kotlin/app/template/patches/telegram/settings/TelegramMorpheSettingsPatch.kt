@@ -298,7 +298,7 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
             "Telegram 13.4.4 native Settings builder no longer keeps its ArrayList in v1"
         }
 
-        // Verify the native Account row factory call and reuse its exact palette/icon.
+        // Verify the native Account row factory call and reuse its exact palette; the Morphe icon is supplied separately.
         val accountTitleIndices = builderInstructions.mapIndexedNotNull { index, instruction ->
             index.takeIf {
                 (instruction as? NarrowLiteralInstruction)?.narrowLiteral == 0x7f0fd9b6
@@ -355,7 +355,8 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
                 move-result v0
                 const v1, -0xe35a13
                 const v2, -0xeb771f
-                const v3, $iconResource
+                invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsIconResourceId()I
+                move-result v3
                 invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsTitle()Ljava/lang/String;
                 move-result-object v4
                 invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsSubtitle()Ljava/lang/String;
@@ -363,8 +364,7 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
                 const/4 v6, 0x0
                 invoke-static/range {v0 .. v6}, $factoryReference
                 move-result-object v0
-                const/4 v1, 0x0
-                invoke-virtual {p0, v1, v0}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
+                invoke-static {p0, v0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->insertBeforeAccountSettingsRow(Ljava/util/ArrayList;Ljava/lang/Object;)V
                 return-void
             """.trimIndent())
         }
