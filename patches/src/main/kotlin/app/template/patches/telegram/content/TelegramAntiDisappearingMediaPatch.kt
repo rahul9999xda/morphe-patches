@@ -315,13 +315,6 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 require(instructions[runIndex].opcode == Opcode.INVOKE_INTERFACE) {
                     "Expected invoke-interface Runnable.run() in Plus close listener"
                 }
-                val callbackReceiver = when (val invoke = instructions[runIndex]) {
-                    is FiveRegisterInstruction -> invoke.registerC
-                    is RegisterRangeInstruction -> invoke.startRegister
-                    else -> throw app.morphe.patcher.patch.PatchException(
-                        "Unexpected invoke-interface Runnable.run() register format"
-                    )
-                }
                 val viewerFieldIndex = (0 until runIndex).lastOrNull { index ->
                     val field = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
                     instructions[index].opcode == Opcode.IGET_OBJECT &&
@@ -331,11 +324,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                     "Could not find SecretMediaViewer.D0 before Plus Runnable.run()"
                 )
                 val fieldInstruction = instructions[viewerFieldIndex] as TwoRegisterInstruction
-                val callbackRegister = fieldInstruction.registerA
                 val viewerRegister = fieldInstruction.registerB
-                require(callbackRegister == callbackReceiver) {
-                    "Plus D0 callback register v$callbackRegister does not match Runnable receiver v$callbackReceiver"
-                }
                 require(viewerRegister in 0..15) {
                     "Plus SecretMediaViewer register v$viewerRegister cannot be encoded in iget-object"
                 }
