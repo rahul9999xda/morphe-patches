@@ -1,5 +1,7 @@
 package app.template.extension.forwarding;
 
+import android.util.Log;
+
 import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -13,6 +15,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * incoming events, while each rule/destination has an independent de-duplication key.
  */
 public final class ForwardingCoordinator {
+    private static final String TAG = "MorpheForwarding";
     private final ForwardingRuleStore store;
     private final TelegramMessageGateway gateway;
     private final Executor executor;
@@ -80,6 +83,10 @@ public final class ForwardingCoordinator {
                         }
                         if (!matches) continue;
                         matchedAnyRule = true;
+                        Log.i(TAG, "RULE matched account=" + message.getAccountId()
+                                + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
+                                + " rule=" + rule.getId() + " mode=" + rule.getDeliveryMode()
+                                + " destinations=" + rule.getDestinationChatIds().size());
                         setRuntimeStatus("Incoming message matched rule: " + rule.getName());
                         if (store instanceof app.template.extension.telegram.SharedPreferencesForwardingRuleStore) {
                             try { ((app.template.extension.telegram.SharedPreferencesForwardingRuleStore) store).recordAutomation(rule.getId()); }
@@ -103,6 +110,9 @@ public final class ForwardingCoordinator {
                         }
                     }
                     if (!matchedAnyRule) {
+                        Log.i(TAG, "RULE no-match account=" + message.getAccountId()
+                                + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
+                                + " captionChars=" + message.getText().length());
                         setRuntimeStatus("Incoming message from " + message.getSourceChatId()
                                 + " did not match an enabled rule");
                     }
