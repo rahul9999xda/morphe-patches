@@ -363,7 +363,8 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
                 const/4 v6, 0x0
                 invoke-static/range {v0 .. v6}, $factoryReference
                 move-result-object v0
-                invoke-virtual {p0, v0}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+                const/4 v1, 0x0
+                invoke-virtual {p0, v1, v0}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
                 return-void
             """.trimIndent())
         }
@@ -529,7 +530,8 @@ private fun settingsRowInstructions(
         move-result-object v0
         invoke-static {v0}, $componentDescriptor->$factoryMethod(Landroid/view/View;)$componentDescriptor
         move-result-object v2
-        invoke-virtual {v1, v2}, Ljava/util/ArrayList;->add(Ljava/lang/Object;)Z
+        const/4 v3, 0x0
+        invoke-virtual {v1, v3, v2}, Ljava/util/ArrayList;->add(ILjava/lang/Object;)V
     """.trimIndent()
 }
 
