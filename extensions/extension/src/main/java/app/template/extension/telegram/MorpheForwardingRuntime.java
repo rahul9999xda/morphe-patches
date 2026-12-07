@@ -328,8 +328,12 @@ public final class MorpheForwardingRuntime {
         try {
             Class<?> messageType = messageObject.getClass();
             Object owner = messageType.getField(mapping.messageOwnerField).get(messageObject);
-            if (owner == null) return null;
+            if (owner == null) {
+                Log.i(TAG, "ADAPTER skipped reason=no-owner source=" + dialogId);
+                return null;
+            }
             Class<?> ownerType = owner.getClass();
+            int incomingMessageId = ownerType.getField("id").getInt(owner);
             if (ownerType.getField("out").getBoolean(owner)) return null;
             Object action = ownerType.getField("action").get(owner);
             // Telegram may attach TL_messageActionEmpty to an ordinary incoming message.
@@ -345,7 +349,11 @@ public final class MorpheForwardingRuntime {
                 return null;
             }
             boolean protectedContent = ownerType.getField("noforwards").getBoolean(owner);
-            if (isSecretDialog(dialogId, mapping, messageType.getClassLoader())) return null;
+            if (isSecretDialog(dialogId, mapping, messageType.getClassLoader())) {
+                Log.i(TAG, "ADAPTER skipped reason=secret-chat source=" + dialogId
+                        + " message=" + incomingMessageId);
+                return null;
+            }
 
             Object idValue = ownerType.getField("id").get(owner);
             int messageId = ((Number) idValue).intValue();
@@ -370,10 +378,21 @@ public final class MorpheForwardingRuntime {
             // p0(...) API, which remains authoritative for forwarding policy. COPY is a
             // separate new-message path; its Copy-only restriction handling is not reused
             // as a Forward eligibility override.
+            Object media = ownerType.getField("media").get(owner);
+            Object entities = ownerType.getField("entities").get(owner);
+            int entityCount = entities instanceof List ? ((List<?>) entities).size() : -1;
+            String mediaType = media == null ? "null" : media.getClass().getSimpleName();
+            Log.i(TAG, "ADAPTER accepted profile=" + mapping.sendHelperClass
+                    + " account=" + accountId + " source=" + dialogId + " message=" + messageId
+                    + " media=" + mediaType + " captionChars=" + text.length()
+                    + " entities=" + entityCount + " canForward=" + canForward
+                    + " protected=" + protectedContent);
             return new ForwardingMessage(accountId, dialogId, messageId, text,
                     false, false, false, protectedContent, canForward,
                     messageObject);
         } catch (Throwable error) {
+            Log.e(TAG, "ADAPTER failed source=" + dialogId + " error="
+                    + unwrap(error).getClass().getSimpleName() + ": " + unwrap(error).getMessage(), unwrap(error));
             if (MESSAGE_ADAPTER_ERROR_REPORTED.compareAndSet(false, true)) {
                 updateRuntimeStatus("Message adapter failed: " + unwrap(error).getClass().getSimpleName());
             }
