@@ -53,6 +53,9 @@ public final class MorpheTelegramKeepAlive {
             return context == null || intent == null ? null : context.startService(intent);
         }
         intent.putExtra(IN_FRONT, true);
+        if (Build.VERSION.SDK_INT < 26) {
+            return context.startService(intent);
+        }
         try {
             ComponentName started = context.startForegroundService(intent);
             Log.i(TAG, "Telegram NotificationsService requested as remote-messaging foreground service");
