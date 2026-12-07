@@ -112,8 +112,8 @@ val telegramMorpheBackgroundAutomationPatch = bytecodePatch(
             val reference = (startInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
             reference?.definingClass == "Landroid/content/Context;" &&
                 reference.name == "startService" &&
-                reference.parameterTypes == listOf("Landroid/content/Intent;") &&
-                reference.returnType == "Landroid/content/ComponentName;"
+                reference.parameterTypes.map { it.toString() } == listOf("Landroid/content/Intent;") &&
+                reference.returnType.toString() == "Landroid/content/ComponentName;"
         }
         if (startCalls.size != 1) {
             throw PatchException("Expected one Context.startService call in Telegram startPushService, found ${startCalls.size}")
