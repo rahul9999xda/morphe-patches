@@ -122,15 +122,18 @@ public final class MorpheForwardingRuntime {
             }
             MorpheRulesBackup.schedule(context);
             if (store == null) store = new SharedPreferencesForwardingRuleStore(context);
-            if (store.isEnabled()) startBackgroundKeepAlive(context);
+            if (store.isEnabled()) {
+                MorpheTelegramKeepAlive.onAutomationChanged(context, true);
+                startBackgroundKeepAlive(context);
+            }
             updateRuntimeStatus("Registering Telegram message listener");
             if (coordinator == null) {
                 // Keep event matching ordered, but isolate the two delivery modes. A slow
                 // FORWARD operation must not stall COPY rules and vice versa. Every queue is
                 // bounded; rejected work is counted by the coordinator instead of disappearing.
-                ThreadPoolExecutor eventExecutor = createQueue("MorpheEvents", 256);
-                ThreadPoolExecutor forwardExecutor = createQueue("MorpheForward", 128);
-                ThreadPoolExecutor copyExecutor = createQueue("MorpheCopy", 128);
+                ThreadPoolExecutor eventExecutor = createQueue("MorpheEvents", 2048);
+                ThreadPoolExecutor forwardExecutor = createQueue("MorpheForward", 4096);
+                ThreadPoolExecutor copyExecutor = createQueue("MorpheCopy", 4096);
                 coordinator = new ForwardingCoordinator(store, new NativeGateway(profile),
                         eventExecutor, forwardExecutor, copyExecutor);
                 coordinator.start();
@@ -187,6 +190,7 @@ public final class MorpheForwardingRuntime {
      */
     public static void setAutomationEnabled(Context context, boolean enabled) {
         if (context == null) return;
+        MorpheTelegramKeepAlive.onAutomationChanged(context.getApplicationContext(), enabled);
         if (enabled) startBackgroundKeepAlive(context.getApplicationContext());
         else {
             try { context.getApplicationContext().stopService(
@@ -217,7 +221,15 @@ public final class MorpheForwardingRuntime {
                     Thread thread = new Thread(command, name);
                     thread.setPriority(Thread.NORM_PRIORITY - 1);
                     return thread;
-                }, new ThreadPoolExecutor.AbortPolicy());
+                }, (command, executor) -> {
+                    if (executor.isShutdown()) {
+                        throw new java.util.concurrent.RejectedExecutionException(name + " executor is shut down");
+                    }
+                    // A burst must apply backpressure, not drop a message because a small
+                    // 128-item queue filled while multiple destinations were being scheduled.
+                    Log.w(TAG, name + " queue saturated; applying caller-runs backpressure");
+                    command.run();
+                });
     }
 
     private static void scheduleInstallRetry(final int profile) {
