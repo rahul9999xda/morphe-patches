@@ -331,7 +331,19 @@ public final class MorpheForwardingRuntime {
             if (owner == null) return null;
             Class<?> ownerType = owner.getClass();
             if (ownerType.getField("out").getBoolean(owner)) return null;
-            if (ownerType.getField("action").get(owner) != null) return null;
+            Object action = ownerType.getField("action").get(owner);
+            // Telegram may attach TL_messageActionEmpty to an ordinary incoming message.
+            // Do not treat every non-null action as a service message: HushTelegram's
+            // verified message adapter excludes only non-empty MessageAction subclasses.
+            // This matters for newer R8 channel/photo posts whose owner carries the
+            // explicit empty-action instance; rejecting it here silently drops the post
+            // before rule matching and native forwarding can run.
+            if (action != null && !isEmptyMessageAction(action, messageType.getClassLoader())) {
+                Log.i(TAG, "Skipping service-action message id="
+                        + ownerType.getField("id").getInt(owner)
+                        + " action=" + action.getClass().getName());
+                return null;
+            }
             boolean protectedContent = ownerType.getField("noforwards").getBoolean(owner);
             if (isSecretDialog(dialogId, mapping, messageType.getClassLoader())) return null;
 
@@ -369,6 +381,23 @@ public final class MorpheForwardingRuntime {
         }
     }
 
+
+    /**
+     * Telegram's TL_messageActionEmpty is a protocol placeholder, not a service action.
+     * Match it by the stable generated TL class instead of assuming action == null.
+     */
+    private static boolean isEmptyMessageAction(Object action, ClassLoader loader) {
+        if (action == null) return false;
+        try {
+            Class<?> emptyAction = Class.forName(
+                    "org.telegram.tgnet.TLRPC$TL_messageActionEmpty", false, loader);
+            return emptyAction.isInstance(action);
+        } catch (Throwable ignored) {
+            // If this protocol class is unavailable, preserve the previous fail-closed
+            // behavior for unknown non-null actions rather than forwarding service events.
+            return false;
+        }
+    }
 
     private static Field findField(Class<?> type, String name) {
         for (Class<?> c = type; c != null && c != Object.class; c = c.getSuperclass()) {
