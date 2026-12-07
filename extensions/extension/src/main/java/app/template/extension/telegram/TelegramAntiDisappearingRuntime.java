@@ -28,6 +28,11 @@ public final class TelegramAntiDisappearingRuntime {
         run(viewer, callback, "g0", "n5", "Telegram 13.4.4");
     }
 
+    /** Plus 13.4.3.0 build 22791 reference layout uses SecretMediaViewer.w0 and Lif8.p4(). */
+    public static boolean isPlus13430ReferenceSecretMedia(Object viewer) {
+        return isExpiringMedia(viewer, "w0", "p4", "Plus 13.4.3.0 reference build 22791");
+    }
+
     private static void run(Object viewer, Runnable callback, String messageFieldName,
                             String classifierMethodName, String profile) {
         if (callback == null) {
