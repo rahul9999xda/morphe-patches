@@ -299,7 +299,8 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             require(closeMethod.accessFlags and 0x8 == 0) {
                 "Current SecretMediaViewer close callback must be an instance method"
             }
-            require(closeMethod.implementation!!.registerCount >= 4) {
+            val minimumRegisters = if (currentPlus13430ReferenceLayout) 1 else 4
+            require(closeMethod.implementation!!.registerCount >= minimumRegisters) {
                 "Current SecretMediaViewer close callback has insufficient scratch registers"
             }
         }
