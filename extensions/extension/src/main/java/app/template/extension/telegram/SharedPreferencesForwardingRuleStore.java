@@ -207,6 +207,8 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
     public synchronized void recordForwardQueued(String ruleId) { increment(ruleId, "forwardQueued"); }
     /** Counts a native copy/send request accepted by Telegram's local send queue, not server delivery. */
     public synchronized void recordCopyQueued(String ruleId) { increment(ruleId, "copyQueued"); }
+    /** Counts media-only messages intentionally skipped because Copy mode cannot copy attachments. */
+    public synchronized void recordCopySkipped(String ruleId) { increment(ruleId, "copySkipped"); }
     /** Reserved for a future server-acknowledged result callback; not incremented on local enqueue. */
     public synchronized void recordForwarded(String ruleId) { increment(ruleId, "forwarded"); }
     public synchronized void recordCopied(String ruleId) { increment(ruleId, "copied"); }
