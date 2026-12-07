@@ -342,12 +342,9 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 closeMethod.addInstructionsWithLabels(
                     runIndex,
                     """
-                        iget-object v0, v$viewerRegister, Lorg/telegram/ui/SecretMediaViewer;->w0:Lif8;
-                        if-eqz v0, :$runLabel
-                        invoke-static {v0}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->isPlus13430ReferenceSecretMedia(Ljava/lang/Object;)Z
+                        invoke-static {v$viewerRegister}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->isPlus13430ReferenceSecretMedia(Ljava/lang/Object;)Z
                         move-result v0
                         if-nez v0, :$skipLabel
-                        :$runLabel
                     """.trimIndent(),
                     ExternalLabel(skipLabel, afterInvoke),
                 )
