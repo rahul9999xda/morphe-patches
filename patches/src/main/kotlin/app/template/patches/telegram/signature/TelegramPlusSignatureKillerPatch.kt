@@ -29,6 +29,16 @@ private val PlusSignatureVerificationFingerprint = Fingerprint(
     strings = listOf(PLUS_CLONE_SIGNATURE_HASH),
 )
 
+/** Plus 13.4.3.0 build 22791 reference repository layout. */
+private val PlusSignatureVerificationReferenceFingerprint = Fingerprint(
+    definingClass = "Lw2a;",
+    name = "p",
+    accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+    returnType = "Ljava/lang/String;",
+    parameters = emptyList(),
+    strings = listOf(PLUS_CLONE_SIGNATURE_HASH),
+)
+
 /**
  * Targeted Plus clone-signature bypass. This avoids replacing Android's global
  * PackageInfo.CREATOR / Parcel creator caches. It changes only the String.contains
@@ -47,16 +57,20 @@ val telegramPlusSignatureKillerPatch = bytecodePatch(
     compatibleWith(TELEGRAM_PLUS_COMPATIBILITY)
 
     execute {
-        val method = PlusSignatureVerificationFingerprint.method
+        val currentMethod = PlusSignatureVerificationFingerprint.methodOrNull
+        val referenceMethod = PlusSignatureVerificationReferenceFingerprint.methodOrNull
+        val method = currentMethod ?: referenceMethod
+            ?: throw PatchException("Could not resolve Plus 13.4.3.0 signature verification method (Lu2a.p or Lw2a.p)")
+        val methodLabel = if (currentMethod != null) "u2a.p()" else "w2a.p()"
         val instructions = method.implementation?.instructions?.toList()
-            ?: throw PatchException("Plus signature verification method u2a.p() has no implementation")
+            ?: throw PatchException("Plus signature verification method $methodLabel has no implementation")
 
         val hashIndexes = instructions.mapIndexedNotNull { index, instruction ->
             val value = (instruction as? Instruction21c)?.reference as? StringReference
             index.takeIf { value?.string == PLUS_CLONE_SIGNATURE_HASH }
         }
         if (hashIndexes.size != 1) {
-            throw PatchException("Expected one Plus clone-signature hash in w2a.p(), found ${hashIndexes.size}")
+            throw PatchException("Expected one Plus clone-signature hash in $methodLabel, found ${hashIndexes.size}")
         }
 
         val hashIndex = hashIndexes.single()
@@ -103,6 +117,6 @@ val telegramPlusSignatureKillerPatch = bytecodePatch(
             throw PatchException("Plus Signature Killer did not preserve the original String.contains instruction")
         }
 
-        println("Plus Signature Killer: neutralized the in-app clone hash comparison in w2a.p().")
+        println("Plus Signature Killer: neutralized the in-app clone hash comparison in $methodLabel.")
     }
 }
