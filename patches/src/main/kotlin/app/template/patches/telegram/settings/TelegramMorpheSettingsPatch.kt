@@ -425,6 +425,66 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
         patched = true
     }
     require(patched) { "Telegram 13.4.4 native Settings builder/dispatcher owner $ownerType was not patched" }
+
+    // Android 13.4.4's native row binder applies the themed ImageView tint after
+    // the row model's drawable is selected. The Web binder already clears this;
+    // mirror that exact behavior for the Android h5a icon slot.
+    if (androidProfile) {
+        var nativeIconBinderPatched = false
+        classDefForEach { classDef ->
+            if (classDef.type != factoryClass) return@classDefForEach
+            val mutableFactory = mutableClassDefBy(classDef)
+            val binder = mutableFactory.methods.singleOrNull {
+                it.name == "b" &&
+                    it.parameterTypes.map { parameter -> parameter.toString() } == listOf(
+                        "Landroid/view/View;", "Lh1c;", "Z", "Lq2c;", "Lv2c;"
+                    ) && it.returnType == "V"
+            } ?: error("Could not resolve Telegram Android 13.4.4 native Settings icon binder Lg5a.b")
+            val binderImplementation = requireNotNull(binder.implementation) {
+                "Telegram Android 13.4.4 native Settings icon binder has no implementation"
+            }
+            val binderInstructions = requireNotNull(binder.instructionsOrNull)
+            require(binderImplementation.registerCount == 14) {
+                "Telegram Android 13.4.4 native Settings icon binder register layout changed: ${binderImplementation.registerCount}"
+            }
+            val imageIndexes = binderInstructions.mapIndexedNotNull { index, instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                index.takeIf {
+                    instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                        reference?.definingClass == "Landroid/widget/ImageView;" &&
+                        reference.name == "setImageResource" &&
+                        reference.parameterTypes.map { it.toString() } == listOf("I") &&
+                        reference.returnType == "V"
+                }
+            }
+            require(imageIndexes.size == 1) {
+                "Telegram Android 13.4.4 native Settings icon binder setImageResource count changed: ${imageIndexes.size}"
+            }
+            val imageIndex = imageIndexes.single()
+            val imageInvoke = binderInstructions[imageIndex] as? FiveRegisterInstruction
+                ?: error("Could not resolve native Settings ImageView register layout")
+            require(imageInvoke.registerCount == 2 &&
+                imageInvoke.registerC == 8 && imageInvoke.registerD == 12) {
+                "Telegram Android 13.4.4 native Settings icon receiver/resource registers changed"
+            }
+            val titleInvoke = binderInstructions.getOrNull(imageIndex + 1) as? FiveRegisterInstruction
+                ?: error("Native Settings title bind no longer immediately follows the icon bind")
+            val titleReference = (binderInstructions[imageIndex + 1] as? ReferenceInstruction)
+                ?.reference as? MethodReference
+            require(titleReference?.definingClass == "Landroid/widget/TextView;" &&
+                titleReference.name == "setText" &&
+                titleReference.parameterTypes.map { it.toString() } == listOf("Ljava/lang/CharSequence;") &&
+                titleInvoke.registerCount == 2 &&
+                titleInvoke.registerC == 1 && titleInvoke.registerD == 13) {
+                "Telegram Android 13.4.4 native Settings title register changed"
+            }
+            binder.addInstructions(imageIndex + 1, """
+                invoke-static {v8, v13}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyWebSettingsIconIfMorphe(Landroid/view/View;Ljava/lang/CharSequence;)V
+            """.trimIndent())
+            nativeIconBinderPatched = true
+        }
+        require(nativeIconBinderPatched) { "Telegram Android 13.4.4 native Settings icon binder Lg5a.b was not patched" }
+    }
 }
 
 

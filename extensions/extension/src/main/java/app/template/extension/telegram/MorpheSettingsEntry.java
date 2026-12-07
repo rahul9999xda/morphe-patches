@@ -580,6 +580,10 @@ public final class MorpheSettingsEntry {
      * call; using that CharSequence avoids rereading the row model from a register
      * Telegram has already reused as a CharSequence.
      */
+    /**
+     * Clears Telegram's native Android Settings-row tint after the row binder
+     * sets the drawable. The same helper is also used by the Web binder.
+     */
     public static void applyWebSettingsIconIfMorphe(View imageView, CharSequence rowTitle) {
         if (!(imageView instanceof ImageView) || rowTitle == null ||
                 !SETTINGS_TITLE.contentEquals(rowTitle)) return;
@@ -587,6 +591,9 @@ public final class MorpheSettingsEntry {
         icon.setImageTintList(null);
         icon.clearColorFilter();
         icon.setImageResource(getSettingsIconResourceId(imageView));
+        icon.setImageTintList(null);
+        icon.clearColorFilter();
+        android.util.Log.i("MorpheSettingsEntry", "Applied untinted Morphe M icon to native Settings row");
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {

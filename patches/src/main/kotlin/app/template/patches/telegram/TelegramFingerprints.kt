@@ -3871,6 +3871,39 @@ val Telegram1344BuildVarsWebStaticInitializerFingerprint = Fingerprint(
     },
 )
 
+// Plus Messenger 13.4.3.0 build 22798 startup: jj7.f(I) constructs the
+// LocationController while holding jj7.class. Its constructor posts to the main
+// Handler through gp.o3(Runnable), which can invert the MessageQueue/jj7 monitor
+// lock order during LaunchActivity startup. Match only that exact constructor path.
+val TelegramPlus13430LocationControllerConstructorFingerprint = Fingerprint(
+    definingClass = "Ljj7;",
+    name = "<init>",
+    returnType = "V",
+    parameters = listOf("I"),
+    filters = listOf(
+        methodCall(definingClass = "Lgp;", name = "o3", returnType = "V"),
+    ),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val mainHandlerPosts = instructions.count { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            instruction.opcode == Opcode.INVOKE_STATIC &&
+                reference?.definingClass == "Lgp;" &&
+                reference.name == "o3" &&
+                reference.parameterTypes == listOf("Ljava/lang/Runnable;") &&
+                reference.returnType == "V"
+        }
+        val locationRunnable = instructions.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.definingClass == "Lzi7;" &&
+                reference.name == "<init>" &&
+                reference.parameterTypes == listOf("Ljj7;", "B") &&
+                reference.returnType == "V"
+        }
+        mainHandlerPosts == 1 && locationRunnable
+    },
+)
+
 // Plus Messenger 13.4.3.0 build 22798 — current R8 fingerprints.
 // These owners and descriptors were checked against all four DEX files in the
 // supplied Plus APK. They are intentionally independent of Telegram Android/Web

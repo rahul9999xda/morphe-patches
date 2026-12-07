@@ -2,9 +2,11 @@ package app.template.patches.telegram.signature
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
+import app.template.patches.telegram.TelegramPlus13430LocationControllerConstructorFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -118,5 +120,69 @@ val telegramPlusSignatureKillerPatch = bytecodePatch(
         }
 
         println("Plus Signature Killer: neutralized the in-app clone hash comparison in $methodLabel.")
+    }
+}
+
+/**
+ * Plus 13.4.3.0 startup deadlock repair.
+ *
+ * jj7.f(I) creates the LocationController while holding jj7.class. The
+ * LocationController constructor posts a Runnable to the main Handler. If
+ * LaunchActivity holds MessageQueue while waiting for jj7.class, that creates
+ * a lock inversion and ART aborts during startup. Defer only this constructor
+ * post until the jj7 class monitor has been released; preserve the same gp.o3
+ * scheduler and Runnable semantics after the lock is gone.
+ */
+@Suppress("unused")
+val telegramPlusStartupLocationLockRepairPatch = bytecodePatch(
+    name = "01 Plus startup location lock repair",
+    description = "Defers the Plus LocationController main-thread post until its singleton class monitor is released, preventing the startup MessageQueue lock inversion.",
+    default = true,
+) {
+    compatibleWith(TELEGRAM_PLUS_COMPATIBILITY)
+    extendWith("extensions/extension.mpe")
+
+    execute {
+        val method = requireNotNull(TelegramPlus13430LocationControllerConstructorFingerprint.methodOrNull) {
+            "Plus 13.4.3.0 LocationController constructor lock path was not found"
+        }
+        val instructions = method.implementation?.instructions?.toList()
+            ?: throw PatchException("Plus LocationController constructor has no implementation")
+        val postIndexes = instructions.indices.filter { index ->
+            val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+            instructions[index].opcode == Opcode.INVOKE_STATIC &&
+                reference?.definingClass == "Lgp;" &&
+                reference.name == "o3" &&
+                reference.parameterTypes == listOf("Ljava/lang/Runnable;") &&
+                reference.returnType == "V"
+        }
+        if (postIndexes.size != 1) {
+            throw PatchException("Expected exactly one gp.o3(Runnable) in Plus LocationController constructor, found ${postIndexes.size}")
+        }
+        val postIndex = postIndexes.single()
+        val invoke = instructions[postIndex] as? FiveRegisterInstruction
+            ?: throw PatchException("Plus LocationController gp.o3 call has an unexpected register format")
+        if (invoke.registerCount != 1) {
+            throw PatchException("Plus LocationController gp.o3 call argument count changed: ${invoke.registerCount}")
+        }
+        val runnableRegister = invoke.registerC
+        method.replaceInstruction(
+            postIndex,
+            "invoke-static {v$runnableRegister}, Lapp/template/extension/telegram/MorphePlusRuntime;->deferLocationControllerPost(Ljava/lang/Runnable;)V",
+        )
+
+        val patchedInstructions = method.implementation?.instructions?.toList()
+            ?: throw PatchException("Plus LocationController constructor lost its implementation")
+        val replacement = patchedInstructions.getOrNull(postIndex) as? ReferenceInstruction
+            ?: throw PatchException("Plus startup lock repair did not emit the deferred post call")
+        val replacementReference = replacement.reference as? MethodReference
+        if (replacementReference?.definingClass != "Lapp/template/extension/telegram/MorphePlusRuntime;" ||
+            replacementReference.name != "deferLocationControllerPost" ||
+            replacementReference.parameterTypes != listOf("Ljava/lang/Runnable;") ||
+            replacementReference.returnType != "V"
+        ) {
+            throw PatchException("Plus startup lock repair emitted an unexpected replacement method")
+        }
+        println("Plus startup lock repair: deferred the LocationController Runnable until jj7.class is unlocked.")
     }
 }
