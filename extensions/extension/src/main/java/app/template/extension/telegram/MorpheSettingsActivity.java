@@ -225,6 +225,11 @@ public final class MorpheSettingsActivity extends Activity {
         enabledSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (syncingEnabledSwitch) return;
             store.setEnabled(checked);
+            if (checked && android.os.Build.VERSION.SDK_INT >= 33
+                    && checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                    != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 73442);
+            }
             MorpheForwardingRuntime.setAutomationEnabled(this, checked);
             Toast.makeText(this, checked ? "Automatic forwarding enabled" : "Automatic forwarding paused", Toast.LENGTH_SHORT).show();
         });
