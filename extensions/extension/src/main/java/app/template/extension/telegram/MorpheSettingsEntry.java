@@ -197,6 +197,46 @@ public final class MorpheSettingsEntry {
         return SETTINGS_ROW_ID;
     }
 
+    /** Resource ID of the bundled green Morphe M mark on a white tile. */
+    public static int nativeSettingsIconResourceId() {
+        return resolveSettingsIconResource(null, android.R.drawable.ic_menu_manage);
+    }
+
+    /**
+     * Insert directly before Telegram's Account row (native row ID 1), rather
+     * than blindly prepending before profile/header rows in the Settings page.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void insertBeforeAccountSettingsRow(ArrayList rows, Object morpheRow) {
+        if (rows == null || morpheRow == null) return;
+        try {
+            Field idField = findField(morpheRow.getClass(), "d");
+            if (idField == null || idField.getType() != Integer.TYPE) {
+                throw new NoSuchFieldException("Telegram Settings row ID field d:I");
+            }
+            idField.setAccessible(true);
+            for (int i = 0; i < rows.size(); i++) {
+                Object row = rows.get(i);
+                if (row == null || !morpheRow.getClass().isInstance(row)) continue;
+                if (idField.getInt(row) == 1) {
+                    rows.add(i, morpheRow);
+                    android.util.Log.i("MorpheSettingsEntry",
+                            "Inserted Morphe Settings immediately before Account row at index " + i);
+                    return;
+                }
+            }
+            // Keep Settings usable on an unforeseen host layout, but make the
+            // missing Account anchor explicit instead of silently claiming exact placement.
+            insertBeforeAccountSettingsRow(rows, morpheRow);
+            android.util.Log.w("MorpheSettingsEntry",
+                    "Account row ID 1 was not present; inserted Morphe Settings at index 0 as fallback");
+        } catch (Throwable error) {
+            android.util.Log.e("MorpheSettingsEntry",
+                    "Could not position Morphe Settings before Account row", error);
+            throw new IllegalStateException("Could not insert Morphe Settings row", error);
+        }
+    }
+
     public static String nativeSettingsTitle() {
         return SETTINGS_TITLE;
     }
