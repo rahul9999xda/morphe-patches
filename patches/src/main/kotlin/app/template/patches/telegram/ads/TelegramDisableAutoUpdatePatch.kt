@@ -183,7 +183,7 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                         ?: error("Update-cache SPUT_OBJECT at $index has no single source register")
                     val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
                         ?: error("Update-cache SPUT_OBJECT at $index has no field reference")
-                    require(field.type == "Lorg/telegram/tgnet/TLRPC\\$TL_help_appUpdate;") {
+                    require(field.type == "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;") {
                         "Unexpected update-cache field type ${field.type}"
                     }
                     match.method.replaceInstruction(
