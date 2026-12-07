@@ -232,6 +232,12 @@ public final class MorpheTelegramKeepAlive {
 
     private static boolean wanted(Context context, ComponentName service) {
         if (!automationEnabled(context) || service == null) return false;
+        SharedPreferences telegram = context.getSharedPreferences(TELEGRAM_PREFS, Context.MODE_PRIVATE);
+        if (!telegram.getBoolean(KEEP_ALIVE, false)
+                || !telegram.getBoolean(BACKGROUND_CONNECTION, false)) {
+            Log.i(TAG, "Telegram background connection preferences are disabled; not promoting NotificationsService");
+            return false;
+        }
         if (Build.VERSION.SDK_INT < 34) return true;
         try {
             ServiceInfo info = context.getPackageManager().getServiceInfo(service, 0);
@@ -315,6 +321,10 @@ public final class MorpheTelegramKeepAlive {
                 }
 
                 try {
+                    if (!automationEnabled(context)) return;
+                    SharedPreferences telegram = context.getSharedPreferences(TELEGRAM_PREFS, Context.MODE_PRIVATE);
+                    if (!telegram.getBoolean(KEEP_ALIVE, false)
+                            || !telegram.getBoolean(BACKGROUND_CONNECTION, false)) return;
                     Class<?> userConfig = Class.forName("org.telegram.messenger.UserConfig", false, loader);
                     Field selectedAccount = findField(userConfig, "selectedAccount");
                     if (selectedAccount == null) return;
@@ -323,10 +333,14 @@ public final class MorpheTelegramKeepAlive {
                     Class<?> connections = Class.forName("org.telegram.tgnet.ConnectionsManager", false, loader);
                     Method getInstance = connections.getMethod("getInstance", int.class);
                     Object manager = getInstance.invoke(null, account);
-                    boolean pushEnabled = Boolean.TRUE.equals(connections.getMethod("isPushConnectionEnabled").invoke(manager));
-                    connections.getMethod("setPushConnectionEnabled", boolean.class).invoke(manager, pushEnabled);
+                    if (manager == null) return;
+                    // Match Telegram/Hush's actual instance API: getInstance(account).setPushConnectionEnabled(true).
+                    Method setPushConnectionEnabled = manager.getClass()
+                            .getMethod("setPushConnectionEnabled", boolean.class);
+                    setPushConnectionEnabled.invoke(manager, true);
+                    Log.i(TAG, "Enabled Telegram ConnectionsManager push connection for Morphe automation");
                 } catch (Throwable error) {
-                    Log.w(TAG, "Telegram push-connection refresh was unavailable; the saved preferences apply on next start", error);
+                    Log.w(TAG, "Telegram push connection could not be enabled; the saved preferences apply on next start", error);
                 }
             }
         });
