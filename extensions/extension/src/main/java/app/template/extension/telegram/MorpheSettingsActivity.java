@@ -224,7 +224,7 @@ public final class MorpheSettingsActivity extends Activity {
         content.addView(subtitle, subtitleParams);
 
         TextView backgroundRestrictionNote = label(
-                "Please remove Background Restrictions & Battery Restrictions of this application to allow automation to be run smoothly.",
+                "Please remove Background Restrictions & Battery Restrictions of this application to allow automation to be run smoothly.\n\nAlso keep Telegram's Keep-Alive Service and Background Connection enabled in Telegram Notifications settings if you have explicitly disabled either setting.",
                 secondary);
         backgroundRestrictionNote.setTextSize(12);
         backgroundRestrictionNote.setLineSpacing(dp(2), 1.0f);
