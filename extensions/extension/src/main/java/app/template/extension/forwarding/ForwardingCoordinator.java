@@ -208,6 +208,16 @@ public final class ForwardingCoordinator {
                 }
                 inFlight.remove(key);
             }
+            @Override public void onSkipped(String reason) {
+                if (!completed.compareAndSet(false, true)) return;
+                inFlight.remove(key);
+                if (rule.getDeliveryMode() == ForwardingRule.DeliveryMode.COPY
+                        && store instanceof app.template.extension.telegram.SharedPreferencesForwardingRuleStore) {
+                    try { ((app.template.extension.telegram.SharedPreferencesForwardingRuleStore) store).recordCopySkipped(rule.getId()); }
+                    catch (Throwable ignored) { }
+                }
+                setRuntimeStatus("COPY skipped for " + rule.getName() + " → " + destination + ": " + reason);
+            }
             @Override public void onSuccess() {
                 if (!completed.compareAndSet(false, true)) return;
                 inFlight.remove(key);
