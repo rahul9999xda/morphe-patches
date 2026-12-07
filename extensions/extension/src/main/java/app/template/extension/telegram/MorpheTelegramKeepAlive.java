@@ -265,11 +265,30 @@ public final class MorpheTelegramKeepAlive {
         if (Build.VERSION.SDK_INT < 34) return true;
         try {
             ServiceInfo info = context.getPackageManager().getServiceInfo(service, 0);
-            boolean declared = (info.foregroundServiceType & REMOTE_MESSAGING) != 0
+            // foregroundServiceType is not present in every compile SDK used by this
+            // project. Read it reflectively so the extension still compiles against
+            // older SDK stubs while checking the real manifest value on Android 14+.
+            Field typeField;
+            try {
+                typeField = ServiceInfo.class.getField("foregroundServiceType");
+            } catch (NoSuchFieldException missingFromCompileSdk) {
+                typeField = info.getClass().getField("foregroundServiceType");
+            }
+            int declaredTypes = typeField.getInt(info);
+            boolean declared = (declaredTypes & REMOTE_MESSAGING) != 0
                     && context.checkSelfPermission("android.permission.FOREGROUND_SERVICE_REMOTE_MESSAGING")
                     == PackageManager.PERMISSION_GRANTED;
-            if (!declared) Log.w(TAG, "Telegram NotificationsService is missing the remoteMessaging type or permission");
+            if (!declared) {
+                Log.w(TAG, "Telegram NotificationsService is missing the remoteMessaging type or permission"
+                        + " (declaredTypes=0x" + Integer.toHexString(declaredTypes) + ")");
+            }
             return declared;
+        } catch (NoSuchFieldException error) {
+            // Old Android framework stubs/runtime do not expose service foreground types.
+            // Android 14+ should expose the field; fail closed there rather than starting
+            // an invalid foreground service and causing a ForegroundServiceStartNotAllowedException.
+            Log.e(TAG, "Could not read Telegram remoteMessaging service declaration", error);
+            return false;
         } catch (Throwable error) {
             Log.e(TAG, "Could not verify Telegram remoteMessaging service declaration", error);
             return false;
