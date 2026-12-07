@@ -501,11 +501,11 @@ public final class MorpheForwardingRuntime {
         @Override public void copy(final int accountId, final ForwardingMessage source,
                                    final long destinationChatId, final boolean showSenderName,
                                    final ResultCallback callback) {
-            // COPY remains distinct from FORWARD. Telegram 13.4.0–13.4.2 use b0(...)
-            // for all content. In 13.4.3, DEX shows b0 is an internal helper reached from p0;
-            // route plain text through Telegram's standalone Z(...) text composer (also used
-            // by the UI), while retaining b0 for webpages/entities and native media copying.
-            // Telegram 13.3.1 keeps its existing c0/a0/media paths unchanged.
+            // COPY remains distinct from FORWARD. Telegram 13.4.0–13.4.2 retain their
+            // native b0(...) behavior. For 13.4.3/13.4.4, use Z(...) for plain text and
+            // media captions (attachments are intentionally omitted in Copy mode); keep
+            // b0(...) for webpage previews and rich text without media. Telegram 13.3.1
+            // keeps its existing c0/a0/media paths unchanged.
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {
