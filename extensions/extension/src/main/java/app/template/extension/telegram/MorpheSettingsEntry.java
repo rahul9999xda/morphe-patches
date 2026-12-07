@@ -582,7 +582,10 @@ public final class MorpheSettingsEntry {
     public static void applyWebSettingsIconIfMorphe(View imageView, CharSequence rowTitle) {
         if (!(imageView instanceof ImageView) || rowTitle == null ||
                 !SETTINGS_TITLE.contentEquals(rowTitle)) return;
-        ((ImageView) imageView).setImageResource(getSettingsIconResourceId(imageView));
+        ImageView icon = (ImageView) imageView;
+        icon.setImageTintList(null);
+        icon.clearColorFilter();
+        icon.setImageResource(getSettingsIconResourceId(imageView));
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {
