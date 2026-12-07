@@ -74,7 +74,7 @@ public final class MorpheTelegramKeepAlive {
             boolean promised = intent != null && intent.getBooleanExtra(IN_FRONT, false);
             boolean enabled = automationEnabled(service);
             if (promised || (intent == null && enabled)) {
-                enterForeground(service, promised);
+                enterForeground(service, true);
             } else if (wasInFront && !enabled) {
                 service.stopForeground(Service.STOP_FOREGROUND_REMOVE);
                 wasInFront = false;
