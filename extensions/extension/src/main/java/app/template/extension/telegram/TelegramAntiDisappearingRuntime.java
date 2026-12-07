@@ -5,7 +5,8 @@ import java.lang.reflect.Method;
 
 /**
  * Runtime callbacks used exclusively by the Anti-disappearing media patch.
- * The diagnostics deliberately record only class/method decisions, never message content.
+ * A positive Telegram TTL is authoritative even if a version-specific obfuscated
+ * MessageObject classifier changes or is unavailable.
  */
 public final class TelegramAntiDisappearingRuntime {
     private static final String TAG = "TelegramAntiDisappearingRuntime";
@@ -17,7 +18,7 @@ public final class TelegramAntiDisappearingRuntime {
         run(viewer, callback, "w0", "k4", "Legacy Plus");
     }
 
-    /** Plus 13.4.3.0 profile currently uses w0 and t5(). */
+    /** Plus 13.4.3.0 build 22798 profile currently uses w0 and t5(). */
     public static void runPlus13430SecretMediaCloseCallback(Object viewer, Runnable callback) {
         run(viewer, callback, "w0", "t5", "Plus 13.4.3.0");
     }
@@ -33,49 +34,102 @@ public final class TelegramAntiDisappearingRuntime {
             android.util.Log.w(TAG, profile + " expiry callback was null");
             return;
         }
-        boolean secretMedia = isSecretMedia(viewer, messageFieldName, classifierMethodName, profile);
-        android.util.Log.i(TAG, profile + " expiry callback classification=" + secretMedia
+        boolean expiringMedia = isExpiringMedia(viewer, messageFieldName, classifierMethodName, profile);
+        android.util.Log.i(TAG, profile + " expiry callback protected=" + expiringMedia
                 + " viewer=" + (viewer == null ? "null" : viewer.getClass().getName()));
-        if (secretMedia) {
+        if (expiringMedia) {
             android.util.Log.i(TAG, "Suppressed " + profile + " expiry callback");
             return;
         }
-        android.util.Log.w(TAG, profile + " expiry callback allowed to run; active message was not classified as expiring media");
+        android.util.Log.w(TAG, profile + " expiry callback allowed to run; no expiring-media TTL was found");
         callback.run();
     }
 
-    private static boolean isSecretMedia(Object viewer, String messageFieldName,
-                                         String classifierMethodName, String profile) {
+    private static boolean isExpiringMedia(Object viewer, String messageFieldName,
+                                           String classifierMethodName, String profile) {
         if (viewer == null) {
             android.util.Log.w(TAG, profile + " viewer was null during expiry classification");
             return false;
         }
+
+        Object message = null;
+        boolean classifierResult = false;
         try {
             Field messageField = findField(viewer.getClass(), messageFieldName);
             if (messageField == null) {
                 android.util.Log.w(TAG, profile + " active message field not found: "
                         + viewer.getClass().getName() + "." + messageFieldName);
-                return false;
+            } else {
+                message = messageField.get(viewer);
             }
-            Object message = messageField.get(viewer);
             if (message == null) {
                 android.util.Log.w(TAG, profile + " active MessageObject was null in " + messageFieldName);
-                return false;
+            } else {
+                Method classifier = findMethod(message.getClass(), classifierMethodName);
+                if (classifier == null) {
+                    android.util.Log.w(TAG, profile + " classifier not found: "
+                            + message.getClass().getName() + "." + classifierMethodName);
+                } else {
+                    classifier.setAccessible(true);
+                    classifierResult = Boolean.TRUE.equals(classifier.invoke(message));
+                }
             }
-            Method classifier = findMethod(message.getClass(), classifierMethodName);
-            if (classifier == null) {
-                android.util.Log.w(TAG, profile + " timed-media classifier not found: "
-                        + message.getClass().getName() + "." + classifierMethodName);
-                return false;
-            }
-            classifier.setAccessible(true);
-            boolean result = Boolean.TRUE.equals(classifier.invoke(message));
-            android.util.Log.i(TAG, profile + " classifier " + message.getClass().getName()
-                    + "." + classifierMethodName + " returned " + result);
-            return result;
         } catch (Throwable error) {
-            android.util.Log.e(TAG, profile + " could not classify expiring media", error);
-            return false;
+            android.util.Log.e(TAG, profile + " version-specific classifier failed; checking native TTL fields", error);
+        }
+
+        // MessageObject.n5()/the Plus equivalent checks these same protocol fields.
+        // Reading them directly is a stable fallback across R8 renames: a positive
+        // Message.ttl, Message.ttl_period, or MessageMedia.ttl_seconds means Telegram
+        // considers this a self-destructing media message.
+        long messageTtl = 0L;
+        long ttlPeriod = 0L;
+        long mediaTtlSeconds = 0L;
+        try {
+            Object owner = findTlrpcMessageOwner(message);
+            if (owner != null) {
+                messageTtl = readNumber(owner, "ttl");
+                ttlPeriod = readNumber(owner, "ttl_period");
+                Field mediaField = findField(owner.getClass(), "media");
+                Object media = mediaField == null ? null : mediaField.get(owner);
+                if (media != null) mediaTtlSeconds = readNumber(media, "ttl_seconds");
+            }
+        } catch (Throwable error) {
+            android.util.Log.w(TAG, profile + " native TTL fallback could not read message fields", error);
+        }
+
+        boolean ttlFallback = messageTtl > 0L || ttlPeriod > 0L || mediaTtlSeconds > 0L;
+        android.util.Log.i(TAG, profile + " expiry classification: classifier=" + classifierResult
+                + ", message.ttl=" + messageTtl + ", message.ttl_period=" + ttlPeriod
+                + ", media.ttl_seconds=" + mediaTtlSeconds + ", ttlFallback=" + ttlFallback);
+        return classifierResult || ttlFallback;
+    }
+
+    private static Object findTlrpcMessageOwner(Object messageObject) {
+        if (messageObject == null) return null;
+        for (Class<?> current = messageObject.getClass(); current != null && current != Object.class;
+             current = current.getSuperclass()) {
+            for (Field field : current.getDeclaredFields()) {
+                if (!"org.telegram.tgnet.TLRPC$Message".equals(field.getType().getName())) continue;
+                try {
+                    field.setAccessible(true);
+                    Object value = field.get(messageObject);
+                    if (value != null) return value;
+                } catch (Throwable ignored) { }
+            }
+        }
+        return null;
+    }
+
+    private static long readNumber(Object target, String name) {
+        if (target == null) return 0L;
+        Field field = findField(target.getClass(), name);
+        if (field == null) return 0L;
+        try {
+            Object value = field.get(target);
+            return value instanceof Number ? ((Number) value).longValue() : 0L;
+        } catch (Throwable ignored) {
+            return 0L;
         }
     }
 
