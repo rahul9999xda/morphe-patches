@@ -140,10 +140,27 @@ public final class MorpheSettingsActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        applyMorpheActionBarIcon();
         store = new SharedPreferencesForwardingRuleStore(this);
         MorpheRulesBackup.schedule(this);
         buildScreen();
         refreshRules();
+    }
+
+    /** The host Activity inherits Telegram's launcher icon unless its ActionBar is overridden. */
+    private void applyMorpheActionBarIcon() {
+        try {
+            android.app.ActionBar actionBar = getActionBar();
+            if (actionBar == null) return;
+            int icon = MorpheSettingsEntry.nativeSettingsIconResourceId();
+            if (icon == 0) return;
+            actionBar.setIcon(icon);
+            actionBar.setLogo(icon);
+            actionBar.setDisplayUseLogoEnabled(true);
+            actionBar.setDisplayShowHomeEnabled(true);
+        } catch (Throwable error) {
+            android.util.Log.e("MorpheSettingsEntry", "Could not apply Morphe Settings ActionBar icon", error);
+        }
     }
 
     private void buildScreen() {
