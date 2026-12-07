@@ -72,9 +72,18 @@ public final class ForwardingCoordinator {
                         return;
                     }
                     boolean matchedAnyRule = false;
+                    Log.i(TAG, "RULE evaluation account=" + message.getAccountId()
+                            + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
+                            + " loadedRules=" + rules.size());
                     for (ForwardingRule rule : rules) {
                         if (!running) return;
                         if (rule == null) continue;
+                        Log.i(TAG, "RULE candidate id=" + rule.getId()
+                                + " enabled=" + rule.isEnabled()
+                                + " sourceMatch=" + rule.getSourceChatIds().contains(message.getSourceChatId())
+                                + " configuredSources=" + rule.getSourceChatIds()
+                                + " includeCount=" + rule.getIncludeKeywords().size()
+                                + " excludeCount=" + rule.getExcludeKeywords().size());
                         final boolean matches;
                         try { matches = ForwardingRuleMatcher.matches(rule, message); }
                         catch (Throwable error) {
