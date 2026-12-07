@@ -3738,7 +3738,7 @@ val Telegram1344ShowAppUpdateWebFingerprint = Fingerprint(
 val Telegram1344UpdateObjectStoreAndroidFingerprint = Fingerprint(
     filters = listOf(fieldAccess(
         definingClass = "Lj8a;", name = "e1",
-        type = "Lorg/telegram/tgnet/TLRPC\\$TL_help_appUpdate;",
+        type = "Lorg/telegram/tgnet/TLRPC\$TL_help_appUpdate;",
         opcode = Opcode.SPUT_OBJECT,
     )),
 )
