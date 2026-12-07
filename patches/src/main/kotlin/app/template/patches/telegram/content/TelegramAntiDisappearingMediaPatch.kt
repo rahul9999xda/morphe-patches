@@ -1,8 +1,11 @@
 package app.template.patches.telegram.content
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.methodCall
 import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -30,6 +33,28 @@ import app.template.patches.telegram.Telegram1341MessageObjectSecretMediaWebFing
 import app.template.patches.telegram.TelegramPlus13400MessageObjectSecretMediaFingerprint
 import app.template.patches.telegram.TelegramPlus13430MessageObjectSecretMediaFingerprint
 import app.template.patches.telegram.TelegramPlus13430SecretMediaViewerCloseFingerprint
+
+/** Plus Messenger 13.4.3.0 build 22791 mapping from the maintained Plus reference patches. */
+private val telegramPlus13430ReferenceMessageObjectSecretMediaFingerprint = Fingerprint(
+    definingClass = "Lif8;",
+    name = "p4",
+    returnType = "Z",
+    parameters = emptyList(),
+)
+
+private val telegramPlus13430ReferenceSecretMediaViewerCloseFingerprint = Fingerprint(
+    definingClass = "Lzpb;",
+    name = "onAnimationEnd",
+    returnType = "V",
+    parameters = listOf("Landroid/animation/Animator;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Ljava/lang/Runnable;",
+            name = "run",
+            returnType = "V",
+        ),
+    ),
+)
 import app.template.patches.telegram.Telegram1341SecretMediaViewerCloseAndroidFingerprint
 import app.template.patches.telegram.Telegram1341SecretMediaViewerCloseWebFingerprint
 import app.template.patches.telegram.TelegramPlus13400SecretMediaViewerCloseFingerprint
@@ -136,6 +161,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             Telegram1341MessageObjectSecretMediaAndroidFingerprint,
             Telegram1341MessageObjectSecretMediaWebFingerprint,
             TelegramPlus13430MessageObjectSecretMediaFingerprint,
+            telegramPlus13430ReferenceMessageObjectSecretMediaFingerprint,
             TelegramPlus13400MessageObjectSecretMediaFingerprint,
             Telegram1340MessageObjectIsSecretMediaInstanceNormalFingerprint,
             Telegram1340MessageObjectIsSecretMediaInstanceWebFingerprint,
@@ -183,9 +209,12 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         val current1341Plus = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Lob8;"
+        val plus13430Classifier = currentR8Methods.singleOrNull()
         val currentPlus13430 = currentR8Methods.size == 1 &&
-            currentR8Methods.single().name == "t5" &&
-            currentR8Methods.single().definingClass == "Lhf8;"
+            plus13430Classifier?.definingClass in setOf("Lhf8;", "Lif8;") &&
+            plus13430Classifier.name in setOf("t5", "p4")
+        val currentPlus13430ReferenceLayout = currentPlus13430 &&
+            plus13430Classifier?.definingClass == "Lif8;" && plus13430Classifier.name == "p4"
         val current1344Android = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "n5" &&
             currentR8Methods.single().definingClass == "Lzz6;"
@@ -205,7 +234,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Llz6;"
         require(
-            current1331 || current1344Android || current1344Web || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || currentPlus13430 || current1342Android || current1342Web || current1343Android || current1343Web || (currentR8Methods.size == 3 && legacyMethods.isEmpty()) ||
+            current1331 || current1344Android || current1344Web || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || currentPlus13430 || currentPlus13430ReferenceLayout || current1342Android || current1342Web || current1343Android || current1343Web || (currentR8Methods.size == 3 && legacyMethods.isEmpty()) ||
                 (currentR8Methods.isEmpty() && legacyMethods.size == 7)
         ) {
             "Could not uniquely resolve current R8 or complete legacy secret-media classifiers: " +
@@ -240,6 +269,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             current1341Android -> Telegram1341SecretMediaViewerCloseAndroidFingerprint
             current1341Web -> Telegram1341SecretMediaViewerCloseWebFingerprint
             current1341Plus -> TelegramPlus13400SecretMediaViewerCloseFingerprint
+            currentPlus13430ReferenceLayout -> telegramPlus13430ReferenceSecretMediaViewerCloseFingerprint
             currentPlus13430 -> TelegramPlus13430SecretMediaViewerCloseFingerprint
             else -> null
         }
@@ -260,7 +290,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             "Expected exactly one current R8 SecretMediaViewer close method, found ${closeMethods.size}"
         }
         val closeMethod = closeMethods.single()
-        if (current1344Android || current1344Web || current1343Android || current1343Web || current1342Android || current1342Web || current1341Android || current1341Web || current1341Plus || currentPlus13430 || current1340Android || current1340Web) {
+        if (current1344Android || current1344Web || current1343Android || current1343Web || current1342Android || current1342Web || current1341Android || current1341Web || current1341Plus || currentPlus13430 || currentPlus13430ReferenceLayout || current1340Android || current1340Web) {
             require(closeMethod.accessFlags and 0x8 == 0) {
                 "Current SecretMediaViewer close callback must be an instance method"
             }
@@ -277,14 +307,68 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
                 reference.name == "run" && reference.parameterTypes.isEmpty() && reference.returnType == "V"
         }
 
+        if (currentPlus13430ReferenceLayout) {
+            require(runIndexes.isNotEmpty()) {
+                "Plus 13.4.3.0 reference close listener contains no Runnable.run() callback"
+            }
+            runIndexes.sortedDescending().forEach { runIndex ->
+                require(instructions[runIndex].opcode == Opcode.INVOKE_INTERFACE) {
+                    "Expected invoke-interface Runnable.run() in Plus close listener"
+                }
+                val callbackReceiver = when (val invoke = instructions[runIndex]) {
+                    is FiveRegisterInstruction -> invoke.registerC
+                    is RegisterRangeInstruction -> invoke.startRegister
+                    else -> throw app.morphe.patcher.patch.PatchException(
+                        "Unexpected invoke-interface Runnable.run() register format"
+                    )
+                }
+                val viewerFieldIndex = (0 until runIndex).lastOrNull { index ->
+                    val field = (instructions[index] as? ReferenceInstruction)?.reference as? FieldReference
+                    instructions[index].opcode == Opcode.IGET_OBJECT &&
+                        field?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
+                        field.name == "D0" && field.type == "Ljava/lang/Runnable;"
+                } ?: throw app.morphe.patcher.patch.PatchException(
+                    "Could not find SecretMediaViewer.D0 before Plus Runnable.run()"
+                )
+                val fieldInstruction = instructions[viewerFieldIndex] as TwoRegisterInstruction
+                val callbackRegister = fieldInstruction.registerA
+                val viewerRegister = fieldInstruction.registerB
+                require(callbackRegister == callbackReceiver) {
+                    "Plus D0 callback register v$callbackRegister does not match Runnable receiver v$callbackReceiver"
+                }
+                require(viewerRegister in 0..15) {
+                    "Plus SecretMediaViewer register v$viewerRegister cannot be encoded in iget-object"
+                }
+                val afterInvoke = instructions.getOrNull(runIndex + 1)
+                    ?: throw app.morphe.patcher.patch.PatchException(
+                        "No instruction follows Plus Runnable.run() for skip label"
+                    )
+                val runLabel = "morphe_ad_run_callback_$runIndex"
+                val skipLabel = "morphe_ad_skip_callback_$runIndex"
+                closeMethod.addInstructionsWithLabels(
+                    runIndex,
+                    """
+                        iget-object v0, v$viewerRegister, Lorg/telegram/ui/SecretMediaViewer;->w0:Lif8;
+                        if-eqz v0, :$runLabel
+                        invoke-static {v0}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->isPlus13430ReferenceSecretMedia(Ljava/lang/Object;)Z
+                        move-result v0
+                        if-nez v0, :$skipLabel
+                        :$runLabel
+                    """.trimIndent(),
+                    ExternalLabel(skipLabel, afterInvoke),
+                )
+            }
+            return@execute
+        }
+
         val messageClassifier = if (
-            current1331 || current1344Android || current1344Web || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || currentPlus13430 || current1342Android || current1342Web || current1343Android || current1343Web
+            current1331 || current1344Android || current1344Web || current1340Android || current1340Web || current1341Android || current1341Web || current1341Plus || currentPlus13430 || currentPlus13430ReferenceLayout || current1342Android || current1342Web || current1343Android || current1343Web
         ) currentR8Methods.single() else currentR8Methods.first { it.name == "l4" || it.name == "A6" }
         require(messageClassifier.accessFlags and 0x8 == 0) {
             "MessageObject secret-media classifier must be an instance method"
         }
         val plusClassifier = messageClassifier.definingClass in setOf(
-            "Lorg/telegram/messenger/x20;", "Lorg/telegram/messenger/z20;", "Lob8;", "Lhf8;",
+            "Lorg/telegram/messenger/x20;", "Lorg/telegram/messenger/z20;", "Lob8;", "Lhf8;", "Lif8;",
         )
         // n0 is the animation/transition completion callback in 13.3.1.
         // The one-shot callback is o1 in Telegram/Web, D0 in Plus 13.4.0.0, and E1 in Plus 13.4.3.0.
@@ -292,9 +376,14 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         // Plus 13.4.3.0 uses viewer.w0 with E1 for the caller-supplied expiry callback.
         // Plus 13.4.0.0 uses w0/D0; Plus 13.4.3.0 uses w0/E1.
         // Older synthetic Plus callbacks remain on their separate p2/p1 path.
-        val currentPlusCloseLayout = current1341Plus || currentPlus13430
+        val currentPlusCloseLayout = current1341Plus || (currentPlus13430 && !currentPlus13430ReferenceLayout)
         val legacyPlusCloseLayout = plusClassifier && !current1341Plus && !currentPlus13430
-        val callbackFieldName = if (currentPlus13430) "E1" else if (current1341Plus) "D0" else "o1"
+        val callbackFieldName = when {
+            currentPlus13430ReferenceLayout -> "D0"
+            currentPlus13430 -> "E1"
+            current1341Plus -> "D0"
+            else -> "o1"
+        }
         val callbackIndex = if (legacyPlusCloseLayout) {
             require(runIndexes.size == 1) {
                 "Expected one legacy Plus close-time Runnable.run() callback, found ${runIndexes.size}"
