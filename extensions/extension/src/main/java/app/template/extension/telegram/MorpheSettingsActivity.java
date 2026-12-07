@@ -1024,7 +1024,8 @@ public final class MorpheSettingsActivity extends Activity {
     private String ruleDetailsText(ForwardingRule rule) {
         String deliveryCount = rule.getDeliveryMode() == ForwardingRule.DeliveryMode.FORWARD
                 ? "Forward queued: " + store.getCount(rule.getId(), "forwardQueued")
-                : "Copy queued: " + store.getCount(rule.getId(), "copyQueued");
+                : "Copy queued: " + store.getCount(rule.getId(), "copyQueued")
+                    + " · Skipped media-only: " + store.getCount(rule.getId(), "copySkipped");
         return "Sources: " + rule.getSourceChatIds() + "\nDestinations: " + rule.getDestinationChatIds()
                 + "\nAutomation: " + store.getCount(rule.getId(), "automation") + " · " + deliveryCount
                 + " · Failed: " + store.getCount(rule.getId(), "failed");
