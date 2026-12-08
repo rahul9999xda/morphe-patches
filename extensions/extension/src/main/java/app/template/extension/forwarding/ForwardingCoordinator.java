@@ -248,11 +248,6 @@ public final class ForwardingCoordinator {
             @Override public void onSkipped(String reason) {
                 if (!completed.compareAndSet(false, true)) return;
                 inFlight.remove(key);
-                if (rule.getDeliveryMode() == ForwardingRule.DeliveryMode.COPY
-                        && store instanceof app.template.extension.telegram.SharedPreferencesForwardingRuleStore) {
-                    try { ((app.template.extension.telegram.SharedPreferencesForwardingRuleStore) store).recordCopySkipped(rule.getId()); }
-                    catch (Throwable ignored) { }
-                }
                 String mode = rule.getDeliveryMode() == ForwardingRule.DeliveryMode.COPY ? "COPY" : "FORWARD";
                 if (rule.getDeliveryMode() == ForwardingRule.DeliveryMode.COPY) {
                     if (store instanceof app.template.extension.telegram.SharedPreferencesForwardingRuleStore) {
