@@ -3432,6 +3432,13 @@ val Telegram1343SettingsRowFactoryWebFingerprint = Fingerprint(
     ),
 )
 
+// Telegram Android 13.4.4 native Settings row binder. The image is set before
+// Lh5a.updateColors(), which can reapply Telegram's accent tint.
+val Telegram1344SettingsRowBindAndroidFingerprint = Fingerprint(
+    definingClass = "Lg5a;", name = "b", returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Lh1c;", "Z", "Lq2c;", "Lv2c;"),
+)
+
 // Telegram Web 13.4.4 Settings row binder. Its updateColors() call reapplies
 // the native blue tint after setImageResource(), so Morphe's drawable must be
 // reapplied after that exact call. Verified in Web build 74079.
