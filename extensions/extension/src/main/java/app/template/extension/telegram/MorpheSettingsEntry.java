@@ -650,7 +650,7 @@ public final class MorpheSettingsEntry {
                     "Applied Morphe M icon after native row updateColors; rowId=0x4d4f5250 resource=0x"
                             + Integer.toHexString(resource));
         } catch (Throwable error) {
-            android.util.Log.e("MorpheSettingsEntry", "Could not apply Morphe icon after Web row colors", error);
+            android.util.Log.e("MorpheSettingsEntry", "Could not apply Morphe icon after native row colors", error);
         }
     }
 
