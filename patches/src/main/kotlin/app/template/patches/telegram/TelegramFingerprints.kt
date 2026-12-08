@@ -3432,6 +3432,14 @@ val Telegram1343SettingsRowFactoryWebFingerprint = Fingerprint(
     ),
 )
 
+// Telegram Web 13.4.4 Settings row binder. Its updateColors() call reapplies
+// the native blue tint after setImageResource(), so Morphe's drawable must be
+// reapplied after that exact call. Verified in Web build 74079.
+val Telegram1344SettingsRowBindWebFingerprint = Fingerprint(
+    definingClass = "Lf6a;", name = "b", returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Lg2c;", "Z", "Lp3c;", "Lu3c;"),
+)
+
 // Telegram / Telegram Web 13.4.4 exact send-helper DEX profiles
 // Builds 74071 / 74079. These descriptors were read from the supplied APK
 // method tables; they are separate from 13.4.3 so legacy maps remain intact.
