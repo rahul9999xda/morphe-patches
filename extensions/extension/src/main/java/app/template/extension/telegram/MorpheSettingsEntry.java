@@ -605,7 +605,7 @@ public final class MorpheSettingsEntry {
      * field d is the same 0x4d4f5250 marker checked by the row click handler;
      * the row root's field d is its child ImageView.
      */
-    public static void applyWebSettingsIconAfterColors(View rowView, Object rowModel) {
+    public static void applyNativeSettingsIconAfterColors(View rowView, Object rowModel) {
         if (rowView == null || rowModel == null) return;
         try {
             Field idField = findField(rowModel.getClass(), "d");
@@ -645,6 +645,11 @@ public final class MorpheSettingsEntry {
         }
     }
 
+    /** Backward-compatible bridge retained for the 13.4.3 Web binder. */
+    public static void applyWebSettingsIconAfterColors(View rowView, Object rowModel) {
+        applyNativeSettingsIconAfterColors(rowView, rowModel);
+    }
+
     private static int resolveSettingsIconResource(Context context, int fallback) {
         // Extension drawables are merged into the host Telegram package at patch time.
         // Resolve through the live host Resources first: a library R value can be stale
@@ -653,6 +658,12 @@ public final class MorpheSettingsEntry {
             try {
                 int hostResource = context.getResources().getIdentifier(
                         "morphe_settings_icon", "drawable", context.getPackageName());
+                if (hostResource == 0) {
+                    // Resource merging can expose the drawable through the host's
+                    // Resources table without preserving the application package name.
+                    hostResource = context.getResources().getIdentifier(
+                            "morphe_settings_icon", "drawable", null);
+                }
                 if (hostResource != 0) {
                     android.util.Log.i("MorpheSettingsEntry", "Resolved Morphe icon from host resources: "
                             + context.getPackageName() + " id=0x" + Integer.toHexString(hostResource));
