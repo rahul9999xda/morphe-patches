@@ -558,28 +558,11 @@ public final class MorpheForwardingRuntime {
                                 + " source=" + source.getSourceChatId() + " message=" + source.getMessageId()
                                 + " destination=" + destinationChatId);
                         Class<?> helperClass = Class.forName(mapping.sendHelperClass, false, loader);
-                        if (mapping.copyAllViaNativeMessageComposer) {
-                            // Telegram 13.4.x's native b0(MessageObject, destination, ...) is
-                            // its copy composer. It builds SendMessageParams and enqueues them
-                            // through q0(params); its special-media fallback calls p0 with
-                            // drop-author=true, hide-caption=false and notify=true. This is
-                            // intentionally separate from the user's Forward action and preserves Telegram's
-                            // native webpage, entity, caption and media handling.
-                            Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
-                                    .invoke(null, accountId);
-                            if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
-                                    destinationChatId, mapping, loader)) {
-                                throw new NoSuchMethodException("Telegram 13.4 native MessageObject COPY composer not found");
-                            }
-                            Log.i(TAG, "COPY native MessageObject composer returned account=" + accountId
-                                    + " destination=" + destinationChatId);
-                        } else if (mapping.currentR8 && !isTextOrWebPagePreview(nativeMessage, mapping)) {
-                            // Copy mode is Telegram's text copy/paste operation, not a media
-                            // forward. For a photo/video/document with a caption, copy the
-                            // caption text (including MessageObject formatting spans) through
-                            // Telegram's standalone Z(...) composer and deliberately omit the
-                            // attachment. A media-only message has no copyable payload and is
-                            // counted as skipped rather than being reported as a send failure.
+                        if (mapping.currentR8 && !isTextOrWebPagePreview(nativeMessage, mapping)) {
+                            // A real photo/video/document attachment is not part of COPY.
+                            // This branch must precede copyAllViaNativeMessageComposer: the
+                            // 13.4.4 profile enables that flag, but its b0(...) composer would
+                            // otherwise copy the attachment along with its caption.
                             CharSequence caption = readNativeRichText(nativeMessage, mapping);
                             if (caption == null || caption.toString().trim().isEmpty()) {
                                 Log.i(TAG, "COPY skipped media-only message without caption source="
@@ -595,6 +578,18 @@ public final class MorpheForwardingRuntime {
                             Log.i(TAG, "COPY media caption text composer returned account=" + accountId
                                     + " destination=" + destinationChatId + " chars=" + caption.length()
                                     + " attachment=omitted");
+                        } else if (mapping.copyAllViaNativeMessageComposer) {
+                            // Keep Telegram's native MessageObject composer for genuine
+                            // webpage-preview messages and ordinary rich text. This preserves
+                            // TL_messageEntityTextUrl and Telegram's generated webpage preview.
+                            Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
+                                    .invoke(null, accountId);
+                            if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
+                                    destinationChatId, mapping, loader)) {
+                                throw new NoSuchMethodException("Telegram 13.4 native MessageObject COPY composer not found");
+                            }
+                            Log.i(TAG, "COPY native MessageObject composer returned account=" + accountId
+                                    + " destination=" + destinationChatId);
                         } else if (mapping.currentR8 && (isWebPagePreview(nativeMessage, mapping)
                                 || hasNativeEntities(nativeMessage, mapping))) {
                             // Webpage previews and messages with native formatting/link entities
