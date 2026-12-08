@@ -4,10 +4,15 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.res.TypedArray;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -181,9 +186,11 @@ public final class MorpheSettingsEntry {
             mark.lineTo(19.5f, 25.5f);
             mark.lineTo(19.5f, 39f);
             mark.close();
-            paint.setColor(Color.BLACK);
+            paint.setShader(new LinearGradient(13f, 28f, 43f, 28f,
+                    0xff00b67a, 0xff00e68a, Shader.TileMode.CLAMP));
             paint.setStyle(Paint.Style.FILL);
             canvas.drawPath(mark, paint);
+            paint.setShader(null);
             canvas.restore();
         }
     }
@@ -601,16 +608,16 @@ public final class MorpheSettingsEntry {
      * which reapplies Telegram's blue theme tint. Run this helper after that
      * method and identify the Morphe row by its stable native row ID, not text.
      *
-     * The Web binder passes its row root (Lg6a) and model (Lg2c). The model's
-     * field d is the same 0x4d4f5250 marker checked by the row click handler;
-     * the row root's field d is its child ImageView.
+     * Telegram Android/Web 13.4.4 pass their native row root and model. Both
+     * model classes use field d for the reserved 0x4d4f5250 row ID, and both
+     * row roots use field d for the icon ImageView.
      */
     public static void applyNativeSettingsIconAfterColors(View rowView, Object rowModel) {
         if (rowView == null || rowModel == null) return;
         try {
             Field idField = findField(rowModel.getClass(), "d");
             if (idField == null) {
-                android.util.Log.w("MorpheSettingsEntry", "Web Settings row model ID field is unavailable");
+                android.util.Log.w("MorpheSettingsEntry", "Native Settings row model ID field is unavailable");
                 return;
             }
             Object idValue = idField.get(rowModel);
@@ -618,31 +625,44 @@ public final class MorpheSettingsEntry {
 
             Field iconField = findField(rowView.getClass(), "d");
             if (iconField == null) {
-                android.util.Log.w("MorpheSettingsEntry", "Web Settings row ImageView field is unavailable");
+                android.util.Log.w("MorpheSettingsEntry", "Native Settings row ImageView field is unavailable");
                 return;
             }
             Object iconValue = iconField.get(rowView);
             if (!(iconValue instanceof ImageView)) {
-                android.util.Log.w("MorpheSettingsEntry", "Web Settings row icon is not an ImageView");
+                android.util.Log.w("MorpheSettingsEntry", "Native Settings row icon is not an ImageView");
                 return;
             }
             ImageView icon = (ImageView) iconValue;
             int resource = resolveSettingsIconResource(icon.getContext(), 0);
-            if (resource == 0) {
-                android.util.Log.e("MorpheSettingsEntry", "Morphe Settings drawable is missing from merged host resources");
-                return;
+            icon.setImageTintList(null);
+            icon.clearColorFilter();
+            if (resource != 0) {
+                icon.setImageResource(resource);
+            } else {
+                // A stale generated R ID must never resolve to an unrelated Telegram
+                // blue icon. Render the same white tile + green M as a bitmap fallback.
+                icon.setImageDrawable(createMorpheSettingsFallback(icon.getContext()));
             }
             icon.setImageTintList(null);
             icon.clearColorFilter();
-            icon.setImageResource(resource);
-            icon.setImageTintList(null);
-            icon.clearColorFilter();
             android.util.Log.i("MorpheSettingsEntry",
-                    "Applied Morphe M icon after Web row updateColors; rowId=0x4d4f5250 resource=0x"
+                    "Applied Morphe M icon after native row updateColors; rowId=0x4d4f5250 resource=0x"
                             + Integer.toHexString(resource));
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry", "Could not apply Morphe icon after Web row colors", error);
         }
+    }
+
+    private static Drawable createMorpheSettingsFallback(Context context) {
+        int side = dp(context, 56);
+        MorpheMarkView mark = new MorpheMarkView(context);
+        int spec = View.MeasureSpec.makeMeasureSpec(side, View.MeasureSpec.EXACTLY);
+        mark.measure(spec, spec);
+        mark.layout(0, 0, side, side);
+        Bitmap bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        mark.draw(new Canvas(bitmap));
+        return new BitmapDrawable(context.getResources(), bitmap);
     }
 
     /** Backward-compatible bridge retained for the 13.4.3 Web binder. */
@@ -673,17 +693,22 @@ public final class MorpheSettingsEntry {
                 android.util.Log.w("MorpheSettingsEntry", "Could not resolve Morphe icon from host resources", error);
             }
         }
-        try {
-            int resource = app.template.extension.R.drawable.morphe_settings_icon;
-            if (resource != 0) {
-                android.util.Log.i("MorpheSettingsEntry", "Resolved Morphe icon from extension R id=0x"
-                        + Integer.toHexString(resource));
-                return resource;
+        // Only use the generated extension R constant when no host Context is
+        // available. With a live Context, merged resources are resolved by name above;
+        // a stale compile-time ID can point at an unrelated Telegram drawable.
+        if (context == null) {
+            try {
+                int resource = app.template.extension.R.drawable.morphe_settings_icon;
+                if (resource != 0) {
+                    android.util.Log.i("MorpheSettingsEntry", "Resolved Morphe icon from extension R id=0x"
+                            + Integer.toHexString(resource));
+                    return resource;
+                }
+            } catch (Throwable error) {
+                android.util.Log.w("MorpheSettingsEntry", "Extension R drawable lookup failed", error);
             }
-        } catch (Throwable error) {
-            android.util.Log.w("MorpheSettingsEntry", "Extension R drawable lookup failed", error);
         }
-        return fallback != 0 ? fallback : android.R.drawable.ic_menu_manage;
+        return fallback;
     }
 
     private static void launchSettings(Context context) {
