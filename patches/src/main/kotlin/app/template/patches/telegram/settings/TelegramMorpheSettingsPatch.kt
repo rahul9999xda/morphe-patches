@@ -1056,11 +1056,12 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     }
                     require(clickPatched) { "Web Settings row click handler Lj6a.i0 was not patched" }
 
-                    // Override only the Morphe row's icon after Telegram binds its native
-                    // ImageView. Do not read Lg2c.d here: the binder reuses the parameter
-                    // register for CharSequence before the icon call. v13 still contains
-                    // the row title at this point (the next native instruction passes it
-                    // to TextView.setText), while v8 is the verified ImageView receiver.
+                    // Web 13.4.4 calls Lg6a.updateColors() after binding the native
+                    // ImageView and that method reapplies Telegram's blue tint. Apply the
+                    // Morphe drawable only after updateColors() returns. Identify the row
+                    // by Lg2c.d == 0x4d4f5250, the same stable marker used by the click hook.
+                    // In this verified 14-register instance method, p1/v9 is the row root
+                    // (Lg6a) and p2/v10 is the row model (Lg2c).
                     val bindFp = requireNotNull(Telegram1343SettingsRowBindWebFingerprint.methodOrNull) {
                         "Missing Web Settings row binder Lf6a.b"
                     }
@@ -1082,38 +1083,46 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                         val imageCalls = instructions.mapIndexedNotNull { index, instruction ->
                             val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
                             index.takeIf {
-                                reference?.definingClass == "Landroid/widget/ImageView;" &&
+                                instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                                    reference?.definingClass == "Landroid/widget/ImageView;" &&
                                     reference.name == "setImageResource" &&
-                                    reference.parameterTypes == listOf("I") &&
+                                    reference.parameterTypes.map { it.toString() } == listOf("I") &&
                                     reference.returnType == "V"
                             }
                         }
                         require(imageCalls.size == 1) {
                             "Web Settings row binder ImageView call count changed: ${imageCalls.size}"
                         }
-                        val imageIndex = imageCalls.single()
-                        val imageInvoke = instructions[imageIndex] as? FiveRegisterInstruction
+                        val imageInvoke = instructions[imageCalls.single()] as? FiveRegisterInstruction
                             ?: error("Could not resolve Web Settings ImageView receiver register")
-                        require(imageInvoke.registerCount == 2 && imageInvoke.registerC == 8) {
-                            "Web Settings ImageView receiver register changed: ${imageInvoke.registerC}"
+                        require(imageInvoke.registerCount == 2 &&
+                            imageInvoke.registerC == 8 && imageInvoke.registerD == 12) {
+                            "Web Settings ImageView/resource registers changed: ${imageInvoke.registerC}/${imageInvoke.registerD}"
                         }
-                        val titleInvoke = instructions.getOrNull(imageIndex + 1) as? FiveRegisterInstruction
-                            ?: error("Web Settings row title is not used immediately after the icon bind")
-                        val titleReference = (instructions[imageIndex + 1] as? ReferenceInstruction)
-                            ?.reference as? MethodReference
-                        require(
-                            titleReference?.definingClass == "Landroid/widget/TextView;" &&
-                                titleReference.name == "setText" &&
-                                titleReference.parameterTypes == listOf("Ljava/lang/CharSequence;") &&
-                                titleInvoke.registerCount == 2 &&
-                                titleInvoke.registerD == 13
-                        ) {
-                            "Web Settings row title register is no longer the verified CharSequence v13"
+                        val colorCalls = instructions.mapIndexedNotNull { index, instruction ->
+                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                            index.takeIf {
+                                instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                                    reference?.definingClass == "Lg6a;" &&
+                                    reference.name == "updateColors" &&
+                                    reference.parameterTypes.isEmpty() &&
+                                    reference.returnType == "V"
+                            }
                         }
-                        method.addInstructions(imageIndex + 1, """
-                            invoke-static {v8, v13}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyWebSettingsIconIfMorphe(Landroid/view/View;Ljava/lang/CharSequence;)V
+                        require(colorCalls.size == 1) {
+                            "Web Settings row updateColors() call count changed: ${colorCalls.size}"
+                        }
+                        val colorsInvoke = instructions[colorCalls.single()] as? FiveRegisterInstruction
+                            ?: error("Could not resolve Web Settings updateColors receiver")
+                        require(colorsInvoke.registerCount == 1 && colorsInvoke.registerC == 9) {
+                            "Web Settings updateColors receiver changed: ${colorsInvoke.registerC}"
+                        }
+                        method.addInstructions(colorCalls.single() + 1, """
+                            invoke-static {v9, v10}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyWebSettingsIconAfterColors(Landroid/view/View;Ljava/lang/Object;)V
                         """.trimIndent())
                         bindPatched = true
+                    }
+                    require(bindPatched) { "Web Settings row binder Lf6a.b was not patched" }
                     }
                     require(bindPatched) { "Web Settings row binder Lf6a.b was not patched" }
                 }
