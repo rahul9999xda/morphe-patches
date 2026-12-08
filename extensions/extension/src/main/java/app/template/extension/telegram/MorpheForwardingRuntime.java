@@ -714,9 +714,15 @@ public final class MorpheForwardingRuntime {
                         // NOT an isCopy flag: it must be true for a normal immediate send.
                         // The optional reply target and MessageSuggestionParams are null for
                         // ordinary forwards; the source MessageObject is already in messages.
+                        // The final p0(...) argument is Telegram's native forward-options
+                        // object. Passing null works for some text-only sends but is not a
+                        // valid default for media-bearing messages: Telegram carries this
+                        // object through its asynchronous ForwardMessages callback. Both
+                        // 13.4.4 APKs expose the verified static k27/q27.a() factory.
+                        Object options = defaultNativeSendOptions(mapping, loader);
                         Object nativeResult = method.invoke(helper, messages, destinationChatId,
                                 dropAuthor, false, true,
-                                0, 0, null, -1, 0L, 0L, null);
+                                0, 0, null, -1, 0L, 0L, options);
                         // HushTelegram's current auto-forward adapter invokes this exact
                         // SendMessagesHelper.sendMessage(ArrayList, long, Z, Z, Z, ...): 0
                         // means Telegram accepted the forward; nonzero means it refused it.
