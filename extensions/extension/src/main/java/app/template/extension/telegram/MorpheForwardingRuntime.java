@@ -805,12 +805,17 @@ public final class MorpheForwardingRuntime {
             Method factory = null;
             for (Method candidate : paramsClass.getDeclaredMethods()) {
                 Class<?>[] p = candidate.getParameterTypes();
-                if (!java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                if (!"b".equals(candidate.getName())
+                        || !java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
                         || !paramsClass.isAssignableFrom(candidate.getReturnType())
                         || p.length != 14 || p[0] != String.class || p[1] != long.class
-                        || p[5].getName().equals("boolean") == false
-                        || p[6] != ArrayList.class || p[9] != boolean.class
-                        || p[10] != int.class || p[11] != int.class) {
+                        || !p[2].getName().equals("e07") || !p[3].getName().equals("e07")
+                        || !p[4].getName().equals("org.telegram.tgnet.TLRPC$WebPage")
+                        || p[5] != boolean.class || p[6] != ArrayList.class
+                        || !p[7].getName().equals("org.telegram.tgnet.TLRPC$ReplyMarkup")
+                        || !p[8].getName().equals("java.util.HashMap") || p[9] != boolean.class
+                        || p[10] != int.class || p[11] != int.class
+                        || !p[12].getName().equals("a07") || p[13] != boolean.class) {
                     continue;
                 }
                 if (factory != null) throw new IllegalStateException("Ambiguous Web 13.4.4 SendMessageParams factory");
