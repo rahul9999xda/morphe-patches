@@ -714,15 +714,16 @@ public final class MorpheForwardingRuntime {
                         // NOT an isCopy flag: it must be true for a normal immediate send.
                         // The optional reply target and MessageSuggestionParams are null for
                         // ordinary forwards; the source MessageObject is already in messages.
-                        // The final p0(...) argument is Telegram's native forward-options
-                        // object. Passing null works for some text-only sends but is not a
-                        // valid default for media-bearing messages: Telegram carries this
-                        // object through its asynchronous ForwardMessages callback. Both
-                        // 13.4.4 APKs expose the verified static k27/q27.a() factory.
-                        Object options = defaultNativeSendOptions(mapping, loader);
+                        // The final p0(...) argument is optional SuggestedPost metadata,
+                        // not a required media-forward options object. The verified 13.4.4
+                        // implementations guard it with if-eqz before calling c() and only
+                        // attach message.suggested_post when it is non-null. Passing the
+                        // a() factory result creates an explicit empty SuggestedPost and
+                        // changes the outgoing forward payload; ordinary automation forwards
+                        // must match Telegram's native UI path when no suggestion is selected.
                         Object nativeResult = method.invoke(helper, messages, destinationChatId,
                                 dropAuthor, false, true,
-                                0, 0, null, -1, 0L, 0L, options);
+                                0, 0, null, -1, 0L, 0L, null);
                         // HushTelegram's current auto-forward adapter invokes this exact
                         // SendMessagesHelper.sendMessage(ArrayList, long, Z, Z, Z, ...): 0
                         // means Telegram accepted the forward; nonzero means it refused it.
