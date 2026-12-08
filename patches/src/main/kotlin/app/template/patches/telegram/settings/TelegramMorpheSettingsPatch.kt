@@ -27,6 +27,7 @@ import app.template.patches.telegram.Telegram1344NativeSettingsBuilderWebFingerp
 import app.template.patches.telegram.Telegram1344NativeSettingsClickAndroidFingerprint
 import app.template.patches.telegram.Telegram1344NativeSettingsClickWebFingerprint
 import app.template.patches.telegram.Telegram1344SettingsRowBindWebFingerprint
+import app.template.patches.telegram.Telegram1344SettingsRowBindAndroidFingerprint
 import app.template.patches.telegram.Telegram1344ProcessUpdateArrayAndroidFingerprint
 import app.template.patches.telegram.Telegram1344ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.Telegram1344MessageObjectAndroidCanForwardFingerprint
@@ -840,53 +841,57 @@ val telegramMorpheSettingsPatch = bytecodePatch(
 
                 patchTelegram1344NativeSettingsMenu(androidProfile)
 
-                if (webProfile) {
-                    // Web 13.4.4's native Settings row binder sets the row drawable,
-                    // then calls Lg6a.updateColors(), which reapplies Telegram's blue
-                    // tint. The 13.4.3 binder hook is not part of this branch, so patch
-                    // the separately fingerprinted 13.4.4 binder after that call.
-                    val bindFp = requireNotNull(Telegram1344SettingsRowBindWebFingerprint.methodOrNull) {
-                        "Missing Telegram Web 13.4.4 Settings row binder Lf6a.b"
+                // Both Telegram 13.4.4 APKs bind the same native Settings-row model
+                // shape and call updateColors() after setImageResource(). Reapply the
+                // official drawable after that tinting call in both variants.
+                val bindFp = requireNotNull(
+                    if (androidProfile) Telegram1344SettingsRowBindAndroidFingerprint
+                    else Telegram1344SettingsRowBindWebFingerprint
+                ) {
+                    "Missing Telegram 13.4.4 native Settings row binder"
+                }
+                val binderClass = if (androidProfile) "Lg5a;" else "Lf6a;"
+                val rowRootClass = if (androidProfile) "Lh5a;" else "Lg6a;"
+                var bindPatched = false
+                classDefForEach { classDef ->
+                    if (classDef.type != bindFp.definingClass) return@classDefForEach
+                    val method = mutableClassDefBy(classDef).methods.singleOrNull {
+                        it.name == bindFp.name &&
+                            it.parameterTypes.map { t -> t.toString() } == bindFp.parameterTypes.map { t -> t.toString() } &&
+                            it.returnType == bindFp.returnType
+                    } ?: error("Could not mutate Telegram 13.4.4 Settings row binder")
+                    val implementation = requireNotNull(method.implementation) {
+                        "Telegram 13.4.4 Settings row binder has no implementation"
                     }
-                    var bindPatched = false
-                    classDefForEach { classDef ->
-                        if (classDef.type != bindFp.definingClass) return@classDefForEach
-                        val method = mutableClassDefBy(classDef).methods.singleOrNull {
-                            it.name == bindFp.name &&
-                                it.parameterTypes.map { t -> t.toString() } == bindFp.parameterTypes.map { t -> t.toString() } &&
-                                it.returnType == bindFp.returnType
-                        } ?: error("Could not mutate Telegram Web 13.4.4 Settings row binder")
-                        val implementation = requireNotNull(method.implementation) {
-                            "Telegram Web 13.4.4 Settings row binder has no implementation"
-                        }
-                        val instructions = requireNotNull(method.instructionsOrNull)
-                        require(method.accessFlags and 0x8 == 0 && implementation.registerCount == 14) {
-                            "Telegram Web 13.4.4 Settings row binder instance/register layout changed"
-                        }
-                        val colorCalls = instructions.mapIndexedNotNull { index, instruction ->
-                            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                            index.takeIf {
-                                instruction.opcode == Opcode.INVOKE_VIRTUAL &&
-                                    reference?.definingClass == "Lg6a;" &&
-                                    reference.name == "updateColors" &&
-                                    reference.parameterTypes.isEmpty() &&
-                                    reference.returnType == "V"
-                            }
-                        }
-                        require(colorCalls.size == 1) {
-                            "Telegram Web 13.4.4 Settings row updateColors() call count changed: ${colorCalls.size}"
-                        }
-                        val colorsInvoke = instructions[colorCalls.single()] as? FiveRegisterInstruction
-                            ?: error("Could not resolve Telegram Web 13.4.4 updateColors receiver")
-                        require(colorsInvoke.registerCount == 1 && colorsInvoke.registerC == 9) {
-                            "Telegram Web 13.4.4 updateColors receiver changed: ${colorsInvoke.registerC}"
-                        }
-                        method.addInstructions(colorCalls.single() + 1, """
-                            invoke-static {v9, v10}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyWebSettingsIconAfterColors(Landroid/view/View;Ljava/lang/Object;)V
-                        """.trimIndent())
-                        bindPatched = true
+                    val instructions = requireNotNull(method.instructionsOrNull)
+                    require(method.accessFlags and 0x8 == 0 && implementation.registerCount == 14) {
+                        "Telegram 13.4.4 Settings row binder instance/register layout changed"
                     }
-                    require(bindPatched) { "Telegram Web 13.4.4 Settings row binder Lf6a.b was not patched" }
+                    val colorCalls = instructions.mapIndexedNotNull { index, instruction ->
+                        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                        index.takeIf {
+                            instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                                reference?.definingClass == rowRootClass &&
+                                reference.name == "updateColors" &&
+                                reference.parameterTypes.isEmpty() &&
+                                reference.returnType == "V"
+                        }
+                    }
+                    require(colorCalls.size == 1) {
+                        "Telegram 13.4.4 Settings row updateColors() call count changed: ${colorCalls.size}"
+                    }
+                    val colorsInvoke = instructions[colorCalls.single()] as? FiveRegisterInstruction
+                        ?: error("Could not resolve Telegram 13.4.4 updateColors receiver")
+                    require(colorsInvoke.registerCount == 1 && colorsInvoke.registerC == 9) {
+                        "Telegram 13.4.4 updateColors receiver changed: ${colorsInvoke.registerC}"
+                    }
+                    method.addInstructions(colorCalls.single() + 1, """
+                        invoke-static {v9, v10}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyNativeSettingsIconAfterColors(Landroid/view/View;Ljava/lang/Object;)V
+                    """.trimIndent())
+                    bindPatched = true
+                }
+                require(bindPatched) {
+                    "Telegram 13.4.4 native Settings row binder ${bindFp.definingClass}->${bindFp.name} was not patched"
                 }
 
                 requireNotNull(Telegram1344ApplicationOnCreateFingerprint.methodOrNull) {
