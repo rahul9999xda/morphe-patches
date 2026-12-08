@@ -596,6 +596,55 @@ public final class MorpheSettingsEntry {
         android.util.Log.i("MorpheSettingsEntry", "Applied untinted Morphe M icon to native Settings row");
     }
 
+    /**
+     * Web 13.4.4 calls the row view's updateColors() after setImageResource(),
+     * which reapplies Telegram's blue theme tint. Run this helper after that
+     * method and identify the Morphe row by its stable native row ID, not text.
+     *
+     * The Web binder passes its row root (Lg6a) and model (Lg2c). The model's
+     * field d is the same 0x4d4f5250 marker checked by the row click handler;
+     * the row root's field d is its child ImageView.
+     */
+    public static void applyWebSettingsIconAfterColors(View rowView, Object rowModel) {
+        if (rowView == null || rowModel == null) return;
+        try {
+            Field idField = findField(rowModel.getClass(), "d");
+            if (idField == null) {
+                android.util.Log.w("MorpheSettingsEntry", "Web Settings row model ID field is unavailable");
+                return;
+            }
+            Object idValue = idField.get(rowModel);
+            if (!(idValue instanceof Number) || ((Number) idValue).intValue() != 0x4d4f5250) return;
+
+            Field iconField = findField(rowView.getClass(), "d");
+            if (iconField == null) {
+                android.util.Log.w("MorpheSettingsEntry", "Web Settings row ImageView field is unavailable");
+                return;
+            }
+            Object iconValue = iconField.get(rowView);
+            if (!(iconValue instanceof ImageView)) {
+                android.util.Log.w("MorpheSettingsEntry", "Web Settings row icon is not an ImageView");
+                return;
+            }
+            ImageView icon = (ImageView) iconValue;
+            int resource = resolveSettingsIconResource(icon.getContext(), 0);
+            if (resource == 0) {
+                android.util.Log.e("MorpheSettingsEntry", "Morphe Settings drawable is missing from merged host resources");
+                return;
+            }
+            icon.setImageTintList(null);
+            icon.clearColorFilter();
+            icon.setImageResource(resource);
+            icon.setImageTintList(null);
+            icon.clearColorFilter();
+            android.util.Log.i("MorpheSettingsEntry",
+                    "Applied Morphe M icon after Web row updateColors; rowId=0x4d4f5250 resource=0x"
+                            + Integer.toHexString(resource));
+        } catch (Throwable error) {
+            android.util.Log.e("MorpheSettingsEntry", "Could not apply Morphe icon after Web row colors", error);
+        }
+    }
+
     private static int resolveSettingsIconResource(Context context, int fallback) {
         // Extension drawables are merged into the host Telegram package at patch time.
         // Resolve through the live host Resources first: a library R value can be stale
