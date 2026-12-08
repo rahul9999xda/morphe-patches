@@ -1123,8 +1123,6 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                         bindPatched = true
                     }
                     require(bindPatched) { "Web Settings row binder Lf6a.b was not patched" }
-                    }
-                    require(bindPatched) { "Web Settings row binder Lf6a.b was not patched" }
                 }
                 requireNotNull(Telegram1343ApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.4.3 Application.onCreate()V"
