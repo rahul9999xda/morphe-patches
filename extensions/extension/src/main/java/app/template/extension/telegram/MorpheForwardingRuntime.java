@@ -558,11 +558,34 @@ public final class MorpheForwardingRuntime {
                                 + " source=" + source.getSourceChatId() + " message=" + source.getMessageId()
                                 + " destination=" + destinationChatId);
                         Class<?> helperClass = Class.forName(mapping.sendHelperClass, false, loader);
-                        if (mapping.currentR8 && isAttachmentMedia(nativeMessage, mapping)) {
-                            // A real photo/video/document attachment is not part of COPY.
-                            // This branch must precede copyAllViaNativeMessageComposer: the
-                            // 13.4.4 profile enables that flag, but its b0(...) composer would
-                            // otherwise copy the attachment along with its caption.
+                        if (isTelegramWeb1344(mapping)
+                                && (isAttachmentMedia(nativeMessage, mapping)
+                                    || isTextOrWebPagePreview(nativeMessage, mapping))) {
+                            // Web 13.4.4's Z(CharSequence, ...) helper rebuilds the text
+                            // without carrying the source TL_message.entities or WebPage.
+                            // For protected-channel COPY this loses formatting/URL entities
+                            // and cannot retain/request the natural preview. Build a fresh
+                            // SendMessageParams instead: copy raw message text + entities +
+                            // optional webpage, but deliberately omit the original photo or
+                            // document media. This is still a new-message send via q0, never
+                            // the forwardMessages path.
+                            if (!tryNativeWeb1344TextParamsCopy(helperClass, nativeMessage,
+                                    destinationChatId, accountId, mapping, loader)) {
+                                CharSequence caption = readNativeRichText(nativeMessage, mapping);
+                                if (caption == null || caption.toString().trim().isEmpty()) {
+                                    Log.i(TAG, "COPY skipped media-only message without caption source="
+                                            + source.getSourceChatId() + " message=" + source.getMessageId()
+                                            + " destination=" + destinationChatId);
+                                    if (callback != null) callback.onSkipped("media-only message has no text caption");
+                                    return;
+                                }
+                                throw new NoSuchMethodException("Telegram Web 13.4.4 text SendMessageParams composer unavailable");
+                            }
+                            Log.i(TAG, "COPY Web 13.4.4 text/entity composer returned account=" + accountId
+                                    + " destination=" + destinationChatId + " attachment=omitted");
+                        } else if (mapping.currentR8 && isAttachmentMedia(nativeMessage, mapping)) {
+                            // Other current R8 profiles retain their independently verified
+                            // native text composer for caption-only COPY.
                             CharSequence caption = readNativeRichText(nativeMessage, mapping);
                             if (caption == null || caption.toString().trim().isEmpty()) {
                                 Log.i(TAG, "COPY skipped media-only message without caption source="
@@ -717,6 +740,97 @@ public final class MorpheForwardingRuntime {
                     }
                 }
             }, callback, "Forward");
+        }
+
+        private static boolean isTelegramWeb1344(RuntimeProfile mapping) {
+            return mapping != null && "e07".equals(mapping.messageObjectClass)
+                    && "j3a".equals(mapping.sendHelperClass) && "h3a".equals(mapping.sendParamsClass);
+        }
+
+        /**
+         * Telegram Web 13.4.4 protected-content COPY adapter. Rebuild a plain outgoing
+         * message from the original protocol text/entities and optional WebPage, leaving
+         * the source photo/document media out of SendMessageParams. The q0(SendMessageParams)
+         * call is Telegram's normal new-message send pipeline, not native forwarding.
+         */
+        @SuppressWarnings("unchecked")
+        private static boolean tryNativeWeb1344TextParamsCopy(Class<?> helperClass, Object nativeMessage,
+                                                               long destinationChatId, int accountId,
+                                                               RuntimeProfile mapping, ClassLoader loader)
+                throws Exception {
+            Field ownerField = findField(nativeMessage.getClass(), mapping.messageOwnerField);
+            if (ownerField == null) return false;
+            ownerField.setAccessible(true);
+            Object owner = ownerField.get(nativeMessage);
+            if (owner == null) return false;
+
+            Field messageField = findField(owner.getClass(), "message");
+            Field entitiesField = findField(owner.getClass(), "entities");
+            Field mediaField = findField(owner.getClass(), "media");
+            if (messageField == null || entitiesField == null) return false;
+            messageField.setAccessible(true);
+            entitiesField.setAccessible(true);
+            String text = (String) messageField.get(owner);
+            Object entitiesValue = entitiesField.get(owner);
+            if (text == null || text.trim().isEmpty()) return false;
+            ArrayList<?> entities = entitiesValue instanceof ArrayList
+                    ? (ArrayList<?>) entitiesValue : new ArrayList<>();
+            Object webPage = null;
+            if (mediaField != null) {
+                mediaField.setAccessible(true);
+                Object media = mediaField.get(owner);
+                if (media != null) {
+                    Field webpageField = findField(media.getClass(), "webpage");
+                    if (webpageField != null) {
+                        webpageField.setAccessible(true);
+                        webPage = webpageField.get(media);
+                    }
+                }
+            }
+            boolean forceWebPage = webPage != null;
+            if (!forceWebPage) {
+                for (Object entity : entities) {
+                    if (entity == null) continue;
+                    String entityName = entity.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                    if (entityName.contains("messageentityurl")
+                            || entityName.contains("messageentitytexturl")
+                            || entityName.contains("messageentityemail")) {
+                        forceWebPage = true;
+                        break;
+                    }
+                }
+            }
+
+            Class<?> paramsClass = Class.forName(mapping.sendParamsClass, false, loader);
+            Method factory = null;
+            for (Method candidate : paramsClass.getDeclaredMethods()) {
+                Class<?>[] p = candidate.getParameterTypes();
+                if (!java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                        || !paramsClass.isAssignableFrom(candidate.getReturnType())
+                        || p.length != 14 || p[0] != String.class || p[1] != long.class
+                        || p[5].getName().equals("boolean") == false
+                        || p[6] != ArrayList.class || p[9] != boolean.class
+                        || p[10] != int.class || p[11] != int.class) {
+                    continue;
+                }
+                if (factory != null) throw new IllegalStateException("Ambiguous Web 13.4.4 SendMessageParams factory");
+                factory = candidate;
+            }
+            if (factory == null) return false;
+            factory.setAccessible(true);
+            Object params = factory.invoke(null, text, destinationChatId,
+                    null, null, webPage, forceWebPage, entities,
+                    null, null, false, 0, 0, null, false);
+
+            Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
+                    .invoke(null, accountId);
+            Method send = helperClass.getDeclaredMethod("q0", paramsClass);
+            if (java.lang.reflect.Modifier.isStatic(send.getModifiers())) {
+                throw new NoSuchMethodException("Web 13.4.4 q0(SendMessageParams) is not an instance method");
+            }
+            send.setAccessible(true);
+            send.invoke(helper, params);
+            return true;
         }
 
         private static boolean tryNativeTextCopy(Class<?> helperClass, Object nativeMessage,
