@@ -850,7 +850,6 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 ) {
                     "Missing Telegram 13.4.4 native Settings row binder"
                 }
-                val binderClass = if (androidProfile) "Lg5a;" else "Lf6a;"
                 val rowRootClass = if (androidProfile) "Lh5a;" else "Lg6a;"
                 var bindPatched = false
                 classDefForEach { classDef ->
