@@ -188,7 +188,7 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                     }
                     match.method.replaceInstruction(
                         index,
-                        "const/4 v$register, 0x0\\nsput-object v$register, ${field.definingClass}->${field.name}:${field.type}",
+                        "const/4 v$register, 0x0\nsput-object v$register, ${field.definingClass}->${field.name}:${field.type}",
                     )
                 }
             }
