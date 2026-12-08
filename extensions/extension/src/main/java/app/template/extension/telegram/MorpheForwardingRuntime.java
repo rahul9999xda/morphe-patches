@@ -558,7 +558,7 @@ public final class MorpheForwardingRuntime {
                                 + " source=" + source.getSourceChatId() + " message=" + source.getMessageId()
                                 + " destination=" + destinationChatId);
                         Class<?> helperClass = Class.forName(mapping.sendHelperClass, false, loader);
-                        if (mapping.currentR8 && !isTextOrWebPagePreview(nativeMessage, mapping)) {
+                        if (mapping.currentR8 && isAttachmentMedia(nativeMessage, mapping)) {
                             // A real photo/video/document attachment is not part of COPY.
                             // This branch must precede copyAllViaNativeMessageComposer: the
                             // 13.4.4 profile enables that flag, but its b0(...) composer would
@@ -816,6 +816,36 @@ public final class MorpheForwardingRuntime {
             Object options = defaultNativeSendOptions(mapping, loader);
             copy.invoke(helper, nativeMessage, destinationChatId, 0L, 0L, options);
             return true;
+        }
+
+        /**
+         * Distinguishes an actual attached photo/document (including video documents)
+         * from TL_messageMediaWebPage. The latter may itself contain a webpage photo and
+         * must stay on Telegram's native webpage-preview composer path.
+         */
+        private static boolean isAttachmentMedia(Object nativeMessage, RuntimeProfile mapping) {
+            try {
+                Field ownerField = findField(nativeMessage.getClass(), mapping.messageOwnerField);
+                if (ownerField == null) return false;
+                ownerField.setAccessible(true);
+                Object owner = ownerField.get(nativeMessage);
+                if (owner == null) return false;
+                Field mediaField = findField(owner.getClass(), "media");
+                if (mediaField == null) return false;
+                mediaField.setAccessible(true);
+                Object media = mediaField.get(owner);
+                if (media == null) return false;
+                for (Class<?> type = media.getClass(); type != null && type != Object.class;
+                     type = type.getSuperclass()) {
+                    String name = type.getName().toLowerCase(java.util.Locale.ROOT);
+                    if (name.contains("tl_messagemediawebpage")) return false;
+                    if (name.contains("tl_messagemediaphoto")
+                            || name.contains("tl_messagemediadocument")) return true;
+                }
+            } catch (Throwable error) {
+                Log.w(TAG, "Could not classify COPY attachment media; retaining native composer", error);
+            }
+            return false;
         }
 
         private static boolean isTextOrWebPagePreview(Object nativeMessage, RuntimeProfile mapping) {
