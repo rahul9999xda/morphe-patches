@@ -594,10 +594,8 @@ public final class MorpheSettingsActivity extends Activity {
 
         // Telegram 13.4.3: d87.R / k87.R are bd6/gd6 (m() / n(int)).
         // Telegram 13.2.2: controller.R is La0/h (m() / n(int)).
-        // Current Plus: controller.v0 is Lu/k (n() / q(int)).
         String[][] mapShapes = {
                 {"R", "m", "n"},
-                {"v0", "n", "q"},
         };
         for (String[] shape : mapShapes) {
             Field mapField = findField(controller.getClass(), shape[0]);
@@ -687,12 +685,7 @@ public final class MorpheSettingsActivity extends Activity {
                                 selected.setAccessible(true);
                                 selectedAccount = selected.getInt(null);
                             } catch (Throwable notAndroidWeb) {
-                                // Plus 13.2.1.0: jm1.y0 is the persisted selectedAccount value.
-                                Class<?> config = Class.forName("org.telegram.messenger.jm1", false, cl);
-                                Field selected = findField(config, "y0");
-                                if (selected == null) throw new NoSuchFieldException("jm1.y0");
-                                selected.setAccessible(true);
-                                selectedAccount = selected.getInt(null);
+                                throw new IllegalStateException("No supported Telegram account profile was found", notAndroidWeb);
                             }
                         }
                     }
@@ -725,8 +718,7 @@ public final class MorpheSettingsActivity extends Activity {
             try {
                 Class<?> candidate = Class.forName(name, false, cl);
                 String getterName = name.endsWith("MessagesController") ? "getInstance"
-                        : (name.endsWith("tp") || name.endsWith("pp") ? "u1"
-                        : (name.endsWith("ko0") ? "ud" : "s1"));
+                        : (name.endsWith("tp") || name.endsWith("pp") ? "u1" : "s1");
                 java.lang.reflect.Method getter = findMethod(candidate, getterName, int.class);
                 if (getter == null) throw new NoSuchMethodException(name + "." + getterName + "(int)");
                 getter.setAccessible(true);
@@ -751,7 +743,6 @@ public final class MorpheSettingsActivity extends Activity {
         idField.setAccessible(true);
         peerField.setAccessible(true);
         boolean legacyController = controllerClass.getName().endsWith("MessagesController");
-        boolean plusController = controllerClass.getName().endsWith("ko0");
         boolean current1331 = controllerClass.getName().endsWith(".tp")
                 || controllerClass.getName().endsWith(".pp");
         // Telegram 13.4.3 Android/Web MessagesController are R8 classes d87/k87;
@@ -762,12 +753,12 @@ public final class MorpheSettingsActivity extends Activity {
         boolean current1344 = "e87".equals(controllerClass.getName())
                 || "l87".equals(controllerClass.getName());
         java.lang.reflect.Method getUser = findMethod(controllerClass,
-                legacyController ? "getUser" : (plusController ? "ze"
-                        : (current1331 ? "c2" : ((current1343 || current1344) ? "X1" : "a2"))), Long.class);
+                legacyController ? "getUser"
+                        : (current1331 ? "c2" : ((current1343 || current1344) ? "X1" : "a2")), Long.class);
         // Telegram 13.3.1's O0(Long) and 13.4.3/13.4.4's M0(Long) are the
         // actual MessagesController.getChat lookups. Keep older profile mappings isolated.
         java.lang.reflect.Method getChat = findMethod(controllerClass,
-                legacyController ? "getChat" : (plusController ? "tc" : (current1331 ? "O0" : "M0")),
+                legacyController ? "getChat" : (current1331 ? "O0" : "M0"),
                 Long.class);
         if (getUser == null || getChat == null) {
             throw new IllegalStateException("Telegram user/chat lookup methods could not be resolved");
