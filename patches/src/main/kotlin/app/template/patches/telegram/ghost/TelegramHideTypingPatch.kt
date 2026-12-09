@@ -14,22 +14,16 @@ import app.template.patches.telegram.Telegram1342SendTypingAndroidFingerprint
 import app.template.patches.telegram.Telegram1342SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1341SendTypingAndroidFingerprint
 import app.template.patches.telegram.Telegram1341SendTypingWebFingerprint
-import app.template.patches.telegram.TelegramPlus13400SendTypingFingerprint
-import app.template.patches.telegram.TelegramPlus13430SendTypingFingerprint
 import app.template.patches.telegram.Telegram1340SendTypingNormalFingerprint
 import app.template.patches.telegram.Telegram1340SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1331SendTypingNormalFingerprint
 import app.template.patches.telegram.Telegram1331SendTypingWebFingerprint
 import app.template.patches.telegram.TelegramR8SendTypingNormalFingerprint
 import app.template.patches.telegram.TelegramR8SendTypingWebFingerprint
-import app.template.patches.telegram.TelegramPlusR8SendTypingFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8SendTypingFingerprint
 
 /**
- * Telegram/Web 13.2.2 and Plus Messenger 13.2.2.1 use separately mapped
- * controller-level sendTyping dispatchers. Plus 13.2.2.1 resolves to
- * mo0.Pi(JJILjava/lang/String;I)Z; older Plus and named builds retain
- * their own independent fingerprints and fallback overloads.
+ * Telegram and Telegram Web use independently mapped controller-level
+ * sendTyping dispatchers. Older named builds retain their legacy overloads.
  */
 private val sendTypingLegacyFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/MessagesController;",
@@ -66,18 +60,14 @@ val telegramHideTypingPatch = bytecodePatch(
                 ?: Telegram1342SendTypingWebFingerprint.methodOrNull
                 ?: Telegram1341SendTypingAndroidFingerprint.methodOrNull
                 ?: Telegram1341SendTypingWebFingerprint.methodOrNull
-                ?: TelegramPlus13430SendTypingFingerprint.methodOrNull
-                ?: TelegramPlus13400SendTypingFingerprint.methodOrNull
                 ?: Telegram1340SendTypingNormalFingerprint.methodOrNull
                 ?: Telegram1340SendTypingWebFingerprint.methodOrNull
                 ?: Telegram1331SendTypingNormalFingerprint.methodOrNull
                 ?: Telegram1331SendTypingWebFingerprint.methodOrNull
                 ?: TelegramR8SendTypingNormalFingerprint.methodOrNull
                 ?: TelegramR8SendTypingWebFingerprint.methodOrNull
-                ?: TelegramPlus13221R8SendTypingFingerprint.methodOrNull
-                ?: TelegramPlusR8SendTypingFingerprint.methodOrNull
         if (currentR8Method != null) {
-            // 13.2.2 Android/Web and Plus 13.2.2.1 use their independently mapped sendTyping dispatchers.
+            // Current Android/Web builds use independently mapped sendTyping dispatchers.
             currentR8Method.addInstructions(0, """
                 const/4 v0, 0x0
                 return v0
