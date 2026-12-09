@@ -424,6 +424,18 @@ public final class MorpheForwardingRuntime {
                 Object raw = ownerType.getField("message").get(owner);
                 if (raw != null) text = String.valueOf(raw);
             }
+
+            // Include document filenames in the rule-search corpus. Telegram stores
+            // filenames separately from message/caption text in
+            // TL_messageMediaDocument.document.attributes[TL_documentAttributeFilename].
+            // Without this, a rule such as "mkv" silently rejects a post whose only
+            // matching token is in the attached file name (as in Napa message 1878).
+            Object mediaForSearch = ownerType.getField("media").get(owner);
+            String attachmentNames = extractDocumentFilenames(mediaForSearch);
+            if (!attachmentNames.isEmpty()) {
+                text = text.isEmpty() ? attachmentNames : text + "\\n" + attachmentNames;
+            }
+
             // FORWARD follows Telegram's own eligibility predicate. COPY remains a
             // separate text-resend operation and does not claim to be a native forward.
             boolean canForward = false;
@@ -441,7 +453,8 @@ public final class MorpheForwardingRuntime {
             String mediaType = media == null ? "null" : media.getClass().getSimpleName();
             Log.i(TAG, "ADAPTER accepted profile=" + mapping.sendHelperClass
                     + " account=" + accountId + " source=" + sourceChatId + " eventDialog=" + dialogId + " peerDialog=" + peerDialogId + " message=" + messageId
-                    + " media=" + mediaType + " captionChars=" + text.length()
+                    + " media=" + mediaType + " searchableChars=" + text.length()
+                    + " attachmentNames=" + (attachmentNames.isEmpty() ? "none" : attachmentNames)
                     + " entities=" + entityCount + " canForward=" + canForward
                     + " protected=" + protectedContent);
             return new ForwardingMessage(accountId, sourceChatId, messageId, text,
@@ -457,6 +470,49 @@ public final class MorpheForwardingRuntime {
         }
     }
 
+
+    /**
+     * Reads only Telegram's stable document filename metadata; it does not stringify
+     * the whole media object or add unrelated photo/web-page metadata to keyword matching.
+     */
+    private static String extractDocumentFilenames(Object media) {
+        if (media == null) return "";
+        try {
+            String mediaName = media.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+            if (mediaName.contains("tl_messagemediawebpage")
+                    || mediaName.contains("tl_messagemediaphoto")) return "";
+            Field documentField = findField(media.getClass(), "document");
+            if (documentField == null) return "";
+            documentField.setAccessible(true);
+            Object document = documentField.get(media);
+            if (document == null) return "";
+            Field attributesField = findField(document.getClass(), "attributes");
+            if (attributesField == null) return "";
+            attributesField.setAccessible(true);
+            Object attributes = attributesField.get(document);
+            if (!(attributes instanceof Iterable)) return "";
+            StringBuilder names = new StringBuilder();
+            for (Object attribute : (Iterable<?>) attributes) {
+                if (attribute == null) continue;
+                String typeName = attribute.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                if (!typeName.contains("documentattributefilename")) continue;
+                Field filenameField = findField(attribute.getClass(), "file_name");
+                if (filenameField == null) filenameField = findField(attribute.getClass(), "fileName");
+                if (filenameField == null) continue;
+                filenameField.setAccessible(true);
+                Object value = filenameField.get(attribute);
+                if (!(value instanceof CharSequence)) continue;
+                String filename = value.toString().trim();
+                if (filename.isEmpty()) continue;
+                if (names.length() > 0) names.append(' ');
+                names.append(filename);
+            }
+            return names.toString();
+        } catch (Throwable error) {
+            Log.w(TAG, "Could not read Telegram document filename for rule matching", error);
+            return "";
+        }
+    }
 
     /**
      * Telegram's TL_messageActionEmpty is a protocol placeholder, not a service action.
