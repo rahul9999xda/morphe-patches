@@ -207,9 +207,9 @@ public final class MorpheSettingsEntry {
 
     /** Resource ID of the bundled green Morphe M mark on a white tile. */
     public static int nativeSettingsIconResourceId() {
-        // Use Android's public Preferences glyph as the native-row placeholder.
-        // The post-bind helper wraps it in a Telegram-style blue gradient tile.
-        return android.R.drawable.ic_menu_preferences;
+        // Use the bundled Morphe M vector, not android.R.drawable.ic_menu_preferences
+        // (which resolves to a blue tool/spanner glyph on this Android build).
+        return app.template.extension.R.drawable.morphe_settings_icon;
     }
 
     /**
@@ -616,13 +616,16 @@ public final class MorpheSettingsEntry {
      * row roots use field d for the icon ImageView.
      */
     public static void applyNativeSettingsIconAfterColors(View rowView, Object rowModel) {
-        if (rowView == null) return;
+        if (rowView == null || rowModel == null) return;
         try {
-            // Verified Telegram 13.4.4 row-root layouts (Android h5a / Web g6a)
-            // store the actual icon ImageView in field d. Do not search by title:
-            // the binder's rowView is already the exact Morphe row, while title
-            // traversal can select a sibling/ancestor icon and leave this icon
-            // untouched. The model parameter is intentionally not required.
+            // The row binder is shared by every Telegram Settings item. Only the
+            // Morphe model carries our reserved row ID; a null/String/other model
+            // must never have its icon touched.
+            Field idField = findField(rowModel.getClass(), "d");
+            if (idField == null || idField.getType() != Integer.TYPE) return;
+            idField.setAccessible(true);
+            if (idField.getInt(rowModel) != SETTINGS_ROW_ID) return;
+
             Field iconField = findField(rowView.getClass(), "d");
             if (iconField == null || !ImageView.class.isAssignableFrom(iconField.getType())) {
                 throw new NoSuchFieldException(rowView.getClass().getName()
@@ -631,21 +634,19 @@ public final class MorpheSettingsEntry {
             iconField.setAccessible(true);
             Object value = iconField.get(rowView);
             if (!(value instanceof ImageView)) {
-                throw new IllegalStateException("Telegram Settings-row field d is null or not an ImageView");
+                throw new IllegalStateException("Morphe Settings row icon ImageView is unavailable");
             }
             ImageView icon = (ImageView) value;
-            icon.setImageTintList(null);
-            icon.clearColorFilter();
-            icon.setImageDrawable(createPreferencesSettingsIcon(icon.getContext()));
+            // Keep the bundled Morphe drawable selected by nativeSettingsIconResourceId().
+            // Only remove Telegram's generic row tint after updateColors().
             icon.setImageTintList(null);
             icon.clearColorFilter();
             android.util.Log.i("MorpheSettingsEntry",
-                    "Applied Preferences icon directly to native row field d; root="
-                            + rowView.getClass().getName()
-                            + " model=" + (rowModel == null ? "null" : rowModel.getClass().getName()));
+                    "Cleared Telegram tint for Morphe row only; root="
+                            + rowView.getClass().getName() + " model=" + rowModel.getClass().getName());
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry",
-                    "Could not apply Preferences icon to native row field d", error);
+                    "Could not apply Morphe-only native icon tint correction", error);
         }
     }
 
@@ -736,18 +737,8 @@ public final class MorpheSettingsEntry {
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {
-        // Force the selected Android Preferences glyph for every Settings-row
-        // construction path. Legacy row builders clone the icon from a template
-        // row; trusting that template silently restores Telegram's blue spanner.
-        // The Morphe M drawable remains packaged and is still used by the custom
-        // Morphe card; this native-row trial deliberately uses the system glyph.
-        int preferences = android.R.drawable.ic_menu_preferences;
-        android.util.Log.i("MorpheSettingsEntry",
-                "Using Android Preferences icon for native Settings row; id=0x"
-                        + Integer.toHexString(preferences)
-                        + " (ignored template fallback=0x"
-                        + Integer.toHexString(fallback) + ")");
-        return preferences;
+        // Legacy Settings row models also use the original bundled Morphe M mark.
+        return app.template.extension.R.drawable.morphe_settings_icon;
     }
 
     private static void launchSettings(Context context) {
