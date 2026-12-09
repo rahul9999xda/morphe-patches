@@ -735,8 +735,10 @@ public final class MorpheSettingsEntry {
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {
-        // Legacy Settings row models also use the original bundled Morphe M mark.
-        return app.template.extension.R.drawable.morphe_settings_icon;
+        // Telegram's native row binder resolves this ID through Telegram's Resources.
+        // Extension R.drawable IDs are not present in that resource table, so use
+        // the Android framework preferences glyph for both native Android and Web rows.
+        return android.R.drawable.ic_menu_preferences;
     }
 
     private static void launchSettings(Context context) {
