@@ -207,7 +207,10 @@ public final class MorpheSettingsEntry {
     /** Resource ID of the bundled green Morphe M mark on a white tile. */
     public static int nativeSettingsIconResourceId() {
         Context context = resolveTelegramApplicationContext(null);
-        return resolveSettingsIconResource(context, android.R.drawable.ic_menu_manage);
+        // Never substitute Telegram's blue management/spanner icon. If the merged
+        // Morphe drawable is unavailable at row creation, return 0 and let the
+        // post-bind hook render the bundled Morphe mark bitmap instead.
+        return resolveSettingsIconResource(context, 0);
     }
 
     /**
@@ -578,7 +581,7 @@ public final class MorpheSettingsEntry {
     /** Returns the bundled Morphe mark resource for the Web row's ImageView. */
     public static int getSettingsIconResourceId(View imageView) {
         Context context = imageView == null ? null : imageView.getContext();
-        return resolveSettingsIconResource(context, android.R.drawable.ic_menu_manage);
+        return resolveSettingsIconResource(context, 0);
     }
 
     /**
@@ -597,10 +600,17 @@ public final class MorpheSettingsEntry {
         ImageView icon = (ImageView) imageView;
         icon.setImageTintList(null);
         icon.clearColorFilter();
-        icon.setImageResource(getSettingsIconResourceId(imageView));
+        int resource = getSettingsIconResourceId(imageView);
+        if (resource != 0) {
+            icon.setImageResource(resource);
+        } else {
+            icon.setImageDrawable(createMorpheSettingsFallback(imageView.getContext()));
+        }
         icon.setImageTintList(null);
         icon.clearColorFilter();
-        android.util.Log.i("MorpheSettingsEntry", "Applied untinted Morphe M icon to native Settings row");
+        android.util.Log.i("MorpheSettingsEntry",
+                "Applied Morphe M icon to native Settings row; resource=0x"
+                        + Integer.toHexString(resource));
     }
 
     /**
