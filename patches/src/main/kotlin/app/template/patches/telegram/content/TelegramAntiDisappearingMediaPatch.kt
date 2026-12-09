@@ -14,7 +14,6 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1344MessageObjectAndroidSecretMediaFingerprint
 import app.template.patches.telegram.Telegram1344MessageObjectWebSecretMediaFingerprint
@@ -147,7 +146,6 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
 ) {
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
-        TELEGRAM_PLUS_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
     )
 
