@@ -629,10 +629,13 @@ public final class MorpheSettingsEntry {
                         "Post-bind icon pass: row does not contain Morphe Settings title");
                 return;
             }
-            ImageView icon = findSettingsIconView(rowView);
+            // Search from the title's own row container, not from the whole
+            // Settings fragment. Searching the fragment root returns an earlier
+            // ImageView (QR/profile header), leaving the Morphe row's spanner intact.
+            ImageView icon = findSettingsIconForTitle(title);
             if (icon == null) {
                 android.util.Log.w("MorpheSettingsEntry",
-                        "Morphe Settings title is bound but its icon ImageView was not found");
+                        "Morphe Settings title is bound but its sibling row icon ImageView was not found");
                 return;
             }
             icon.setImageTintList(null);
@@ -659,6 +662,24 @@ public final class MorpheSettingsEntry {
             for (int i = 0; i < group.getChildCount(); i++) {
                 TextView found = findSettingsTitleView(group.getChildAt(i));
                 if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static ImageView findSettingsIconForTitle(TextView title) {
+        if (title == null) return null;
+        View current = title;
+        // Telegram's row layout is a horizontal container holding the icon and
+        // a vertical title/subtitle column. Climb only until that nearest common
+        // row parent is found, then search that parent for its icon.
+        for (int depth = 0; depth < 6 && current.getParent() instanceof View; depth++) {
+            current = (View) current.getParent();
+            ImageView icon = findSettingsIconView(current);
+            if (icon != null) return icon;
+            if (current instanceof android.view.ViewGroup
+                    && ((android.view.ViewGroup) current).getChildCount() > 8) {
+                break;
             }
         }
         return null;
