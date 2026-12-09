@@ -372,7 +372,7 @@ val telegramAntiDeletePatch = bytecodePatch(
             }
 
             // Remote MESSAGE_DELETED push payloads take a second route that bypasses
-            // N3/Bh: PushListenerController parses the push's `messages` field and
+            // The update-array handler: PushListenerController parses the push's `messages` field and
             // directly asks NotificationsController to remove those IDs. Suppress
             // only the notification-removal call whose boolean argument is false
             // inside this handler. The true-flag READ_REACTION branch is deliberately
