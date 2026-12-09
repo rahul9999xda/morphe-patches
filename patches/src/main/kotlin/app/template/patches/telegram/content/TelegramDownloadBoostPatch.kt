@@ -13,15 +13,11 @@ import app.template.patches.telegram.Telegram1343FileLoadOperationUpdateParamsAn
 import app.template.patches.telegram.Telegram1343FileLoadOperationUpdateParamsWebFingerprint
 import app.template.patches.telegram.Telegram1341FileLoadOperationUpdateParamsAndroidFingerprint
 import app.template.patches.telegram.Telegram1341FileLoadOperationUpdateParamsWebFingerprint
-import app.template.patches.telegram.TelegramPlus13400FileLoadOperationUpdateParamsFingerprint
-import app.template.patches.telegram.TelegramPlus13430FileLoadOperationUpdateParamsFingerprint
 import app.template.patches.telegram.Telegram1340FileLoadOperationUpdateParamsNormalFingerprint
 import app.template.patches.telegram.Telegram1340FileLoadOperationUpdateParamsWebFingerprint
 import app.template.patches.telegram.FileLoadOperationUpdateParamsFingerprint
 import app.template.patches.telegram.TelegramR8FileLoadOperationUpdateParamsNormalFingerprint
 import app.template.patches.telegram.TelegramR8FileLoadOperationUpdateParamsWebFingerprint
-import app.template.patches.telegram.PlusR8FileLoadOperationUpdateParamsFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8FileLoadOperationUpdateParamsFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 
 @Suppress("unused")
@@ -50,16 +46,10 @@ val telegramDownloadBoostPatch = bytecodePatch(
             ?: Telegram1331FileLoadOperationUpdateParamsFingerprint.methodOrNull
             ?: TelegramR8FileLoadOperationUpdateParamsNormalFingerprint.methodOrNull
             ?: TelegramR8FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
-        val currentPlus13430Method = TelegramPlus13430FileLoadOperationUpdateParamsFingerprint.methodOrNull
-        val currentPlus13400Method = TelegramPlus13400FileLoadOperationUpdateParamsFingerprint.methodOrNull
-        val legacyPlusR8Method = TelegramPlus13221R8FileLoadOperationUpdateParamsFingerprint.methodOrNull
-            ?: PlusR8FileLoadOperationUpdateParamsFingerprint.methodOrNull
-
-        if (currentR8Method != null || currentPlus13430Method != null || currentPlus13400Method != null || legacyPlusR8Method != null) {
-            val targetMethod = currentPlus13430Method ?: currentPlus13400Method ?: currentR8Method ?: legacyPlusR8Method!!
+        if (currentR8Method != null) {
+            val targetMethod = currentR8Method
             // Preserve each APK's stock decision tree, then override only its final
-            // chunk/concurrency/CDN fields. Current Telegram/Web and Plus 13.4.0.0/13.4.3.0 use
-            // n/o/p/q; retained older Plus builds keep their independent q/s/t/v layout.
+            // chunk/concurrency/CDN fields. Current Telegram/Web builds use n/o/p/q.
             val implementation = requireNotNull(targetMethod.implementation) {
                 "R8 FileLoadOperation.updateParams has no implementation"
             }
@@ -80,24 +70,6 @@ val telegramDownloadBoostPatch = bytecodePatch(
             }
             val owner = targetMethod.definingClass.toString()
             val overrides = when {
-                currentPlus13430Method != null || currentPlus13400Method != null -> """
-                    const/high16 v0, 0x100000
-                    iput v0, p0, $owner->n:I
-                    const/16 v0, 0xC
-                    iput-byte v0, p0, $owner->o:B
-                    iput-byte v0, p0, $owner->p:B
-                    const/16 v0, 0x7D0
-                    iput v0, p0, $owner->q:I
-                """
-                legacyPlusR8Method != null -> """
-                    const/high16 v0, 0x100000
-                    iput v0, p0, $owner->q:I
-                    const/16 v0, 0xC
-                    iput v0, p0, $owner->s:I
-                    iput v0, p0, $owner->t:I
-                    const/16 v0, 0x7D0
-                    iput v0, p0, $owner->v:I
-                """
                 current1344AndroidMethod != null || current1344WebMethod != null || current1343AndroidMethod != null || current1343WebMethod != null || current1342Method != null || current1341AndroidMethod != null || current1341WebMethod != null ||
                     current1340AndroidMethod != null || current1340WebMethod != null -> """
                     const/high16 v0, 0x100000
@@ -120,7 +92,7 @@ val telegramDownloadBoostPatch = bytecodePatch(
             }
             targetMethod.addInstructions(returnIndex, overrides)
         } else {
-            // Named Telegram Plus / legacy owner. Kept separate from the R8 path.
+            // Named Telegram legacy owner. Kept separate from the R8 path.
             val method = requireNotNull(FileLoadOperationUpdateParamsFingerprint.methodOrNull) {
                 "Missing FileLoadOperation.updateParams()V"
             }
