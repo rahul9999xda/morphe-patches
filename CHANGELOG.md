@@ -1,3 +1,8 @@
+## [1.20.0-dev1](https://github.com/rahul9999xda/morphe-patches/compare/v1.19.0...v1.20.0-dev1) (2026-12-10)
+### ✨ New Features
+
+* **telegram:** squash audited test branch into dev ([573fe2e](https://github.com/rahul9999xda/morphe-patches/commit/573fe2e7b2d9f053836c9811ab0e5e8dd86e8fcb))
+
 ## [1.19.0-dev1](https://github.com/rahul9999xda/morphe-patches/compare/v1.18.0...v1.19.0-dev1) (2026-11-24)
 ### ✨ New Features
 
