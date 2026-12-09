@@ -207,9 +207,8 @@ public final class MorpheSettingsEntry {
 
     /** Resource ID of the bundled green Morphe M mark on a white tile. */
     public static int nativeSettingsIconResourceId() {
-        // Use the bundled Morphe M vector, not android.R.drawable.ic_menu_preferences
-        // (which resolves to a blue tool/spanner glyph on this Android build).
-        return app.template.extension.R.drawable.morphe_settings_icon;
+        Context context = resolveTelegramApplicationContext(null);
+        return resolveSettingsIconResource(context, android.R.drawable.ic_menu_manage);
     }
 
     /**
@@ -580,7 +579,7 @@ public final class MorpheSettingsEntry {
     /** Returns the bundled Morphe mark resource for the Web row's ImageView. */
     public static int getSettingsIconResourceId(View imageView) {
         Context context = imageView == null ? null : imageView.getContext();
-        return resolveSettingsIconResource(context, 0);
+        return resolveSettingsIconResource(context, android.R.drawable.ic_menu_manage);
     }
 
     /**
@@ -599,11 +598,10 @@ public final class MorpheSettingsEntry {
         ImageView icon = (ImageView) imageView;
         icon.setImageTintList(null);
         icon.clearColorFilter();
-        icon.setImageDrawable(createPreferencesSettingsIcon(imageView.getContext()));
+        icon.setImageResource(getSettingsIconResourceId(imageView));
         icon.setImageTintList(null);
         icon.clearColorFilter();
-        android.util.Log.i("MorpheSettingsEntry",
-                "Applied Android Preferences icon on Telegram-style gradient tile");
+        android.util.Log.i("MorpheSettingsEntry", "Applied untinted Morphe M icon to native Settings row");
     }
 
     /**
