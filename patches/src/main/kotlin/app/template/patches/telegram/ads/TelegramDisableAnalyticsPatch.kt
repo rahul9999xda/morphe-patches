@@ -4,7 +4,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.resourcePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.TelegramPrivacyAppCenterLogFingerprint
 import app.template.patches.telegram.TelegramPrivacyAppCenterStartFingerprint
@@ -82,7 +81,6 @@ val telegramDisableAnalyticsPatch = bytecodePatch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_PLUS_COMPATIBILITY,
     )
     dependsOn(telegramPrivacyManifestPatch)
 
