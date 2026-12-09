@@ -616,37 +616,64 @@ public final class MorpheSettingsEntry {
      * row roots use field d for the icon ImageView.
      */
     public static void applyNativeSettingsIconAfterColors(View rowView, Object rowModel) {
-        if (rowView == null || rowModel == null) return;
+        if (rowView == null) return;
         try {
-            Field idField = findField(rowModel.getClass(), "d");
-            if (idField == null) {
-                android.util.Log.w("MorpheSettingsEntry", "Native Settings row model ID field is unavailable");
+            // Do not depend on the obfuscated row-model ID field. The current
+            // Telegram 13.4.4 binder passes a recycled model object here on some
+            // builds (the log reports that field d is unavailable), so the old
+            // guard returned before changing the icon. Identify this one row by
+            // its actual bound title in the view hierarchy instead.
+            TextView title = findSettingsTitleView(rowView);
+            if (title == null) {
+                android.util.Log.d("MorpheSettingsEntry",
+                        "Post-bind icon pass: row does not contain Morphe Settings title");
                 return;
             }
-            Object idValue = idField.get(rowModel);
-            if (!(idValue instanceof Number) || ((Number) idValue).intValue() != 0x4d4f5250) return;
-
-            Field iconField = findField(rowView.getClass(), "d");
-            if (iconField == null) {
-                android.util.Log.w("MorpheSettingsEntry", "Native Settings row ImageView field is unavailable");
+            ImageView icon = findSettingsIconView(rowView);
+            if (icon == null) {
+                android.util.Log.w("MorpheSettingsEntry",
+                        "Morphe Settings title is bound but its icon ImageView was not found");
                 return;
             }
-            Object iconValue = iconField.get(rowView);
-            if (!(iconValue instanceof ImageView)) {
-                android.util.Log.w("MorpheSettingsEntry", "Native Settings row icon is not an ImageView");
-                return;
-            }
-            ImageView icon = (ImageView) iconValue;
             icon.setImageTintList(null);
             icon.clearColorFilter();
             icon.setImageDrawable(createPreferencesSettingsIcon(icon.getContext()));
             icon.setImageTintList(null);
             icon.clearColorFilter();
             android.util.Log.i("MorpheSettingsEntry",
-                    "Applied Android Preferences icon on gradient tile after native row updateColors; rowId=0x4d4f5250");
+                    "Applied Preferences icon after row colors by bound title; model="
+                            + (rowModel == null ? "null" : rowModel.getClass().getName()));
         } catch (Throwable error) {
-            android.util.Log.e("MorpheSettingsEntry", "Could not apply Morphe icon after native row colors", error);
+            android.util.Log.e("MorpheSettingsEntry",
+                    "Could not apply Preferences icon after native row colors", error);
         }
+    }
+
+    private static TextView findSettingsTitleView(View view) {
+        if (view instanceof TextView) {
+            CharSequence text = ((TextView) view).getText();
+            if (text != null && SETTINGS_TITLE.contentEquals(text)) return (TextView) view;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                TextView found = findSettingsTitleView(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    private static ImageView findSettingsIconView(View view) {
+        if (view instanceof ImageView) return (ImageView) view;
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ImageView found = findSettingsIconView(group.getChildAt(i));
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     /**
