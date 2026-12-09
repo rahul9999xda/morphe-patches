@@ -73,7 +73,7 @@ public final class MorpheForwardingRuntime {
 
     private MorpheForwardingRuntime() { }
 
-    /** Legacy entry point kept for previously supported Telegram/Plus builds. */
+    /** Legacy entry point kept for previously supported Telegram builds. */
     public static synchronized void install() {
         installInternal(PROFILE_LEGACY, null);
     }
