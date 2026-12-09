@@ -13,16 +13,12 @@ import app.template.patches.telegram.Telegram1342DocumentIsMusicAndroidFingerpri
 import app.template.patches.telegram.Telegram1342DocumentIsMusicWebFingerprint
 import app.template.patches.telegram.Telegram1341DocumentIsMusicAndroidFingerprint
 import app.template.patches.telegram.Telegram1341DocumentIsMusicWebFingerprint
-import app.template.patches.telegram.TelegramPlus13400DocumentIsMusicFingerprint
-import app.template.patches.telegram.TelegramPlus13430DocumentIsMusicFingerprint
 import app.template.patches.telegram.Telegram1340DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1340DocumentIsMusicWebFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.Telegram1331DocumentIsMusicWebFingerprint
 import app.template.patches.telegram.TelegramR8DocumentIsMusicNormalFingerprint
 import app.template.patches.telegram.TelegramR8DocumentIsMusicWebFingerprint
-import app.template.patches.telegram.TelegramPlusR8DocumentIsMusicFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8DocumentIsMusicFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 /**
@@ -52,89 +48,42 @@ val telegramVoiceToMusicPatch = bytecodePatch(
                 ?: Telegram1342DocumentIsMusicWebFingerprint.methodOrNull
                 ?: Telegram1341DocumentIsMusicAndroidFingerprint.methodOrNull
                 ?: Telegram1341DocumentIsMusicWebFingerprint.methodOrNull
-                ?: TelegramPlus13430DocumentIsMusicFingerprint.methodOrNull
-                ?: TelegramPlus13400DocumentIsMusicFingerprint.methodOrNull
                 ?: Telegram1340DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: Telegram1340DocumentIsMusicWebFingerprint.methodOrNull
                 ?: Telegram1331DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: Telegram1331DocumentIsMusicWebFingerprint.methodOrNull
                 ?: TelegramR8DocumentIsMusicNormalFingerprint.methodOrNull
                 ?: TelegramR8DocumentIsMusicWebFingerprint.methodOrNull
-                ?: TelegramPlus13221R8DocumentIsMusicFingerprint.methodOrNull
-                ?: TelegramPlusR8DocumentIsMusicFingerprint.methodOrNull
 
         if (currentDocumentClassifier != null) {
-            // Telegram 13.4.4 K3(Document) has six registers. Plus 13.4.0.0
-            // Lob8.Y2(Document) and Plus 13.4.3.0 Lhf8.Y2(Document) each have
-            // four registers: v0-v2 are locals and p0 aliases v3. Preserve p0
-            // around the compact scan and restore it on every fall-through path.
-            if (currentDocumentClassifier.definingClass in setOf("Lob8;", "Lhf8;")) {
-                val plusVersion = if (currentDocumentClassifier.definingClass == "Lhf8;") "13.4.3.0" else "13.4.0.0"
-                require(currentDocumentClassifier.accessFlags and 0x8 != 0 &&
-                    currentDocumentClassifier.parameterTypes.map { it.toString() } ==
-                        listOf("Lorg/telegram/tgnet/TLRPC\$Document;") &&
-                    currentDocumentClassifier.returnType == "Z") {
-                    "Plus $plusVersion Y2(Document) must be static with the exact Document -> boolean signature"
-                }
-                require(currentDocumentClassifier.implementation!!.registerCount == 4) {
-                    "Plus $plusVersion Y2(Document) expected four registers for the compact voice classifier, found ${currentDocumentClassifier.implementation!!.registerCount}"
-                }
-                currentDocumentClassifier.addInstructions(0, """
-                    move-object v2, p0
-                    if-eqz p0, :morphe_voice_music_restore
-                    iget-object v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
-                    if-eqz v0, :morphe_voice_music_restore
-                    const/4 v1, 0x0
-                    :morphe_voice_music_plus_loop
-                    invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
-                    move-result p0
-                    if-ge v1, p0, :morphe_voice_music_restore
-                    invoke-virtual {v0, v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
-                    move-result-object p0
-                    add-int/lit8 v1, v1, 0x1
-                    instance-of v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}TL_documentAttributeAudio;
-                    if-eqz v0, :morphe_voice_music_plus_reload
-                    iget-boolean v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}DocumentAttribute;->voice:Z
-                    if-nez v0, :morphe_voice_music_plus_true
-                    goto :morphe_voice_music_restore
-                    :morphe_voice_music_plus_reload
-                    iget-object v0, v2, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
-                    goto :morphe_voice_music_plus_loop
-                    :morphe_voice_music_plus_true
-                    const/4 v0, 0x1
-                    return v0
-                    :morphe_voice_music_restore
-                    move-object p0, v2
-                    nop
-                """)
-            } else {
-                require(currentDocumentClassifier.implementation!!.registerCount >= 6) {
-                    "Telegram 13.4.1 J3(Document) has insufficient scratch registers"
-                }
-                currentDocumentClassifier.addInstructions(0, """
-                    if-eqz p0, :morphe_voice_music_original
-                    iget-object v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
-                    if-eqz v0, :morphe_voice_music_original
-                    const/4 v1, 0x0
-                    :morphe_voice_music_loop
-                    invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
-                    move-result v2
-                    if-ge v1, v2, :morphe_voice_music_original
-                    invoke-virtual {v0, v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
-                    move-result-object v2
-                    instance-of v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}TL_documentAttributeAudio;
-                    if-eqz v3, :morphe_voice_music_next
-                    iget-boolean v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}DocumentAttribute;->voice:Z
-                    if-eqz v3, :morphe_voice_music_original
-                    const/4 v0, 0x1
-                    return v0
-                    :morphe_voice_music_next
-                    add-int/lit8 v1, v1, 0x1
-                    goto :morphe_voice_music_loop
-                    :morphe_voice_music_original
-                    nop
-                """)
+            // Telegram Android/Web classifiers use the verified six-register
+            // implementation. Keep the original classifier as the fall-through.
+            require(currentDocumentClassifier.implementation!!.registerCount >= 6) {
+                "Telegram document classifier has insufficient scratch registers"
             }
+            currentDocumentClassifier.addInstructions(0, """
+                if-eqz p0, :morphe_voice_music_original
+                iget-object v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
+                if-eqz v0, :morphe_voice_music_original
+                const/4 v1, 0x0
+                :morphe_voice_music_loop
+                invoke-virtual {v0}, Ljava/util/ArrayList;->size()I
+                move-result v2
+                if-ge v1, v2, :morphe_voice_music_original
+                invoke-virtual {v0, v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
+                move-result-object v2
+                instance-of v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}TL_documentAttributeAudio;
+                if-eqz v3, :morphe_voice_music_next
+                iget-boolean v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}DocumentAttribute;->voice:Z
+                if-eqz v3, :morphe_voice_music_original
+                const/4 v0, 0x1
+                return v0
+                :morphe_voice_music_next
+                add-int/lit8 v1, v1, 0x1
+                goto :morphe_voice_music_loop
+                :morphe_voice_music_original
+                nop
+            """)
         } else {
             // Older named-class builds retain their independent MessageObject hook.
             MessageObjectIsMusicFingerprint.method.addInstructions(
