@@ -13,24 +13,9 @@ public final class TelegramAntiDisappearingRuntime {
 
     private TelegramAntiDisappearingRuntime() { }
 
-    /** Older Plus builds use w0 (active MessageObject), k4() and D0 (close callback). */
-    public static void runSecretMediaCloseCallback(Object viewer, Runnable callback) {
-        run(viewer, callback, "w0", "k4", "Legacy Plus");
-    }
-
-    /** Plus 13.4.3.0 build 22798 profile currently uses w0 and t5(). */
-    public static void runPlus13430SecretMediaCloseCallback(Object viewer, Runnable callback) {
-        run(viewer, callback, "w0", "t5", "Plus 13.4.3.0");
-    }
-
     /** Telegram 13.4.4 Android/Web stores the active MessageObject in g0; n5() classifies expiring media. */
     public static void runTelegramSecretMediaCloseCallback(Object viewer, Runnable callback) {
         run(viewer, callback, "g0", "n5", "Telegram 13.4.4");
-    }
-
-    /** Plus 13.4.3.0 build 22791 reference layout uses SecretMediaViewer.w0 and Lif8.p4(). */
-    public static boolean isPlus13430ReferenceSecretMedia(Object viewer) {
-        return isExpiringMedia(viewer, "w0", "p4", "Plus 13.4.3.0 reference build 22791");
     }
 
     private static void run(Object viewer, Runnable callback, String messageFieldName,
@@ -83,7 +68,7 @@ public final class TelegramAntiDisappearingRuntime {
             android.util.Log.e(TAG, profile + " version-specific classifier failed; checking native TTL fields", error);
         }
 
-        // MessageObject.n5()/the Plus equivalent checks these same protocol fields.
+        // MessageObject.n5() checks these same protocol fields.
         // Reading them directly is a stable fallback across R8 renames: a positive
         // Message.ttl, Message.ttl_period, or MessageMedia.ttl_seconds means Telegram
         // considers this a self-destructing media message.
