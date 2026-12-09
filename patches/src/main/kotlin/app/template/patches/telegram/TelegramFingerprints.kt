@@ -15,7 +15,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // Telegram shared fingerprints
 // Historical named-class and older obfuscation fingerprints retained for backward compatibility.
 // Earlier audit targets include Telegram 13.1.1 build 72371, Telegram Web 13.1.1 build 72379,
-// Telegram 13.1.1.0 build 22621. Current 13.2.2 R8 targets are additive in the current-R8 section below. Earlier descriptors remain separately named legacy
+// Current 13.2.2 R8 targets are additive in the current-R8 section below. Earlier descriptors remain separately named legacy
 // fingerprints; Constants.kt exposes only the three current APK targets.
 // Distinct legacy descriptors remain available where their signatures differ. A descriptor found only
 // in a reference table is not considered a patchable method unless a local method body exists.
@@ -40,10 +40,6 @@ val MessagesControllerIsPremiumUserFingerprint = Fingerprint(
     returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
 )
-
-
-// DEX audit confirms gh1.v0(TL_help_appUpdate) stores the pending update and returns true
-// only when a newer compatible build is available. This is the semantic gate used by
 
 
 // Instruction audit: both methods return translations_*_enabled != "disabled".
@@ -980,9 +976,6 @@ val TelegramPrivacyAppCenterStartFingerprint = Fingerprint(
     parameters = listOf("Landroid/app/Activity;"),
 )
 
-
-// c(Z) forwards collection state, d(String,String) records a custom key, and
-// e(String) records a log line. Exact descriptors and forwarding bodies were inspected.
 
 // ════════════════════════════════════════════════════════════════════════════════
 // CURRENT TELEGRAM 13.2.2 R8 FINGERPRINTS (ADDITIVE)
@@ -3265,12 +3258,6 @@ val Telegram1344BuildVarsWebStaticInitializerFingerprint = Fingerprint(
         appId && appHash
     },
 )
-
-// LocationController while holding jj7.class. Its constructor posts to the main
-// Handler through gp.o3(Runnable), which can invert the MessageQueue/jj7 monitor
-// lock order during LaunchActivity startup. Match only that exact constructor path.
-
-// These owners and descriptors were checked against all four DEX files in the
 
 // Telegram 13.4.4 Android/Web FileLoadOperation updateParams()V.
 val Telegram1344FileLoadOperationUpdateParamsAndroidFingerprint = Fingerprint(
