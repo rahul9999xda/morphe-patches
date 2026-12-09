@@ -162,10 +162,10 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             currentR8Methods.single().name == "k4" &&
             currentR8Methods.single().definingClass == "Lny6;"
         val current1344Android = currentR8Methods.size == 1 &&
-            currentR8Methods.single().name == "n5" &&
+            currentR8Methods.single().name == "l4" &&
             currentR8Methods.single().definingClass == "Lzz6;"
         val current1344Web = currentR8Methods.size == 1 &&
-            currentR8Methods.single().name == "n5" &&
+            currentR8Methods.single().name == "l4" &&
             currentR8Methods.single().definingClass == "Le07;"
         val current1343Android = currentR8Methods.size == 1 &&
             currentR8Methods.single().name == "k4" &&
@@ -329,5 +329,10 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         // Secret-media callback is skipped, but the surrounding close method
         // still clears the callback field and completes the viewer lifecycle normally.
         closeMethod.replaceInstruction(callbackIndex, replacement)
+
+        // The viewer-close guard alone cannot stop timer start, server-open marks, or storage cleanup.
+        if (current1344Android || current1344Web) {
+            installTelegramTimedMediaRetentionHooks(current1344Android)
+        }
     }
 }
