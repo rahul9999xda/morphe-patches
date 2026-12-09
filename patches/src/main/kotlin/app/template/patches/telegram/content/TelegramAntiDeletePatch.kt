@@ -96,12 +96,7 @@ private val deletedMessageUiFingerprint = Fingerprint(
             "Landroid/util/SparseIntArray;",
             "Lz/f;", "Lz/f;", "Lz/f;", "Lz/f;", "Lz/f;",
             "Lorg/telegram/messenger/support/LongSparseIntArray;",
-        )) || (method.name == "m0" && parameters == listOf(
-            "Lorg/telegram/messenger/MessagesController;",
-            "Lorg/telegram/messenger/support/LongSparseIntArray;",
-            "Lorg/telegram/messenger/support/LongSparseIntArray;",
-            "Landroid/util/SparseIntArray;",
-
+        ))
     },
 )
 
@@ -350,7 +345,7 @@ val telegramAntiDeletePatch = bytecodePatch(
             // Remove the key at the merge point immediately before Telegram loads
             // the update's message-ID list. The f(J) lookup may return null; in that
             // case Telegram calls its t(Lcd6;J)ArrayList helper ()
-            // to create/store the list. Removing immediately after f/p is too early:
+            // to create/store the list. Removing immediately after f is too early:
             // the helper can recreate the map entry, and the downstream worker then
             // still receives the delete IDs. At this merge point both the existing-
             // list and newly-created-list branches converge, while the map and wide
