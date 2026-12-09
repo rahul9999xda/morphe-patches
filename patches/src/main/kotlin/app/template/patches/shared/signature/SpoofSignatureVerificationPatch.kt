@@ -58,7 +58,6 @@ internal val extractPackageNamePatch = resourcePatch {
     }
 }
 
-
 /**
  * Sets `android:name` on `<application>` to [SignatureHookApp] if not already set.
  * This replaces the app's Application subclass with our hooked one.
@@ -70,12 +69,6 @@ internal val injectSignatureHookAppPatch = resourcePatch {
             val application = doc.getElementsByTagName("application").item(0) as Element
             val packageName = (doc.getElementsByTagName("manifest").item(0) as Element)
                 .getAttribute("package")
-            // Plus Messenger has its own in-app clone-signature check. Use the
-            // Plus-specific DEX Signature Killer instead of replacing framework
-            // PackageInfo/Parcel creators in this process.
-            if (packageName == "org.telegram.plus") {
-                println("Spoof app signature: skipped for Plus; use 0 Signature Killer.")
-                return@use
             }
             val existing = application.getAttribute("android:name")
             if (existing.isEmpty()) {
@@ -148,12 +141,6 @@ val packageNameOption by stringOption(
         // Resolve package name.
         val packageName = packageNameOption?.takeIf { it.isNotBlank() } ?: extractedPackageName
 
-        // Plus has a dedicated in-app clone-signature check. Do not install the
-        // universal PackageInfo.CREATOR / Parcel proxy in Plus: it mutates global
-        // framework parcelable creator state and is unnecessary for its check.
-        if (packageName == "org.telegram.plus") {
-            println("Spoof app signature: skipped for Plus; use 0 Signature Killer.")
-            return@execute
         }
 
         // Resolve signature.
