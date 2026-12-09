@@ -1,6 +1,7 @@
 package app.template.patches.telegram.content
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
@@ -63,6 +64,7 @@ private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, object
     )
 }
 
+context(BytecodePatchContext)
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     val msg = if (android) "Lzz6;" else "Le07;"
     val controller = if (android) "Le87;" else "Ll87;"
