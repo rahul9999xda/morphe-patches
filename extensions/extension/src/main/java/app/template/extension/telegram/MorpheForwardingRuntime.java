@@ -433,7 +433,7 @@ public final class MorpheForwardingRuntime {
             Object mediaForSearch = ownerType.getField("media").get(owner);
             String attachmentNames = extractDocumentFilenames(mediaForSearch);
             if (!attachmentNames.isEmpty()) {
-                text = text.isEmpty() ? attachmentNames : text + "\\n" + attachmentNames;
+                text = text.isEmpty() ? attachmentNames : text + "\n" + attachmentNames;
             }
 
             // FORWARD follows Telegram's own eligibility predicate. COPY remains a
