@@ -10,14 +10,8 @@ import app.template.patches.telegram.CheckCanOpenChat3NormalFingerprint
 import app.template.patches.telegram.CheckCanOpenChat4NormalFingerprint
 import app.template.patches.telegram.CheckCanOpenChat4NormalCurrentFingerprint
 import app.template.patches.telegram.CheckCanOpenChat4WebCurrentFingerprint
-import app.template.patches.telegram.CheckCanOpenChat2PlusFingerprint
-import app.template.patches.telegram.CheckCanOpenChat3PlusFingerprint
-import app.template.patches.telegram.CheckCanOpenChat4PlusFingerprint
-import app.template.patches.telegram.CheckCanOpenChat4Plus1302Fingerprint
 import app.template.patches.telegram.CheckSensitiveNormalFingerprint
-import app.template.patches.telegram.CheckSensitivePlusFingerprint
 import app.template.patches.telegram.ShowCantOpenAlertNormalFingerprint
-import app.template.patches.telegram.ShowCantOpenAlertPlusFingerprint
 import app.template.patches.telegram.CheckCanOpenChat4Web1303Fingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.Telegram1344GetRestrictionReasonAndroidFingerprint
@@ -58,14 +52,6 @@ import app.template.patches.telegram.Telegram1341ShowSensitiveContentAndroidFing
 import app.template.patches.telegram.Telegram1341ShowSensitiveContentWebFingerprint
 import app.template.patches.telegram.Telegram1341MessageObjectSensitiveAndroidFingerprint
 import app.template.patches.telegram.Telegram1341MessageObjectSensitiveWebFingerprint
-import app.template.patches.telegram.TelegramPlus13400GetRestrictionReasonFingerprint
-import app.template.patches.telegram.TelegramPlus13430GetRestrictionReasonFingerprint
-import app.template.patches.telegram.TelegramPlus13430IsSensitiveFingerprint
-import app.template.patches.telegram.TelegramPlus13430ShowSensitiveContentFingerprint
-import app.template.patches.telegram.TelegramPlus13430MessageObjectSensitiveFingerprint
-import app.template.patches.telegram.TelegramPlus13400IsSensitiveFingerprint
-import app.template.patches.telegram.TelegramPlus13400ShowSensitiveContentFingerprint
-import app.template.patches.telegram.TelegramPlus13400MessageObjectSensitiveFingerprint
 import app.template.patches.telegram.Telegram1340GetRestrictionReasonNormalFingerprint
 import app.template.patches.telegram.Telegram1340GetRestrictionReasonWebFingerprint
 import app.template.patches.telegram.Telegram1340IsSensitiveNormalFingerprint
@@ -86,14 +72,6 @@ import app.template.patches.telegram.TelegramR8ShowSensitiveContentNormalFingerp
 import app.template.patches.telegram.TelegramR8ShowSensitiveContentWebFingerprint
 import app.template.patches.telegram.TelegramR8ShowCantOpenAlertNormalFingerprint
 import app.template.patches.telegram.TelegramR8ShowCantOpenAlertWebFingerprint
-import app.template.patches.telegram.TelegramPlusR8GetRestrictionReasonFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8GetRestrictionReasonFingerprint
-import app.template.patches.telegram.TelegramPlusR8IsSensitiveFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8IsSensitiveFingerprint
-import app.template.patches.telegram.TelegramPlusR8MessageObjectIsSensitiveFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8MessageObjectIsSensitiveFingerprint
-import app.template.patches.telegram.TelegramPlusR8ShowSensitiveContentFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8ShowSensitiveContentFingerprint
 
 private val getRestrictionReasonFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/MessagesController;",
@@ -159,16 +137,6 @@ private val showCantOpenAlertNormalFingerprint = Fingerprint(
     ),
 )
 
-private val showCantOpenAlertPlusFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/MessagesController;",
-    name = "showCantOpenAlert",
-    returnType = "V",
-    parameters = listOf(
-        "Lorg/telegram/ui/ActionBar/i2;",
-        "Ljava/lang/String;",
-    ),
-)
-
 private val checkChannelErrorFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/MessagesController;",
     name = "checkChannelError",
@@ -201,18 +169,6 @@ private val checkSensitiveNormalFingerprint = Fingerprint(
     ),
 )
 
-private val checkSensitivePlusFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/MessagesController;",
-    name = "checkSensitive",
-    returnType = "V",
-    parameters = listOf(
-        "Lorg/telegram/ui/ActionBar/i2;",
-        "J",
-        "Ljava/lang/Runnable;",
-        "Ljava/lang/Runnable;",
-    ),
-)
-
 private val checkCanOpenChat2WebFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/MessagesController;",
     name = "checkCanOpenChat",
@@ -231,16 +187,6 @@ private val checkCanOpenChat2NormalFingerprint = Fingerprint(
     parameters = listOf(
         "Landroid/os/Bundle;",
         "Lorg/telegram/ui/ActionBar/s2;",
-    ),
-)
-
-private val checkCanOpenChat2PlusFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/MessagesController;",
-    name = "checkCanOpenChat",
-    returnType = "Z",
-    parameters = listOf(
-        "Landroid/os/Bundle;",
-        "Lorg/telegram/ui/ActionBar/i2;",
     ),
 )
 
@@ -267,18 +213,6 @@ private val checkCanOpenChat3NormalFingerprint = Fingerprint(
     ),
 )
 
-private val checkCanOpenChat3PlusFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/MessagesController;",
-    name = "checkCanOpenChat",
-    returnType = "Z",
-    parameters = listOf(
-        "Landroid/os/Bundle;",
-        "Lorg/telegram/ui/ActionBar/i2;",
-        "Lorg/telegram/messenger/MessageObject;",
-    ),
-)
-
-// Telegram Web 13.0.2 legacy descriptor; Web 13.0.3 uses Lje/e;.
 private val checkCanOpenChat4WebFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/MessagesController;",
     name = "checkCanOpenChat",
@@ -323,11 +257,11 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
         ) = requireNotNull(
             fingerprints.firstNotNullOfOrNull { it.methodOrNull },
         ) {
-            "Failed to match Telegram/Plus fingerprint for $methodName"
+            "Failed to match Telegram fingerprint for $methodName"
         }
 
         // Resolve a single complete current-R8 variant. Do not mix fingerprints
-        // from Android, Web and Plus: the obfuscated owners are different even
+        // from Android and Web: the obfuscated owners are different even
         // where method names happen to be the same.
         val current1344Android = Telegram1344GetRestrictionReasonAndroidFingerprint.methodOrNull
         val current1344Web = Telegram1344GetRestrictionReasonWebFingerprint.methodOrNull
@@ -345,10 +279,6 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             ?: TelegramR8GetRestrictionReasonNormalFingerprint.methodOrNull
         val webGetRestrictionReason = current1331Web
             ?: TelegramR8GetRestrictionReasonWebFingerprint.methodOrNull
-        val plusGetRestrictionReason = TelegramPlus13430GetRestrictionReasonFingerprint.methodOrNull
-            ?: TelegramPlus13400GetRestrictionReasonFingerprint.methodOrNull
-            ?: TelegramPlus13221R8GetRestrictionReasonFingerprint.methodOrNull
-            ?: TelegramPlusR8GetRestrictionReasonFingerprint.methodOrNull
         val matchedCurrentVariants = listOfNotNull(
             current1344Android?.let { "android1344" },
             current1344Web?.let { "web1344" },
@@ -364,7 +294,6 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             current1331Web?.let { "web1331" },
             normalGetRestrictionReason?.takeIf { current1331Android == null }?.let { "android" },
             webGetRestrictionReason?.takeIf { current1331Web == null }?.let { "web" },
-            plusGetRestrictionReason?.let { "plus" },
         )
         require(matchedCurrentVariants.size <= 1) {
             "Multiple current R8 Bypass Channel Restrictions variants matched: $matchedCurrentVariants"
@@ -466,7 +395,6 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             val getRestrictionReason = when (currentVariant) {
                 "android" -> requireNotNull(normalGetRestrictionReason)
                 "web" -> requireNotNull(webGetRestrictionReason)
-                else -> requireNotNull(plusGetRestrictionReason)
             }
             getRestrictionReason.addInstructions(0, """
                 const/4 v0, 0x0
@@ -480,34 +408,11 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 "web" -> requireNotNull(TelegramR8IsSensitiveWebFingerprint.methodOrNull) {
                     "Missing Web R8 MessagesController.isSensitive(ArrayList)Z"
                 }
-                else -> requireNotNull(TelegramPlus13430IsSensitiveFingerprint.methodOrNull
-                    ?: TelegramPlus13400IsSensitiveFingerprint.methodOrNull
-                    ?: TelegramPlus13221R8IsSensitiveFingerprint.methodOrNull
-                    ?: TelegramPlusR8IsSensitiveFingerprint.methodOrNull) {
-                    "Missing Plus R8 MessagesController.isSensitive(ArrayList)Z"
-                }
             }
             isSensitive.addInstructions(0, """
                 const/4 v0, 0x0
                 return v0
             """)
-
-            // Plus keeps a separate MessageObject-level restriction predicate.
-            // It reads message.restriction_reason and caches the sensitive result;
-            // leaving it active would still hide/blur restricted media after the
-            // controller-level checks above have been bypassed. Do not touch the
-            // unrelated MessageObject forwarding/send-state predicates.
-            if (currentVariant == "plus") {
-                requireNotNull(
-                    TelegramPlus13430MessageObjectSensitiveFingerprint.methodOrNull
-                        ?: TelegramPlus13400MessageObjectSensitiveFingerprint.methodOrNull
-                        ?: TelegramPlus13221R8MessageObjectIsSensitiveFingerprint.methodOrNull
-                        ?: TelegramPlusR8MessageObjectIsSensitiveFingerprint.methodOrNull,
-                ) { "Missing Plus MessageObject.isSensitive()Z" }.addInstructions(0, """
-                    const/4 v0, 0x0
-                    return v0
-                """)
-            }
 
             // Do not override MessageObject.q4()/y3() or the broad controller E(...)
             // callback. DEX inspection shows q4 is a send-state predicate and y3 is
@@ -522,19 +427,13 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 "web" -> requireNotNull(TelegramR8ShowSensitiveContentWebFingerprint.methodOrNull) {
                     "Missing Web R8 showSensitiveContent()Z"
                 }
-                else -> requireNotNull(TelegramPlus13430ShowSensitiveContentFingerprint.methodOrNull
-                    ?: TelegramPlus13400ShowSensitiveContentFingerprint.methodOrNull
-                    ?: TelegramPlus13221R8ShowSensitiveContentFingerprint.methodOrNull
-                    ?: TelegramPlusR8ShowSensitiveContentFingerprint.methodOrNull) {
-                    "Missing Plus R8 showSensitiveContent()Z"
-                }
             }
             showSensitiveContent.addInstructions(0, """
                 const/4 v0, 0x1
                 return v0
             """)
 
-            if (currentVariant != "plus") {
+            {
                 val showCantOpenAlert = if (currentVariant == "android") {
                     requireNotNull(TelegramR8ShowCantOpenAlertNormalFingerprint.methodOrNull) {
                         "Missing Android R8 showCantOpenAlert(String, ActionBar)"
@@ -593,8 +492,6 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             showCantOpenAlertWebFingerprint,
             showCantOpenAlertNormalFingerprint,
             ShowCantOpenAlertNormalFingerprint,
-            ShowCantOpenAlertPlusFingerprint,
-            showCantOpenAlertPlusFingerprint,
             methodName = "showCantOpenAlert",
         ).addInstructions(0, "return-void")
 
@@ -604,8 +501,6 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             checkSensitiveWebFingerprint,
             checkSensitiveNormalFingerprint,
             CheckSensitiveNormalFingerprint,
-            CheckSensitivePlusFingerprint,
-            checkSensitivePlusFingerprint,
             methodName = "checkSensitive",
         ).addInstructions(
             0,
@@ -622,16 +517,12 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 checkCanOpenChat2WebFingerprint,
                 checkCanOpenChat2NormalFingerprint,
                 CheckCanOpenChat2NormalFingerprint,
-                CheckCanOpenChat2PlusFingerprint,
-                checkCanOpenChat2PlusFingerprint,
                 methodName = "checkCanOpenChat/2",
             ),
             resolveVariantMethod(
                 checkCanOpenChat3WebFingerprint,
                 checkCanOpenChat3NormalFingerprint,
                 CheckCanOpenChat3NormalFingerprint,
-                CheckCanOpenChat3PlusFingerprint,
-                checkCanOpenChat3PlusFingerprint,
                 methodName = "checkCanOpenChat/3",
             ),
             resolveVariantMethod(
@@ -639,9 +530,7 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 checkCanOpenChat4NormalFingerprint,
                 CheckCanOpenChat4NormalCurrentFingerprint,
                 CheckCanOpenChat4WebCurrentFingerprint,
-                CheckCanOpenChat4PlusFingerprint,
                 CheckCanOpenChat4Web1303Fingerprint,
-                CheckCanOpenChat4Plus1302Fingerprint,
                 methodName = "checkCanOpenChat/4",
             ),
         ).forEach { method ->
