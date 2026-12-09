@@ -42,7 +42,7 @@ internal val telegramCertSeedPatch = resourcePatch(default = false) {
         }
 
         // Seed only the certificate that belongs to the package being patched. Calling both
-        // unconditionally would leave Plus's SHA-1 as the final value for Telegram Web.
+        // unconditionally would leave the Android SHA-1 as the final value for Telegram Web.
         require(pkg == "org.telegram.messenger" || pkg == "org.telegram.messenger.web") {
             "Unsupported package for Telegram certificate seed: '$pkg'"
         }
