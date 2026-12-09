@@ -14,6 +14,7 @@ import android.graphics.Shader;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
@@ -206,11 +207,9 @@ public final class MorpheSettingsEntry {
 
     /** Resource ID of the bundled green Morphe M mark on a white tile. */
     public static int nativeSettingsIconResourceId() {
-        Context context = resolveTelegramApplicationContext(null);
-        // Never substitute Telegram's blue management/spanner icon. If the merged
-        // Morphe drawable is unavailable at row creation, return 0 and let the
-        // post-bind hook render the bundled Morphe mark bitmap instead.
-        return resolveSettingsIconResource(context, 0);
+        // Use Android's public Preferences glyph as the native-row placeholder.
+        // The post-bind helper wraps it in a Telegram-style blue gradient tile.
+        return android.R.drawable.ic_menu_preferences;
     }
 
     /**
@@ -600,17 +599,11 @@ public final class MorpheSettingsEntry {
         ImageView icon = (ImageView) imageView;
         icon.setImageTintList(null);
         icon.clearColorFilter();
-        int resource = getSettingsIconResourceId(imageView);
-        if (resource != 0) {
-            icon.setImageResource(resource);
-        } else {
-            icon.setImageDrawable(createMorpheSettingsFallback(imageView.getContext()));
-        }
+        icon.setImageDrawable(createPreferencesSettingsIcon(imageView.getContext()));
         icon.setImageTintList(null);
         icon.clearColorFilter();
         android.util.Log.i("MorpheSettingsEntry",
-                "Applied Morphe M icon to native Settings row; resource=0x"
-                        + Integer.toHexString(resource));
+                "Applied Android Preferences icon on Telegram-style gradient tile");
     }
 
     /**
@@ -644,24 +637,41 @@ public final class MorpheSettingsEntry {
                 return;
             }
             ImageView icon = (ImageView) iconValue;
-            int resource = resolveSettingsIconResource(icon.getContext(), 0);
             icon.setImageTintList(null);
             icon.clearColorFilter();
-            if (resource != 0) {
-                icon.setImageResource(resource);
-            } else {
-                // A stale generated R ID must never resolve to an unrelated Telegram
-                // blue icon. Render the same white tile + green M as a bitmap fallback.
-                icon.setImageDrawable(createMorpheSettingsFallback(icon.getContext()));
-            }
+            icon.setImageDrawable(createPreferencesSettingsIcon(icon.getContext()));
             icon.setImageTintList(null);
             icon.clearColorFilter();
             android.util.Log.i("MorpheSettingsEntry",
-                    "Applied Morphe M icon after native row updateColors; rowId=0x4d4f5250 resource=0x"
-                            + Integer.toHexString(resource));
+                    "Applied Android Preferences icon on gradient tile after native row updateColors; rowId=0x4d4f5250");
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry", "Could not apply Morphe icon after native row colors", error);
         }
+    }
+
+    /**
+     * Android Preferences glyph on a Telegram-style rounded blue gradient tile.
+     * The original Morphe M artwork remains available in MorpheMarkView and as
+     * the standalone custom-row design; this is only the native Settings-row trial.
+     */
+    private static Drawable createPreferencesSettingsIcon(Context context) {
+        GradientDrawable tile = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[] { 0xff3390ec, 0xff168bd4 });
+        tile.setCornerRadius(dp(context, 13));
+
+        Drawable preferences = context.getDrawable(android.R.drawable.ic_menu_preferences);
+        if (preferences == null) {
+            return createMorpheSettingsFallback(context);
+        }
+        preferences = preferences.mutate();
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            preferences.setTint(Color.WHITE);
+        }
+        LayerDrawable layered = new LayerDrawable(new Drawable[] { tile, preferences });
+        int inset = dp(context, 13);
+        layered.setLayerInset(1, inset, inset, inset, inset);
+        return layered;
     }
 
     private static Drawable createMorpheSettingsFallback(Context context) {
