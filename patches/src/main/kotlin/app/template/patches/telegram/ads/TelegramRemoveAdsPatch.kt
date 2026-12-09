@@ -9,8 +9,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.PlusApplicationLoaderLoadAdsFingerprint
-import app.template.patches.telegram.PlusApplicationLoaderLoadAdsLegacyFingerprint
 import app.template.patches.telegram.Telegram1344GetSponsoredMessagesAndroidFingerprint
 import app.template.patches.telegram.Telegram1344GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1343GetSponsoredMessagesAndroidFingerprint
@@ -19,18 +17,12 @@ import app.template.patches.telegram.Telegram1342GetSponsoredMessagesAndroidFing
 import app.template.patches.telegram.Telegram1342GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1341GetSponsoredMessagesAndroidFingerprint
 import app.template.patches.telegram.Telegram1341GetSponsoredMessagesWebFingerprint
-import app.template.patches.telegram.TelegramPlus13400GetSponsoredMessagesFingerprint
-import app.template.patches.telegram.TelegramPlus13430GetSponsoredMessagesFingerprint
-import app.template.patches.telegram.TelegramPlus13400IsSponsoredDisabledFingerprint
 import app.template.patches.telegram.Telegram1340GetSponsoredMessagesNormalFingerprint
 import app.template.patches.telegram.Telegram1340GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1331IsSponsoredDisabledNormalFingerprint
 import app.template.patches.telegram.Telegram1331IsSponsoredDisabledWebFingerprint
 import app.template.patches.telegram.TelegramR8MessagesControllerIsSponsoredDisabledNormalFingerprint
 import app.template.patches.telegram.TelegramR8MessagesControllerIsSponsoredDisabledWebFingerprint
-import app.template.patches.telegram.TelegramPlusR8GetSponsoredMessagesFingerprint
-import app.template.patches.telegram.TelegramPlusR8IsSponsoredDisabledFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8IsSponsoredDisabledFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 private val messageObjectIsSponsoredFingerprint = Fingerprint(
@@ -61,7 +53,7 @@ private val videoAdsLoadFingerprint = Fingerprint(
 @Suppress("unused")
 val telegramRemoveAdsPatch = bytecodePatch(
     name = "Remove ads",
-    description = "Removes sponsored messages and video ads. On Telegram Plus also blocks current and legacy Plus ad-loader entry points.",
+    description = "Removes sponsored messages and video ads.",
 ) {
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
@@ -77,13 +69,10 @@ val telegramRemoveAdsPatch = bytecodePatch(
         // Keep only independently identified controller/ad-loader hooks below.
 
         val currentControllerMethod =
-            TelegramPlus13400IsSponsoredDisabledFingerprint.methodOrNull
-                ?: Telegram1331IsSponsoredDisabledNormalFingerprint.methodOrNull
+            Telegram1331IsSponsoredDisabledNormalFingerprint.methodOrNull
                 ?: Telegram1331IsSponsoredDisabledWebFingerprint.methodOrNull
                 ?: TelegramR8MessagesControllerIsSponsoredDisabledNormalFingerprint.methodOrNull
                 ?: TelegramR8MessagesControllerIsSponsoredDisabledWebFingerprint.methodOrNull
-                ?: TelegramPlus13221R8IsSponsoredDisabledFingerprint.methodOrNull
-                ?: TelegramPlusR8IsSponsoredDisabledFingerprint.methodOrNull
         val getSponsoredMessagesMethod =
             Telegram1344GetSponsoredMessagesAndroidFingerprint.methodOrNull
                 ?: Telegram1344GetSponsoredMessagesWebFingerprint.methodOrNull
@@ -93,8 +82,6 @@ val telegramRemoveAdsPatch = bytecodePatch(
                 ?: Telegram1342GetSponsoredMessagesWebFingerprint.methodOrNull
                 ?: Telegram1341GetSponsoredMessagesAndroidFingerprint.methodOrNull
                 ?: Telegram1341GetSponsoredMessagesWebFingerprint.methodOrNull
-                ?: TelegramPlus13430GetSponsoredMessagesFingerprint.methodOrNull
-                ?: TelegramPlus13400GetSponsoredMessagesFingerprint.methodOrNull
                 ?: Telegram1340GetSponsoredMessagesNormalFingerprint.methodOrNull
                 ?: Telegram1340GetSponsoredMessagesWebFingerprint.methodOrNull
                 ?: messagesControllerGetSponsoredMessagesFingerprint.methodOrNull
@@ -108,8 +95,7 @@ val telegramRemoveAdsPatch = bytecodePatch(
 
         // Current 13.4.1/13.4.2/13.4.3 Android/Web N1(J) returns a sponsored-message cache
         // object. Keep that non-null object and suppress only its sendRequest call;
-        // callers dereference this wrapper. Plus 13.4.0.0 has an explicit disable
-        // flag (Lde.o()) and returns its valid empty cache object when that flag is true.
+        // callers dereference this wrapper.
         val current1341SponsoredMethod = listOf(
             Telegram1344GetSponsoredMessagesAndroidFingerprint.methodOrNull,
             Telegram1344GetSponsoredMessagesWebFingerprint.methodOrNull,
@@ -146,8 +132,6 @@ val telegramRemoveAdsPatch = bytecodePatch(
                 )) { "Sponsored-message sendRequest result is consumed; refusing unsafe suppression" }
                 current1341SponsoredMethod.addInstructions(index, "nop\nnop")
                 current1341SponsoredMethod.replaceInstruction(index + 2, "nop")
-            } else if (getSponsoredMessagesMethod?.definingClass == "Lgk8;") {
-                error("Plus 13.4.0.0 sponsored-message disable flag was not resolved")
             } else {
                 getSponsoredMessagesMethod?.addInstructions(0, """
                     const/4 v0, 0x0
@@ -157,22 +141,8 @@ val telegramRemoveAdsPatch = bytecodePatch(
         }
 
         val videoAdsLoadMethod = videoAdsLoadFingerprint.methodOrNull
-        val plusAdLoaderMethods = listOf(
-            PlusApplicationLoaderLoadAdsFingerprint.methodOrNull,
-            PlusApplicationLoaderLoadAdsLegacyFingerprint.methodOrNull,
-        ).filterNotNull().distinct()
-        if (videoAdsLoadMethod != null) {
-            videoAdsLoadMethod.addInstructions(0, "return-void")
-        } else {
-            require(plusAdLoaderMethods.isNotEmpty()) {
-                "Missing VideoAds.load()V and Plus ad-loader entry points"
-            }
-        }
-
-        // Plus Messenger's older and current ad-loader hooks remain separate from
-        // Telegram's VideoAds.load() entry point; apply only methods actually defined.
-        plusAdLoaderMethods.forEach { method ->
-            method.addInstructions(0, "return-void")
-        }
+        requireNotNull(videoAdsLoadMethod) {
+            "Missing Telegram VideoAds.load()V entry point"
+        }.addInstructions(0, "return-void")
     }
 }
