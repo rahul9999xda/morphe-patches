@@ -392,20 +392,22 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             return@execute
         }
         if (currentVariant != null) {
-            val getRestrictionReason = when (currentVariant) {
-                "android" -> requireNotNull(normalGetRestrictionReason)
-                "web" -> requireNotNull(webGetRestrictionReason)
+            val getRestrictionReason = if (currentVariant == "android") {
+                requireNotNull(normalGetRestrictionReason)
+            } else {
+                requireNotNull(webGetRestrictionReason)
             }
             getRestrictionReason.addInstructions(0, """
                 const/4 v0, 0x0
                 return-object v0
             """)
 
-            val isSensitive = when (currentVariant) {
-                "android" -> requireNotNull(TelegramR8IsSensitiveNormalFingerprint.methodOrNull) {
+            val isSensitive = if (currentVariant == "android") {
+                requireNotNull(TelegramR8IsSensitiveNormalFingerprint.methodOrNull) {
                     "Missing Android R8 MessagesController.isSensitive(ArrayList)Z"
                 }
-                "web" -> requireNotNull(TelegramR8IsSensitiveWebFingerprint.methodOrNull) {
+            } else {
+                requireNotNull(TelegramR8IsSensitiveWebFingerprint.methodOrNull) {
                     "Missing Web R8 MessagesController.isSensitive(ArrayList)Z"
                 }
             }
@@ -420,11 +422,12 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
             // They are not restriction gates and their old constant returns broke
             // normal share-with-comment / forwarding flows.
 
-            val showSensitiveContent = when (currentVariant) {
-                "android" -> requireNotNull(TelegramR8ShowSensitiveContentNormalFingerprint.methodOrNull) {
+            val showSensitiveContent = if (currentVariant == "android") {
+                requireNotNull(TelegramR8ShowSensitiveContentNormalFingerprint.methodOrNull) {
                     "Missing Android R8 showSensitiveContent()Z"
                 }
-                "web" -> requireNotNull(TelegramR8ShowSensitiveContentWebFingerprint.methodOrNull) {
+            } else {
+                requireNotNull(TelegramR8ShowSensitiveContentWebFingerprint.methodOrNull) {
                     "Missing Web R8 showSensitiveContent()Z"
                 }
             }
@@ -433,8 +436,7 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                 return v0
             """)
 
-            {
-                val showCantOpenAlert = if (currentVariant == "android") {
+            val showCantOpenAlert = if (currentVariant == "android") {
                     requireNotNull(TelegramR8ShowCantOpenAlertNormalFingerprint.methodOrNull) {
                         "Missing Android R8 showCantOpenAlert(String, ActionBar)"
                     }
@@ -443,8 +445,7 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
                         "Missing Web R8 showCantOpenAlert(String, ActionBar)"
                     }
                 }
-                showCantOpenAlert.addInstructions(0, "return-void")
-            }
+            showCantOpenAlert.addInstructions(0, "return-void")
 
             return@execute
         }
