@@ -3,7 +3,6 @@ package app.template.patches.telegram.premium
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_PLUS_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.MessagesControllerIsPremiumUserFingerprint
 import app.template.patches.telegram.MessagesControllerIsTranslationsAutoEnabledFingerprint
@@ -71,7 +70,6 @@ val telegramPremiumPatch = bytecodePatch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_PLUS_COMPATIBILITY,
     )
 
     dependsOn(telegramSpoofDependency())
