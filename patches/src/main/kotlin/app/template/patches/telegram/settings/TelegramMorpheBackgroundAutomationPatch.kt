@@ -20,7 +20,25 @@ private const val REMOTE_MESSAGING_TYPE = "remoteMessaging"
 private const val REMOTE_MESSAGING_FLAG = 0x200
 private const val KEEP_ALIVE_BRIDGE = "Lapp/template/extension/telegram/MorpheTelegramKeepAlive;"
 
-private val telegram1344StartPushServiceFingerprint = Fingerprint(
+// Telegram Android 13.4.4 build 74071 obfuscates ApplicationLoader's
+// startPushService() as s()V; Telegram Web 13.4.4 build 74079 uses w()V.
+// Keep the profiles separate: the Android APK does not contain a matching w()V
+// method on ApplicationLoader, which made the previous shared fingerprint fail.
+private val telegram1344StartPushServiceAndroidFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;",
+    name = "s",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(
+        methodCall(
+            definingClass = "Landroid/content/Context;",
+            name = "startService",
+            returnType = "Landroid/content/ComponentName;",
+        ),
+    ),
+)
+
+private val telegram1344StartPushServiceWebFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/a;",
     name = "w",
     returnType = "V",
@@ -101,8 +119,9 @@ val telegramMorpheBackgroundAutomationPatch = bytecodePatch(
     dependsOn(morpheTelegramRemoteMessagingManifestPatch)
 
     execute {
-        val startMethod = telegram1344StartPushServiceFingerprint.methodOrNull
-            ?: throw PatchException("Telegram 13.4.4 ApplicationLoader.w() startPushService method was not found")
+        val startMethod = telegram1344StartPushServiceAndroidFingerprint.methodOrNull
+            ?: telegram1344StartPushServiceWebFingerprint.methodOrNull
+            ?: throw PatchException("Telegram 13.4.4 ApplicationLoader startPushService method was not found (Android s()V / Web w()V)")
         val serviceMethod = telegramNotificationsServiceOnStartCommandFingerprint.methodOrNull
             ?: throw PatchException("Telegram NotificationsService.onStartCommand(Intent, int, int) was not found")
 
