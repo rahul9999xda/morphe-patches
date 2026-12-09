@@ -22,18 +22,6 @@ object Constants {
         )
     )
 
-    val TELEGRAM_PLUS_COMPATIBILITY = Compatibility(
-        name = "Telegram Plus",
-        packageName = "org.telegram.plus",
-        apkFileType = ApkFileType.APK,
-        appIconColor = 0x2CA5E0,
-        targets = listOf(
-            AppTarget(version = "13.1.1.1", versionCode = 22648),
-            AppTarget(version = "13.4.0.0", versionCode = 22768),
-            AppTarget(version = "13.4.3.0", versionCode = 22798),
-        )
-    )
-
     val TELEGRAM_WEB_COMPATIBILITY = Compatibility(
         name = "Telegram Web",
         packageName = "org.telegram.messenger.web",
