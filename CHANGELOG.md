@@ -1,4 +1,13 @@
 ## [1.20.0-dev1](https://github.com/rahul9999xda/morphe-patches/compare/v1.19.0...v1.20.0-dev1) (2026-12-10)
+### 🐛 Bug Fixes
+
+* **telegram:** import API ID read fingerprints ([d9c4eb6](https://github.com/rahul9999xda/morphe-patches/commit/d9c4eb62ab208373e510e6c455edd2f3428a1364))
+
+### ✨ New Features
+
+* **telegram:** squash audited test branch into dev ([573fe2e](https://github.com/rahul9999xda/morphe-patches/commit/573fe2e7b2d9f053836c9811ab0e5e8dd86e8fcb))
+
+## [1.20.0-dev1](https://github.com/rahul9999xda/morphe-patches/compare/v1.19.0...v1.20.0-dev1) (2026-12-10)
 ### ✨ New Features
 
 * **telegram:** squash audited test branch into dev ([573fe2e](https://github.com/rahul9999xda/morphe-patches/commit/573fe2e7b2d9f053836c9811ab0e5e8dd86e8fcb))
