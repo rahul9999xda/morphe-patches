@@ -64,7 +64,7 @@ private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, object
     )
 }
 
-context(BytecodePatchContext)
+context(_: BytecodePatchContext)
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     val msg = if (android) "Lzz6;" else "Le07;"
     val controller = if (android) "Le87;" else "Ll87;"
