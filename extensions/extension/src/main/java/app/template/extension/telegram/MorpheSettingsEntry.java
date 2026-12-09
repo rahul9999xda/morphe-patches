@@ -618,37 +618,34 @@ public final class MorpheSettingsEntry {
     public static void applyNativeSettingsIconAfterColors(View rowView, Object rowModel) {
         if (rowView == null) return;
         try {
-            // Do not depend on the obfuscated row-model ID field. The current
-            // Telegram 13.4.4 binder passes a recycled model object here on some
-            // builds (the log reports that field d is unavailable), so the old
-            // guard returned before changing the icon. Identify this one row by
-            // its actual bound title in the view hierarchy instead.
-            TextView title = findSettingsTitleView(rowView);
-            if (title == null) {
-                android.util.Log.d("MorpheSettingsEntry",
-                        "Post-bind icon pass: row does not contain Morphe Settings title");
-                return;
+            // Verified Telegram 13.4.4 row-root layouts (Android h5a / Web g6a)
+            // store the actual icon ImageView in field d. Do not search by title:
+            // the binder's rowView is already the exact Morphe row, while title
+            // traversal can select a sibling/ancestor icon and leave this icon
+            // untouched. The model parameter is intentionally not required.
+            Field iconField = findField(rowView.getClass(), "d");
+            if (iconField == null || !ImageView.class.isAssignableFrom(iconField.getType())) {
+                throw new NoSuchFieldException(rowView.getClass().getName()
+                        + ".d is not the Telegram Settings-row ImageView");
             }
-            // Search from the title's own row container, not from the whole
-            // Settings fragment. Searching the fragment root returns an earlier
-            // ImageView (QR/profile header), leaving the Morphe row's spanner intact.
-            ImageView icon = findSettingsIconForTitle(title);
-            if (icon == null) {
-                android.util.Log.w("MorpheSettingsEntry",
-                        "Morphe Settings title is bound but its sibling row icon ImageView was not found");
-                return;
+            iconField.setAccessible(true);
+            Object value = iconField.get(rowView);
+            if (!(value instanceof ImageView)) {
+                throw new IllegalStateException("Telegram Settings-row field d is null or not an ImageView");
             }
+            ImageView icon = (ImageView) value;
             icon.setImageTintList(null);
             icon.clearColorFilter();
             icon.setImageDrawable(createPreferencesSettingsIcon(icon.getContext()));
             icon.setImageTintList(null);
             icon.clearColorFilter();
             android.util.Log.i("MorpheSettingsEntry",
-                    "Applied Preferences icon after row colors by bound title; model="
-                            + (rowModel == null ? "null" : rowModel.getClass().getName()));
+                    "Applied Preferences icon directly to native row field d; root="
+                            + rowView.getClass().getName()
+                            + " model=" + (rowModel == null ? "null" : rowModel.getClass().getName()));
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry",
-                    "Could not apply Preferences icon after native row colors", error);
+                    "Could not apply Preferences icon to native row field d", error);
         }
     }
 
