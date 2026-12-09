@@ -33,28 +33,6 @@
           ]
         },
         {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
           "packageName": "org.telegram.messenger.web",
           "name": "Telegram Web",
           "description": null,
@@ -102,28 +80,6 @@
                 "ARMEABI_V7A": 72371,
                 "X86_64": 72371,
                 "X86": 72371
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
@@ -207,28 +163,6 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
@@ -256,28 +190,6 @@
                 "ARMEABI_V7A": 72371,
                 "X86_64": 72371,
                 "X86": 72371
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
@@ -333,28 +245,6 @@
                 "ARMEABI_V7A": 72371,
                 "X86_64": 72371,
                 "X86": 72371
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
@@ -439,28 +329,6 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
@@ -488,28 +356,6 @@
                 "ARMEABI_V7A": 72371,
                 "X86_64": 72371,
                 "X86": 72371
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
@@ -563,28 +409,6 @@
                 "ARMEABI_V7A": 72371,
                 "X86_64": 72371,
                 "X86": 72371
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
@@ -668,28 +492,6 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
@@ -739,28 +541,6 @@
                 "ARMEABI_V7A": 72379,
                 "X86_64": 72379,
                 "X86": 72379
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
@@ -830,28 +610,6 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
@@ -901,28 +659,6 @@
                 "ARMEABI_V7A": 72379,
                 "X86_64": 72379,
                 "X86": 72379
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
@@ -980,7 +716,7 @@
     },
     {
       "name": "Remove ads",
-      "description": "Removes sponsored messages and video ads. On Telegram Plus also blocks current and legacy Plus ad-loader entry points.",
+      "description": "Removes sponsored messages and video ads.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -1001,28 +737,6 @@
                 "ARMEABI_V7A": 72371,
                 "X86_64": 72371,
                 "X86": 72371
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
@@ -1153,28 +867,6 @@
               "description": null
             }
           ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
         }
       ],
       "options": []
@@ -1202,28 +894,6 @@
                 "ARMEABI_V7A": 72371,
                 "X86_64": 72371,
                 "X86": 72371
-              },
-              "isExperimental": false,
-              "minSdk": null,
-              "description": null
-            }
-          ]
-        },
-        {
-          "packageName": "org.telegram.plus",
-          "name": "Telegram Plus",
-          "description": null,
-          "apkFileType": "APK",
-          "appIconColor": "#2CA5E0",
-          "signatures": null,
-          "targets": [
-            {
-              "version": "13.1.1.0",
-              "versionCodes": {
-                "ARM64_V8A": 22621,
-                "ARMEABI_V7A": 22621,
-                "X86_64": 22621,
-                "X86": 22621
               },
               "isExperimental": false,
               "minSdk": null,
