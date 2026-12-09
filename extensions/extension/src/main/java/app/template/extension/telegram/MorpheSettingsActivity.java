@@ -716,7 +716,6 @@ public final class MorpheSettingsActivity extends Activity {
                 "org.telegram.messenger.pp", // Telegram Web 13.3.1 build 73469
                 "org.telegram.messenger.wp", // Telegram Android 13.2.2 build 73031
                 "org.telegram.messenger.sp", // Telegram Web 13.2.2 build 73039
-                "org.telegram.messenger.ko0", // Plus Messenger 13.2.1.0 build 22678
                 "org.telegram.messenger.MessagesController" // named legacy fallback
         };
         Class<?> controllerClass = null;
