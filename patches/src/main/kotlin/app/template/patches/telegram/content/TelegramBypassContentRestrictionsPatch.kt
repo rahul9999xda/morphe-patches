@@ -25,10 +25,6 @@ import app.template.patches.telegram.Telegram1341ChatNoForwardsAndroidFingerprin
 import app.template.patches.telegram.Telegram1341ChatNoForwardsWebFingerprint
 import app.template.patches.telegram.Telegram1341UserFullNoForwardsAndroidFingerprint
 import app.template.patches.telegram.Telegram1341UserFullNoForwardsWebFingerprint
-import app.template.patches.telegram.TelegramPlus13400ChatNoForwardsFingerprint
-import app.template.patches.telegram.TelegramPlus13430ChatNoForwardsFingerprint
-import app.template.patches.telegram.TelegramPlus13430UserFullNoForwardsFingerprint
-import app.template.patches.telegram.TelegramPlus13400UserFullNoForwardsFingerprint
 import app.template.patches.telegram.Telegram1340IsChatNoForwardsNormalFingerprint
 import app.template.patches.telegram.Telegram1340IsChatNoForwardsWebFingerprint
 import app.template.patches.telegram.Telegram1340IsUserFullNoForwardsNormalFingerprint
@@ -45,8 +41,6 @@ import app.template.patches.telegram.TelegramR8IsUserNoForwardsUserFullNormalFin
 import app.template.patches.telegram.TelegramR8IsUserNoForwardsUserFullWebFingerprint
 import app.template.patches.telegram.TelegramR8IsPeerNoForwardsNormalFingerprint
 import app.template.patches.telegram.TelegramR8IsPeerNoForwardsWebFingerprint
-import app.template.patches.telegram.TelegramPlusR8IsChatNoForwardsFingerprint
-import app.template.patches.telegram.TelegramPlus13221R8IsChatNoForwardsFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 
@@ -136,10 +130,6 @@ val telegramBypassContentRestrictionsPatch = bytecodePatch(
             Telegram1341ChatNoForwardsWebFingerprint,
             Telegram1341UserFullNoForwardsAndroidFingerprint,
             Telegram1341UserFullNoForwardsWebFingerprint,
-            TelegramPlus13430ChatNoForwardsFingerprint,
-            TelegramPlus13430UserFullNoForwardsFingerprint,
-            TelegramPlus13400ChatNoForwardsFingerprint,
-            TelegramPlus13400UserFullNoForwardsFingerprint,
             Telegram1340IsChatNoForwardsNormalFingerprint,
             Telegram1340IsChatNoForwardsWebFingerprint,
             Telegram1340IsUserFullNoForwardsNormalFingerprint,
@@ -156,8 +146,6 @@ val telegramBypassContentRestrictionsPatch = bytecodePatch(
             TelegramR8IsUserNoForwardsUserFullWebFingerprint,
             TelegramR8IsPeerNoForwardsNormalFingerprint,
             TelegramR8IsPeerNoForwardsWebFingerprint,
-            TelegramPlus13221R8IsChatNoForwardsFingerprint,
-            TelegramPlusR8IsChatNoForwardsFingerprint,
         ).mapNotNull { it.methodOrNull }
         val namedMethods = listOf(
             isChatNoForwardsLongFingerprint,
