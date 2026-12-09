@@ -691,44 +691,18 @@ public final class MorpheSettingsEntry {
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {
-        // Extension drawables are merged into the host Telegram package at patch time.
-        // Resolve through the live host Resources first: a library R value can be stale
-        // after Morphe's resource table is merged/remapped into the APK.
-        if (context != null) {
-            try {
-                int hostResource = context.getResources().getIdentifier(
-                        "morphe_settings_icon", "drawable", context.getPackageName());
-                if (hostResource == 0) {
-                    // Resource merging can expose the drawable through the host's
-                    // Resources table without preserving the application package name.
-                    hostResource = context.getResources().getIdentifier(
-                            "morphe_settings_icon", "drawable", null);
-                }
-                if (hostResource != 0) {
-                    android.util.Log.i("MorpheSettingsEntry", "Resolved Morphe icon from host resources: "
-                            + context.getPackageName() + " id=0x" + Integer.toHexString(hostResource));
-                    return hostResource;
-                }
-            } catch (Throwable error) {
-                android.util.Log.w("MorpheSettingsEntry", "Could not resolve Morphe icon from host resources", error);
-            }
-        }
-        // Only use the generated extension R constant when no host Context is
-        // available. With a live Context, merged resources are resolved by name above;
-        // a stale compile-time ID can point at an unrelated Telegram drawable.
-        if (context == null) {
-            try {
-                int resource = app.template.extension.R.drawable.morphe_settings_icon;
-                if (resource != 0) {
-                    android.util.Log.i("MorpheSettingsEntry", "Resolved Morphe icon from extension R id=0x"
-                            + Integer.toHexString(resource));
-                    return resource;
-                }
-            } catch (Throwable error) {
-                android.util.Log.w("MorpheSettingsEntry", "Extension R drawable lookup failed", error);
-            }
-        }
-        return fallback;
+        // Force the selected Android Preferences glyph for every Settings-row
+        // construction path. Legacy row builders clone the icon from a template
+        // row; trusting that template silently restores Telegram's blue spanner.
+        // The Morphe M drawable remains packaged and is still used by the custom
+        // Morphe card; this native-row trial deliberately uses the system glyph.
+        int preferences = android.R.drawable.ic_menu_preferences;
+        android.util.Log.i("MorpheSettingsEntry",
+                "Using Android Preferences icon for native Settings row; id=0x"
+                        + Integer.toHexString(preferences)
+                        + " (ignored template fallback=0x"
+                        + Integer.toHexString(fallback) + ")");
+        return preferences;
     }
 
     private static void launchSettings(Context context) {
