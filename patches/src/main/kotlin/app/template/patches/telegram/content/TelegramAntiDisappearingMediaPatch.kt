@@ -298,8 +298,8 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             require(closeCallbackRuns.isNotEmpty()) {
                 "No close callback Runnable.run() follows the active callback field register"
             }
-            // Bind the run call to the exact callback field read. Plus 13.4.3.0's E1 is the
-            // caller-supplied expiry Runnable; D0 is the unrelated transition callback.
+            // Bind the run call to the exact callback field read so the expiry Runnable
+            // is distinguished from unrelated viewer-transition callbacks.
             closeCallbackRuns.minByOrNull { it - callbackFieldIndex }!!
         }
         require(callbackIndex in runIndexes) { "Resolved callback index is not a Runnable.run() call" }
