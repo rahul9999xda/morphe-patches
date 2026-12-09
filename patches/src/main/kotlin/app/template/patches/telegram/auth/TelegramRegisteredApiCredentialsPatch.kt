@@ -1,6 +1,7 @@
 package app.template.patches.telegram.auth
 
 import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
@@ -10,6 +11,7 @@ import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1344BuildVarsAndroidStaticInitializerFingerprint
 import app.template.patches.telegram.Telegram1344BuildVarsWebStaticInitializerFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -106,9 +108,6 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
         val apiIdFieldType = if (is1344) "B" else "I"
         val apiIdWriteOpcode = if (is1344) com.android.tools.smali.dexlib2.Opcode.SPUT_BYTE
             else com.android.tools.smali.dexlib2.Opcode.SPUT
-        if (is1344 && apiId !in 1..127) {
-            throw PatchException("Telegram 13.4.4 stores APP_ID in a signed byte; apiId must be between 1 and 127 for this build.")
-        }
         val instructions = buildVarsMethod.implementation?.instructions?.toList()
             ?: throw PatchException("Telegram BuildVars static initializer has no implementation.")
 
@@ -134,15 +133,15 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
             ?: throw PatchException("API hash assignment is not preceded by a register constant.")
 
         val apiIdOpcode = instructions[apiIdFieldIndex - 1].opcode
-        if (apiIdOpcode != com.android.tools.smali.dexlib2.Opcode.CONST_4 &&
-            apiIdOpcode != com.android.tools.smali.dexlib2.Opcode.CONST_16 &&
-            apiIdOpcode != com.android.tools.smali.dexlib2.Opcode.CONST) {
+        if (apiIdOpcode != Opcode.CONST_4 &&
+            apiIdOpcode != Opcode.CONST_16 &&
+            apiIdOpcode != Opcode.CONST) {
             throw PatchException("Unexpected API ID constant instruction: $apiIdOpcode")
         }
 
         val apiHashOpcode = instructions[apiHashFieldIndex - 1].opcode
-        if (apiHashOpcode != com.android.tools.smali.dexlib2.Opcode.CONST_STRING &&
-            apiHashOpcode != com.android.tools.smali.dexlib2.Opcode.CONST_STRING_JUMBO) {
+        if (apiHashOpcode != Opcode.CONST_STRING &&
+            apiHashOpcode != Opcode.CONST_STRING_JUMBO) {
             throw PatchException("Unexpected API hash constant instruction: $apiHashOpcode")
         }
 
@@ -150,11 +149,46 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
         val apiHashRegister = apiHashProducer.registerA
         val escapedHash = apiHash.replace("\\", "\\\\").replace("\"", "\\\"")
 
-        buildVarsMethod.apply {
-            replaceInstruction(apiIdFieldIndex - 1, "const v$apiIdRegister, 0x${apiId.toString(16)}")
-            replaceInstruction(apiHashFieldIndex - 1, "const-string/jumbo v$apiHashRegister, \"$escapedHash\"")
+        // Telegram 13.4.4 changed APP_ID from an int to a signed byte. Replacing
+        // only the <clinit> producer would truncate registered API IDs above 127.
+        // Keep the field layout intact and replace every verified read with a
+        // full-width const in its original destination register instead.
+        if (is1344) {
+            val apiIdReadFingerprint = if (android1344BuildVars != null) {
+                Telegram1344BuildVarsApiIdReadAndroidFingerprint
+            } else {
+                Telegram1344BuildVarsApiIdReadWebFingerprint
+            }
+            val apiIdReadMatches = apiIdReadFingerprint.matchAllOrNull().orEmpty()
+            val apiIdReadCount = apiIdReadMatches.sumOf { it.instructionMatches.size }
+            if (apiIdReadCount != 6) {
+                throw PatchException("Expected exactly 6 Telegram 13.4.4 APP_ID byte reads; found $apiIdReadCount.")
+            }
+            apiIdReadMatches.forEach { match ->
+                match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
+                    val read = match.method.implementation?.instructions?.elementAtOrNull(index)
+                        ?: throw PatchException("APP_ID read instruction $index disappeared before mutation.")
+                    if (read.opcode != Opcode.SGET_BYTE) {
+                        throw PatchException("Unexpected APP_ID read opcode at $index: ${read.opcode}")
+                    }
+                    val register = (read as? OneRegisterInstruction)?.registerA
+                        ?: throw PatchException("APP_ID read at $index has no destination register.")
+                    match.method.replaceInstruction(index, "const v$register, 0x${apiId.toString(16)}")
+                }
+            }
+        } else {
+            // The legacy 13.3.1 BuildVars field is a full-width int.
+            buildVarsMethod.replaceInstruction(
+                apiIdFieldIndex - 1,
+                "const v$apiIdRegister, 0x${apiId.toString(16)}",
+            )
         }
 
-        println("Registered Telegram API credentials applied to BuildVars (API ID $apiId; hash not logged).")
+        buildVarsMethod.replaceInstruction(
+            apiHashFieldIndex - 1,
+            "const-string/jumbo v$apiHashRegister, \"$escapedHash\"",
+        )
+
+        println("Registered Telegram API credentials applied (API ID $apiId; hash not logged).")
     }
 }

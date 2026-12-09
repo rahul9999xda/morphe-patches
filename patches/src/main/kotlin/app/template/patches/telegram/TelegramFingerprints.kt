@@ -3288,6 +3288,22 @@ val Telegram1344BuildVarsWebStaticInitializerFingerprint = Fingerprint(
     },
 )
 
+// Telegram 13.4.4 APP_ID is stored in BuildVars as a byte, but the API ID
+// registered at my.telegram.org is a 32-bit integer. These fingerprints cover
+// every byte-field read that feeds auth requests, Firebase/passkey login, native
+// ConnectionsManager initialization, and diagnostic strings. The credentials
+// patch replaces all six reads per APK with full-width constants.
+val Telegram1344BuildVarsApiIdReadAndroidFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(
+        definingClass = "Lby0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE,
+    )),
+)
+val Telegram1344BuildVarsApiIdReadWebFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(
+        definingClass = "Lxx0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE,
+    )),
+)
+
 // Telegram 13.4.4 Android/Web FileLoadOperation updateParams()V.
 val Telegram1344FileLoadOperationUpdateParamsAndroidFingerprint = Fingerprint(
     definingClass = "Lv64;", name = "r", returnType = "V", parameters = emptyList(),
