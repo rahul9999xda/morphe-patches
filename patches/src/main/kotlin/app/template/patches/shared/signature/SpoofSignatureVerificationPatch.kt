@@ -67,9 +67,6 @@ internal val injectSignatureHookAppPatch = resourcePatch {
     execute {
         document("AndroidManifest.xml").use { doc ->
             val application = doc.getElementsByTagName("application").item(0) as Element
-            val packageName = (doc.getElementsByTagName("manifest").item(0) as Element)
-                .getAttribute("package")
-            }
             val existing = application.getAttribute("android:name")
             if (existing.isEmpty()) {
                 application.setAttribute(
@@ -140,8 +137,6 @@ val packageNameOption by stringOption(
     execute {
         // Resolve package name.
         val packageName = packageNameOption?.takeIf { it.isNotBlank() } ?: extractedPackageName
-
-        }
 
         // Resolve signature.
         val signature = autoBase64Der
