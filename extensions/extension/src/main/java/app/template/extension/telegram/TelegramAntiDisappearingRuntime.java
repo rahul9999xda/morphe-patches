@@ -68,17 +68,17 @@ public final class TelegramAntiDisappearingRuntime {
             android.util.Log.e(TAG, profile + " version-specific classifier failed; checking native TTL fields", error);
         }
 
-        // MessageObject.n5() checks these same protocol fields.
-        // Reading them directly is a stable fallback across R8 renames: a positive
-        // Message.ttl, Message.ttl_period, or MessageMedia.ttl_seconds means Telegram
-        // considers this a self-destructing media message.
-        long messageTtl = 0L;
+        // Match the media-owned timer distinction in SysAdminDoc/HushTelegram's
+        // KeepDeleted change (commit ca76993c3e916766bb55862eb10df8a8236f56de):
+        // media.ttl_seconds is a view-once/self-destructing media timer, while
+        // message.ttl_period is the chat's auto-delete timer. Do not treat a chat
+        // auto-delete timer as timed media, even if the MessageObject classifier
+        // also returns true for the active message.
         long ttlPeriod = 0L;
         long mediaTtlSeconds = 0L;
         try {
             Object owner = findTlrpcMessageOwner(message);
             if (owner != null) {
-                messageTtl = readNumber(owner, "ttl");
                 ttlPeriod = readNumber(owner, "ttl_period");
                 Field mediaField = findField(owner.getClass(), "media");
                 Object media = mediaField == null ? null : mediaField.get(owner);
@@ -88,11 +88,14 @@ public final class TelegramAntiDisappearingRuntime {
             android.util.Log.w(TAG, profile + " native TTL fallback could not read message fields", error);
         }
 
-        boolean ttlFallback = messageTtl > 0L || ttlPeriod > 0L || mediaTtlSeconds > 0L;
+        boolean chatTimer = ttlPeriod > 0L;
+        boolean mediaTimer = mediaTtlSeconds > 0L;
+        boolean mediaOnlyTimer = mediaTimer && !chatTimer;
+        boolean protectedMedia = !chatTimer && (classifierResult || mediaOnlyTimer);
         android.util.Log.i(TAG, profile + " expiry classification: classifier=" + classifierResult
-                + ", message.ttl=" + messageTtl + ", message.ttl_period=" + ttlPeriod
-                + ", media.ttl_seconds=" + mediaTtlSeconds + ", ttlFallback=" + ttlFallback);
-        return classifierResult || ttlFallback;
+                + ", chat.ttl_period=" + ttlPeriod + ", media.ttl_seconds=" + mediaTtlSeconds
+                + ", mediaOnlyTimer=" + mediaOnlyTimer + ", protected=" + protectedMedia);
+        return protectedMedia;
     }
 
     private static Object findTlrpcMessageOwner(Object messageObject) {
@@ -102,7 +105,7 @@ public final class TelegramAntiDisappearingRuntime {
             for (Field field : current.getDeclaredFields()) {
                 Class<?> fieldType = field.getType();
                 if (!fieldType.getName().startsWith("org.telegram.tgnet.TLRPC$")) continue;
-                if (findField(fieldType, "ttl") == null || findField(fieldType, "media") == null) continue;
+                if (findField(fieldType, "ttl_period") == null || findField(fieldType, "media") == null) continue;
                 try {
                     field.setAccessible(true);
                     Object value = field.get(messageObject);

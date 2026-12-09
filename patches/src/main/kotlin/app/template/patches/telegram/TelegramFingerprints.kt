@@ -2940,6 +2940,35 @@ val Telegram1344PushRemoteMessageDeleteFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "J"),
 )
 
+// 13.4.4 SecretChatHelper.processPendingEncMessages()V, Android 74071 and Web 74079.
+// Obfuscated owners and pending-list field audited in SysAdminDoc/HushTelegram commit
+// ba3635e3194e0e6a794a704884de76b1d05adaf7. The first instruction is validated again
+// by the patch before inserting the hook; the fingerprint alone is not treated as proof.
+val Telegram1344SecretChatDeleteQueueAndroidFingerprint = Fingerprint(
+    definingClass = "Lns9;", name = "m", returnType = "V", parameters = emptyList(),
+    filters = listOf(fieldAccess(
+        definingClass = "Lns9;", name = "h", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT,
+    )),
+    custom = { method, _ ->
+        val first = method.implementation?.instructions?.firstOrNull()
+        val field = (first as? ReferenceInstruction)?.reference as? FieldReference
+        first?.opcode == Opcode.IGET_OBJECT && field?.definingClass == "Lns9;" &&
+            field.name == "h" && field.type == "Ljava/util/ArrayList;"
+    },
+)
+val Telegram1344SecretChatDeleteQueueWebFingerprint = Fingerprint(
+    definingClass = "Lnt9;", name = "m", returnType = "V", parameters = emptyList(),
+    filters = listOf(fieldAccess(
+        definingClass = "Lnt9;", name = "h", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT,
+    )),
+    custom = { method, _ ->
+        val first = method.implementation?.instructions?.firstOrNull()
+        val field = (first as? ReferenceInstruction)?.reference as? FieldReference
+        first?.opcode == Opcode.IGET_OBJECT && field?.definingClass == "Lnt9;" &&
+            field.name == "h" && field.type == "Ljava/util/ArrayList;"
+    },
+)
+
 // Telegram / Telegram Web 13.4.4 channel/content restriction predicates.
 // Owners and descriptors verified against Normal build 74071 and Web build 74079.
 val Telegram1344GetRestrictionReasonAndroidFingerprint = Fingerprint(

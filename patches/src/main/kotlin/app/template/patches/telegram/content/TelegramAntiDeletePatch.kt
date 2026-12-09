@@ -24,6 +24,8 @@ import app.template.patches.telegram.Telegram1344DeleteNotificationAndroidFinger
 import app.template.patches.telegram.Telegram1344DeleteNotificationWebFingerprint
 import app.template.patches.telegram.Telegram1344WebMarkMessagesAsDeletedFingerprint
 import app.template.patches.telegram.Telegram1344PushRemoteMessageDeleteFingerprint
+import app.template.patches.telegram.Telegram1344SecretChatDeleteQueueAndroidFingerprint
+import app.template.patches.telegram.Telegram1344SecretChatDeleteQueueWebFingerprint
 import app.template.patches.telegram.Telegram1343ProcessUpdateArrayAndroidFingerprint
 import app.template.patches.telegram.Telegram1343ProcessUpdateArrayWebFingerprint
 import app.template.patches.telegram.Telegram1343DeleteMapGetAndroidFingerprint
@@ -64,6 +66,8 @@ import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -582,6 +586,92 @@ val telegramAntiDeletePatch = bytecodePatch(
             val removeDeletedMessagesMethod =
                 NotificationsControllerRemoveDeletedMessagesFingerprint.methodOrNull
             removeDeletedMessagesMethod?.addInstructions(0, "return-void")
+        }
+
+        // Secret-chat remote deletes bypass MessagesController's cloud update-array path.
+        // SecretChatHelper first reads pendingEncMessagesToDelete (random IDs), then posts
+        // the work which removes those messages. Clearing that exact list immediately after
+        // the read suppresses only the peer's incoming delete action; local deletes and the
+        // secret-chat self-destruct timer remain on Telegram's original paths.
+        //
+        // Adapted from SysAdminDoc/HushTelegram's audited 13.4.4 hook
+        // (commit ba3635e3194e0e6a794a704884de76b1d05adaf7), simplified for this
+        // patch's always-on Anti-Delete semantics: no random-ID database lookup is needed
+        // because this patch retains every peer-originated delete rather than selectively
+        // deciding which messages to keep.
+        val secretDeleteQueueMethods = listOf(
+            Telegram1344SecretChatDeleteQueueAndroidFingerprint,
+            Telegram1344SecretChatDeleteQueueWebFingerprint,
+        ).mapNotNull { it.methodOrNull }
+        require(secretDeleteQueueMethods.size <= 1) {
+            "Multiple Telegram 13.4.4 SecretChatHelper delete queues matched; refusing an ambiguous Anti-Delete hook"
+        }
+        secretDeleteQueueMethods.singleOrNull()?.let { method ->
+            val implementation = requireNotNull(method.implementation) {
+                "SecretChatHelper.processPendingEncMessages has no implementation"
+            }
+            val instructions = implementation.instructions.toList()
+            val first = requireNotNull(instructions.firstOrNull()) {
+                "SecretChatHelper.processPendingEncMessages has an empty implementation"
+            }
+            val pendingField = requireNotNull(
+                (first as? ReferenceInstruction)?.reference as? FieldReference
+            ) {
+                "SecretChatHelper pending-delete list read is not a field access"
+            }
+            require(
+                first.opcode == Opcode.IGET_OBJECT &&
+                    pendingField.definingClass == method.definingClass &&
+                    pendingField.name == "h" &&
+                    pendingField.type == "Ljava/util/ArrayList;"
+            ) {
+                "SecretChatHelper.processPendingEncMessages no longer begins by reading its pending remote-delete list"
+            }
+            require(method.accessFlags and 0x8 == 0) {
+                "SecretChatHelper.processPendingEncMessages must be an instance method"
+            }
+            val read = first as TwoRegisterInstruction
+            val helperRegister = implementation.registerCount - 1
+            require(read.registerB == helperRegister) {
+                "SecretChatHelper pending-delete list is not read from the current helper instance"
+            }
+            val pendingRegister = read.registerA
+            require(pendingRegister < 16) {
+                "SecretChatHelper pending-delete list register v$pendingRegister cannot be encoded by invoke-virtual"
+            }
+            val clearCalls = instructions.filter { instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                val receiver = when (instruction) {
+                    is FiveRegisterInstruction -> instruction.registerC.takeIf { instruction.registerCount > 0 }
+                    is RegisterRangeInstruction -> instruction.startRegister.takeIf { instruction.registerCount > 0 }
+                    else -> null
+                }
+                reference?.definingClass == "Ljava/util/ArrayList;" &&
+                    reference.name == "clear" && reference.parameterTypes.isEmpty() &&
+                    reference.returnType == "V" && receiver == pendingRegister
+            }
+            require(clearCalls.size == 1) {
+                "SecretChatHelper no longer clears the same pending-delete list exactly once"
+            }
+
+            // Reject a layout where a branch jumps over the inserted clear().
+            val insertionAddress = first.opcode.format.size / 2
+            var address = 0
+            instructions.forEach { instruction ->
+                if (instruction is OffsetInstruction &&
+                    instruction.opcode.name !in setOf("PACKED_SWITCH", "SPARSE_SWITCH", "FILL_ARRAY_DATA")
+                ) {
+                    require(address + instruction.codeOffset != insertionAddress) {
+                        "SecretChatHelper control flow can enter after the pending-delete list read"
+                    }
+                }
+                address += instruction.opcode.format.size / 2
+            }
+
+            method.addInstructions(
+                1,
+                "invoke-virtual {v$pendingRegister}, Ljava/util/ArrayList;->clear()V",
+            )
         }
     }
 }
