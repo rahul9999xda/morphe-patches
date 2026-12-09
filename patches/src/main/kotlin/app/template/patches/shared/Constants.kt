@@ -35,4 +35,23 @@ object Constants {
             AppTarget(version = "13.4.4", versionCode = 74079),
         )
     )
+    // These authentication patches have exact, independently DEX-verified
+    // Android/Web profiles only for 13.4.4. Do not advertise them for 13.4.0–13.4.3
+    // until those APKs have their own verified fingerprints.
+    val TELEGRAM_1344_COMPATIBILITY = Compatibility(
+        name = "Telegram",
+        packageName = "org.telegram.messenger",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x2CA5E0,
+        targets = listOf(AppTarget(version = "13.4.4", versionCode = 74071))
+    )
+
+    val TELEGRAM_WEB_1344_COMPATIBILITY = Compatibility(
+        name = "Telegram Web",
+        packageName = "org.telegram.messenger.web",
+        apkFileType = ApkFileType.APK,
+        appIconColor = 0x2CA5E0,
+        targets = listOf(AppTarget(version = "13.4.4", versionCode = 74079))
+    )
+
 }
