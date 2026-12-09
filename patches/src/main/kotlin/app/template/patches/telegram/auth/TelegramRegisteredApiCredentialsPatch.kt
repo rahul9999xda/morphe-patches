@@ -10,6 +10,8 @@ import app.template.patches.shared.Constants.TELEGRAM_1344_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_1344_COMPATIBILITY
 import app.template.patches.telegram.Telegram1344BuildVarsAndroidStaticInitializerFingerprint
 import app.template.patches.telegram.Telegram1344BuildVarsWebStaticInitializerFingerprint
+import app.template.patches.telegram.Telegram1344BuildVarsApiIdReadAndroidFingerprint
+import app.template.patches.telegram.Telegram1344BuildVarsApiIdReadWebFingerprint
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
