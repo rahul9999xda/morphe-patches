@@ -24,6 +24,33 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // omitted where APK variants differ.
 // ════════════════════════════════════════════════════════════════════════════════
 
+// Telegram / Telegram Web 13.4.6 (builds 74211 / 74219): ApplicationLoader's
+// R8 startPushService entry points were verified in both clean APK DEX files.
+// Android uses a.s()V; Web uses a.w()V. Keep them distinct from 13.4.4 names.
+val Telegram1346StartPushServiceAndroidFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;",
+    name = "s",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(methodCall(
+        definingClass = "Landroid/content/Context;",
+        name = "startService",
+        returnType = "Landroid/content/ComponentName;",
+    )),
+)
+
+val Telegram1346StartPushServiceWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;",
+    name = "w",
+    returnType = "V",
+    parameters = emptyList(),
+    filters = listOf(methodCall(
+        definingClass = "Landroid/content/Context;",
+        name = "startService",
+        returnType = "Landroid/content/ComponentName;",
+    )),
+)
+
 // ─── Premium ──────────────────────────────────────────────────────────────────
 // StoriesControllerIsPremiumFingerprint is a legacy named-class candidate: controller return
 // descriptors differ across Telegram and Web.

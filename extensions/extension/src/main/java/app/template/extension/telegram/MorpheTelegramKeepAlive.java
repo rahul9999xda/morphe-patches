@@ -354,9 +354,16 @@ public final class MorpheTelegramKeepAlive {
             @Override public void run() {
                 ClassLoader loader = context.getClassLoader();
                 try {
-                    // Telegram 13.4.4 R8 profiles: ApplicationLoader.w() is the original
-                    // startPushService() method. Keep the named fallback for older builds.
-                    boolean invoked = invokeStaticNoArgs(loader, "org.telegram.messenger.a", "w")
+                    // Telegram 13.4.4 and 13.4.6 use distinct R8 names by APK variant:
+                    // Android: ApplicationLoader.s()V; Web: ApplicationLoader.w()V.
+                    // Keep the previous w() and named fallbacks for older supported builds.
+                    String versionName = context.getPackageManager()
+                            .getPackageInfo(context.getPackageName(), 0).versionName;
+                    boolean currentR8Profile = "13.4.4".equals(versionName) || "13.4.6".equals(versionName);
+                    String currentMethod = context.getPackageName().equals("org.telegram.messenger.web") ? "w" : "s";
+                    boolean invoked = (currentR8Profile
+                            && invokeStaticNoArgs(loader, "org.telegram.messenger.a", currentMethod))
+                            || invokeStaticNoArgs(loader, "org.telegram.messenger.a", "w")
                             || invokeStaticNoArgs(loader, "org.telegram.messenger.ApplicationLoader", "startPushService");
                     if (!invoked) Log.w(TAG, "Telegram startPushService method was not found");
                 } catch (Throwable error) {
