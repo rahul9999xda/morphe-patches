@@ -3243,6 +3243,26 @@ val Telegram1346ScreenshotNotificationWebFingerprint = Fingerprint(
     )),
 )
 
+// Telegram / Telegram Web 13.4.6 story-read receipt dispatcher (74211 / 74219).
+// X(PeerStories, StoryItem, Z)Z performs local read-state mutation and sends
+// TL_stories_readStories; the existing patch's true early return bypasses both.
+val Telegram1346StoriesReadReceiptAndroidFingerprint = Fingerprint(
+    definingClass = "Lp1b;", name = "X", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/tl/TL_stories\\$PeerStories;", "Lorg/telegram/tgnet/tl/TL_stories\\$StoryItem;", "Z"),
+    filters = listOf(methodCall(
+        definingClass = "Lorg/telegram/tgnet/ConnectionsManager;", name = "sendRequest", returnType = "I",
+        parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/RequestDelegate;"),
+    )),
+)
+val Telegram1346StoriesReadReceiptWebFingerprint = Fingerprint(
+    definingClass = "Lp2b;", name = "X", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/tl/TL_stories\\$PeerStories;", "Lorg/telegram/tgnet/tl/TL_stories\\$StoryItem;", "Z"),
+    filters = listOf(methodCall(
+        definingClass = "Lorg/telegram/tgnet/ConnectionsManager;", name = "sendRequest", returnType = "I",
+        parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/RequestDelegate;"),
+    )),
+)
+
 val Telegram1344SendTypingAndroidFingerprint = Fingerprint(
     definingClass = "Le87;", name = "Q4", returnType = "Z",
     parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),

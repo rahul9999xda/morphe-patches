@@ -4,8 +4,12 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.StoriesReadReceiptFlowFingerprint
 import app.template.patches.telegram.StoriesReadReceiptFlowLegacyFingerprint
+import app.template.patches.telegram.Telegram1346StoriesReadReceiptAndroidFingerprint
+import app.template.patches.telegram.Telegram1346StoriesReadReceiptWebFingerprint
 import app.template.patches.telegram.Telegram1344StoriesReadReceiptAndroidFingerprint
 import app.template.patches.telegram.Telegram1344StoriesReadReceiptWebFingerprint
 import app.template.patches.telegram.Telegram1342StoriesReadReceiptAndroidFingerprint
@@ -28,6 +32,8 @@ val telegramHideStoriesReadPatch = bytecodePatch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
+        TELEGRAM_1346_COMPATIBILITY,
+        TELEGRAM_WEB_1346_COMPATIBILITY,
     )
 
     execute {
@@ -36,6 +42,8 @@ val telegramHideStoriesReadPatch = bytecodePatch(
         // Telegram 13.4.0 Android/Web use independently fingerprinted boolean
         // dispatchers (zta.X and xua.X); Telegram 13.3.1 retains wg.f5.Y and zg.d5.Y.
         val currentR8Methods = listOfNotNull(
+            Telegram1346StoriesReadReceiptAndroidFingerprint.methodOrNull,
+            Telegram1346StoriesReadReceiptWebFingerprint.methodOrNull,
             Telegram1344StoriesReadReceiptAndroidFingerprint.methodOrNull,
             Telegram1344StoriesReadReceiptWebFingerprint.methodOrNull,
             Telegram1342StoriesReadReceiptAndroidFingerprint.methodOrNull,
