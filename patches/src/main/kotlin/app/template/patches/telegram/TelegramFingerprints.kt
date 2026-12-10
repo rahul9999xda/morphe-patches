@@ -3394,6 +3394,142 @@ val Telegram1344UserConfigClientIdWebFieldFingerprint = Fingerprint(
     returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
     filters = listOf(fieldAccess(definingClass = "Le5c;", name = "n", type = "J", opcode = Opcode.IGET_WIDE)),
 )
+// Telegram 13.4.6 Android/Web exact DEX fingerprints (74211 / 74219).
+// ProfileActivity is the Settings home screen in these builds: p4 builds its row
+// positions, I2 dispatches row clicks, and the platform-specific adapters bind rows.
+val Telegram1346ProfileActivityCreateViewAndroidFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "createView",
+    returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(fieldAccess(definingClass = "La6c;", name = "n", type = "J", opcode = Opcode.IGET_WIDE)),
+)
+val Telegram1346ProfileActivityCreateViewWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "createView",
+    returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(fieldAccess(definingClass = "Le7c;", name = "n", type = "J", opcode = Opcode.IGET_WIDE)),
+)
+val Telegram1346ProfileActivityUserIdFieldFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "createView",
+    returnType = "Landroid/view/View;", parameters = listOf("Landroid/content/Context;"),
+    filters = listOf(fieldAccess(definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "e1", type = "J", opcode = Opcode.IGET_WIDE)),
+)
+val Telegram1346ProfileActivitySettingsBuilderFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "p4",
+    returnType = "V", parameters = emptyList(),
+)
+val Telegram1346ProfileActivitySettingsClickFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/ui/ProfileActivity;", name = "I2",
+    returnType = "V",
+    parameters = listOf("Landroid/content/Context;", "J", "Landroid/view/View;", "I", "F", "F"),
+)
+val Telegram1346ProfileSettingsRowTypeAndroidFingerprint = Fingerprint(
+    definingClass = "Lxo8;", name = "d", returnType = "I", parameters = listOf("I"),
+)
+val Telegram1346ProfileSettingsRowTypeWebFingerprint = Fingerprint(
+    definingClass = "Lip8;", name = "d", returnType = "I", parameters = listOf("I"),
+)
+val Telegram1346ProfileSettingsRowBindAndroidFingerprint = Fingerprint(
+    definingClass = "Lxo8;", name = "t", returnType = "V", parameters = listOf("La59;", "I"),
+)
+val Telegram1346ProfileSettingsRowBindWebFingerprint = Fingerprint(
+    definingClass = "Lip8;", name = "t", returnType = "V", parameters = listOf("Lj59;", "I"),
+)
+val Telegram1346ApplicationOnCreateFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "onCreate",
+    returnType = "V", parameters = emptyList(),
+)
+val Telegram1346NotificationCenterAndroidGetInstanceFingerprint = Fingerprint(
+    definingClass = "Ltk7;", name = "f", returnType = "Ltk7;", parameters = listOf("I"),
+)
+val Telegram1346NotificationCenterAndroidAddObserverFingerprint = Fingerprint(
+    definingClass = "Ltk7;", name = "a", returnType = "V", parameters = listOf("Lpk7;", "I"),
+)
+val Telegram1346NotificationCenterAndroidDelegateFingerprint = Fingerprint(
+    definingClass = "Lpk7;", name = "didReceivedNotification", returnType = "V",
+    parameters = listOf("I", "I", "[Ljava/lang/Object;"),
+)
+val Telegram1346NotificationCenterAndroidPostFingerprint = Fingerprint(
+    definingClass = "Ltk7;", name = "k", returnType = "V", parameters = listOf("I", "[Ljava/lang/Object;"),
+)
+val Telegram1346NotificationCenterWebGetInstanceFingerprint = Fingerprint(
+    definingClass = "Lzk7;", name = "f", returnType = "Lzk7;", parameters = listOf("I"),
+)
+val Telegram1346NotificationCenterWebAddObserverFingerprint = Fingerprint(
+    definingClass = "Lzk7;", name = "a", returnType = "V", parameters = listOf("Lvk7;", "I"),
+)
+val Telegram1346NotificationCenterWebDelegateFingerprint = Fingerprint(
+    definingClass = "Lvk7;", name = "didReceivedNotification", returnType = "V",
+    parameters = listOf("I", "I", "[Ljava/lang/Object;"),
+)
+val Telegram1346NotificationCenterWebPostFingerprint = Fingerprint(
+    definingClass = "Lzk7;", name = "k", returnType = "V", parameters = listOf("I", "[Ljava/lang/Object;"),
+)
+val Telegram1346MessageObjectAndroidOwnerFieldFingerprint = fieldAccess(
+    definingClass = "Ls07;", name = "k", type = "Lorg/telegram/tgnet/TLRPC\$Message;", opcode = Opcode.IGET_OBJECT,
+)
+val Telegram1346MessageObjectAndroidTextFieldFingerprint = fieldAccess(
+    definingClass = "Ls07;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
+)
+val Telegram1346MessageObjectWebOwnerFieldFingerprint = fieldAccess(
+    definingClass = "Lw07;", name = "k", type = "Lorg/telegram/tgnet/TLRPC\$Message;", opcode = Opcode.IGET_OBJECT,
+)
+val Telegram1346MessageObjectWebTextFieldFingerprint = fieldAccess(
+    definingClass = "Lw07;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
+)
+val Telegram1346MessageObjectAndroidCanForwardFingerprint = Fingerprint(
+    definingClass = "Ls07;", name = "w", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346MessageObjectWebCanForwardFingerprint = Fingerprint(
+    definingClass = "Lw07;", name = "w", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346AccountInstanceAndroidFactoryFingerprint = Fingerprint(
+    definingClass = "Lh5;", name = "a", returnType = "Lh5;", parameters = listOf("I"),
+)
+val Telegram1346AccountInstanceWebFactoryFingerprint = Fingerprint(
+    definingClass = "Li5;", name = "a", returnType = "Li5;", parameters = listOf("I"),
+)
+val Telegram1346SendHelperAndroidInstanceFingerprint = Fingerprint(
+    definingClass = "Lh4a;", name = "B", returnType = "Lh4a;", parameters = listOf("I"),
+)
+val Telegram1346SendHelperWebInstanceFingerprint = Fingerprint(
+    definingClass = "Lh5a;", name = "B", returnType = "Lh5a;", parameters = listOf("I"),
+)
+val Telegram1346SendHelperAndroidForwardFingerprint = Fingerprint(
+    definingClass = "Lh4a;", name = "p0", returnType = "I",
+    parameters = listOf("Ljava/util/ArrayList;", "J", "Z", "Z", "Z", "I", "I", "Ls07;", "I", "J", "J", "Ld37;"),
+)
+val Telegram1346SendHelperWebForwardFingerprint = Fingerprint(
+    definingClass = "Lh5a;", name = "p0", returnType = "I",
+    parameters = listOf("Ljava/util/ArrayList;", "J", "Z", "Z", "Z", "I", "I", "Lw07;", "I", "J", "J", "Li37;"),
+)
+val Telegram1346ForwardOptionsAndroidDefaultFingerprint = Fingerprint(
+    definingClass = "Ld37;", name = "a", returnType = "Ld37;", parameters = emptyList(),
+)
+val Telegram1346ForwardOptionsWebDefaultFingerprint = Fingerprint(
+    definingClass = "Li37;", name = "a", returnType = "Li37;", parameters = emptyList(),
+)
+val Telegram1346SendHelperAndroidCopyFingerprint = Fingerprint(
+    definingClass = "Lh4a;", name = "b0", returnType = "V",
+    parameters = listOf("Ls07;", "J", "J", "J", "Ld37;"),
+)
+val Telegram1346SendHelperWebCopyFingerprint = Fingerprint(
+    definingClass = "Lh5a;", name = "b0", returnType = "V",
+    parameters = listOf("Lw07;", "J", "J", "J", "Li37;"),
+)
+val Telegram1346SendHelperAndroidCopySendFingerprint = Fingerprint(
+    definingClass = "Lh4a;", name = "q0", returnType = "V", parameters = listOf("Lf4a;"),
+)
+val Telegram1346SendHelperWebCopySendFingerprint = Fingerprint(
+    definingClass = "Lh5a;", name = "q0", returnType = "V", parameters = listOf("Lf5a;"),
+)
+val Telegram1346SendHelperAndroidTextCopyFingerprint = Fingerprint(
+    definingClass = "Lh4a;", name = "Z", returnType = "V",
+    parameters = listOf("Lh5;", "Ljava/lang/CharSequence;", "J", "J", "Z", "I", "I"),
+)
+val Telegram1346SendHelperWebTextCopyFingerprint = Fingerprint(
+    definingClass = "Lh5a;", name = "Z", returnType = "V",
+    parameters = listOf("Li5;", "Ljava/lang/CharSequence;", "J", "J", "Z", "I", "I"),
+)
+
 // Native main Settings-page row builder and click dispatcher (13.4.4).
 // These are distinct from Lln8/Lun8's settings-search row catalogue.
 val Telegram1344NativeSettingsBuilderAndroidFingerprint = Fingerprint(
