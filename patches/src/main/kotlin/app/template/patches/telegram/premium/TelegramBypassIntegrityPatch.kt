@@ -12,6 +12,8 @@ import app.template.patches.telegram.AndroidUtilitiesGetCertFingerprintFingerpri
 import app.template.patches.telegram.SafetyNetCheckFingerprint
 import app.template.patches.telegram.TelegramR8ConnectionManagerCertificateFingerprint
 import app.template.patches.telegram.Telegram1344SafetyNetCheckAndroidFingerprint
+import app.template.patches.telegram.Telegram1346SafetyNetCheckAndroidFingerprint
+import app.template.patches.telegram.Telegram1346SafetyNetCheckWebFingerprint
 import app.template.patches.telegram.Telegram1344SafetyNetCheckWebFingerprint
 import app.template.patches.telegram.Telegram1344ConnectionManagerCertificateFingerprint
 import app.template.patches.telegram.Telegram1342SafetyNetCheckAndroidFingerprint
@@ -24,6 +26,21 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
+
+private val telegram1346SafetyNetCheckAndroidFingerprint = Fingerprint(
+    definingClass = "Lnd6;", name = "u1", returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;", "Lorg/telegram/tgnet/TLRPC\$auth_SentCode;",
+        "Landroid/os/Bundle;", "Z", "Lhp9;",
+    ),
+)
+private val telegram1346SafetyNetCheckWebFingerprint = Fingerprint(
+    definingClass = "Lsd6;", name = "r1", returnType = "V",
+    parameters = listOf(
+        "Ljava/lang/String;", "Lorg/telegram/tgnet/TLRPC\$auth_SentCode;",
+        "Landroid/os/Bundle;", "Z", "Lfq9;",
+    ),
+)
 
 // SHA-256 of the original signing certificate (X.509 DER) for each package variant.
 // Computed as: SHA-256(CertificateFactory("X509").generateCertificate(pkcs7Stream).encoded)
@@ -107,7 +124,9 @@ val telegramBypassIntegrityPatch = bytecodePatch(
         // Current Android/Web callbacks are explicitly identified; retain the generic
         // Telegram fingerprint as a legacy fallback.
         val safetyNetCheckMethod = requireNotNull(
-            Telegram1344SafetyNetCheckAndroidFingerprint.methodOrNull
+            telegram1346SafetyNetCheckAndroidFingerprint.methodOrNull
+                ?: telegram1346SafetyNetCheckWebFingerprint.methodOrNull
+                ?: Telegram1344SafetyNetCheckAndroidFingerprint.methodOrNull
                 ?: Telegram1344SafetyNetCheckWebFingerprint.methodOrNull
                 ?: Telegram1342SafetyNetCheckAndroidFingerprint.methodOrNull
                 ?: Telegram1342SafetyNetCheckWebFingerprint.methodOrNull

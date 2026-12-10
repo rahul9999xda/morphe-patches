@@ -1,5 +1,6 @@
 package app.template.patches.telegram.premium
 
+import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
@@ -8,6 +9,21 @@ import app.template.patches.telegram.MessagesControllerIsPremiumUserFingerprint
 import app.template.patches.telegram.MessagesControllerIsTranslationsAutoEnabledFingerprint
 import app.template.patches.telegram.MessagesControllerIsTranslationsManualEnabledFingerprint
 import app.template.patches.telegram.SharedConfigGetDevicePerformanceClassFingerprint
+
+private val telegram1346PremiumUserAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "F2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
+)
+private val telegram1346PremiumUserWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "F2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
+)
+private val telegram1346UserConfigPremiumAndroidFingerprint = Fingerprint(
+    definingClass = "La6c;", name = "p", returnType = "Z", parameters = emptyList(),
+)
+private val telegram1346UserConfigPremiumWebFingerprint = Fingerprint(
+    definingClass = "Le7c;", name = "p", returnType = "Z", parameters = emptyList(),
+)
 import app.template.patches.telegram.UserConfigGetMaxAccountCountFingerprint
 import app.template.patches.telegram.UserConfigHasPremiumOnAccountsFingerprint
 import app.template.patches.telegram.UserConfigIsPremiumFingerprint
@@ -61,7 +77,9 @@ val telegramPremiumPatch = bytecodePatch(
     execute {
         // Select only fingerprints belonging to Telegram Android/Web targets.
         val premiumUserMethod = requireNotNull(
-            Telegram1344PremiumUserAndroidFingerprint.methodOrNull
+            telegram1346PremiumUserAndroidFingerprint.methodOrNull
+                ?: telegram1346PremiumUserWebFingerprint.methodOrNull
+                ?: Telegram1344PremiumUserAndroidFingerprint.methodOrNull
                 ?: Telegram1344PremiumUserWebFingerprint.methodOrNull
                 ?: Telegram1343PremiumUserAndroidFingerprint.methodOrNull
                 ?: Telegram1343PremiumUserWebFingerprint.methodOrNull
@@ -85,7 +103,9 @@ val telegramPremiumPatch = bytecodePatch(
 
         // The old named UserConfig fingerprint remains a legacy-only fallback.
         val userConfigPremium = requireNotNull(
-            Telegram1344UserConfigPremiumAndroidFingerprint.methodOrNull
+            telegram1346UserConfigPremiumAndroidFingerprint.methodOrNull
+                ?: telegram1346UserConfigPremiumWebFingerprint.methodOrNull
+                ?: Telegram1344UserConfigPremiumAndroidFingerprint.methodOrNull
                 ?: Telegram1344UserConfigPremiumWebFingerprint.methodOrNull
                 ?: Telegram1343UserConfigPremiumAndroidFingerprint.methodOrNull
                 ?: Telegram1343UserConfigPremiumWebFingerprint.methodOrNull
