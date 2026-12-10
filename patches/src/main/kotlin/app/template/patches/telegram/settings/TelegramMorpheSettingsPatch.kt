@@ -1190,15 +1190,6 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                     "A Telegram 13.4.6 Morphe runtime fingerprint did not resolve: ${runtimeMethods.size}/13"
                 }
 
-                requireNotNull(
-                    (if (androidProfile) Telegram1346MessageObjectAndroidOwnerFieldFingerprint
-                    else Telegram1346MessageObjectWebOwnerFieldFingerprint).methodOrNull
-                ) { "Missing Telegram 13.4.6 MessageObject.messageOwner field access" }
-                requireNotNull(
-                    (if (androidProfile) Telegram1346MessageObjectAndroidTextFieldFingerprint
-                    else Telegram1346MessageObjectWebTextFieldFingerprint).methodOrNull
-                ) { "Missing Telegram 13.4.6 MessageObject.messageText field access" }
-
                 val staticRuntimeMethods = if (androidProfile) listOfNotNull(
                     Telegram1346NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
                     Telegram1346AccountInstanceAndroidFactoryFingerprint.methodOrNull,
