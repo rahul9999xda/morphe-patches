@@ -52,13 +52,13 @@ val Telegram1346PushRemoteMessageDeleteCallbackAndroidFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/PushListenerController;",
     name = "lambda\$processRemoteMessage\$5", returnType = "V",
     parameters = listOf("I", "J", "I"),
-    filters = listOf(methodCall(definingClass = "Lx87;", name = "z4", returnType = "V")),
+    filters = listOf(methodCall(definingClass = "Lx87;", name = "z4", returnType = "V", parameters = listOf("I", "J", "Z"))),
 )
 val Telegram1346PushRemoteMessageDeleteCallbackWebFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/PushListenerController;",
     name = "lambda\$processRemoteMessage\$5", returnType = "V",
     parameters = listOf("I", "J", "I"),
-    filters = listOf(methodCall(definingClass = "Ld97;", name = "z4", returnType = "V")),
+    filters = listOf(methodCall(definingClass = "Ld97;", name = "z4", returnType = "V", parameters = listOf("I", "J", "Z"))),
 )
 
 // Telegram / Telegram Web 13.4.6 document audio classifier. K3(Document)Z
