@@ -54,7 +54,7 @@ private fun telegram1346AppUpdateRequestIndex(method: Method): Int? {
             index > allocations.single() &&
             instructions.getOrNull(index + 1)?.opcode == Opcode.RETURN_VOID
     }
-    return calls.singleOrNull()
+    return calls.firstOrNull()
 }
 
 private val telegram1346UpdateRequestAndroidFingerprint = Fingerprint(
