@@ -187,16 +187,21 @@ public final class TelegramAntiDisappearingRuntime {
             Field idsField = findField(runnable.getClass(), "d");
             Object value = idsField == null ? null : idsField.get(runnable);
             if (!(value instanceof ArrayList)) return false;
-            for (Object item : (ArrayList<?>) value) {
+            boolean retainedAny = false;
+            java.util.Iterator<?> iterator = ((ArrayList<?>) value).iterator();
+            while (iterator.hasNext()) {
+                Object item = iterator.next();
                 if (!(item instanceof Number)) continue;
                 long messageId = ((Number) item).longValue();
                 if (RETAINED_TIMED_MEDIA.contains(dialogId + ":" + messageId)) {
-                    android.util.Log.i(TAG, profile + " retained only previously classified timed media; dialog="
+                    iterator.remove();
+                    retainedAny = true;
+                    android.util.Log.i(TAG, profile + " retained previously classified timed media; dialog="
                             + dialogId + ", message=" + messageId);
-                    return true;
                 }
             }
-            return false;
+            // A mixed batch still runs the original cleanup for every unprotected message.
+            return retainedAny && ((ArrayList<?>) value).isEmpty();
         } catch (Throwable error) {
             android.util.Log.w(TAG, profile + " scoped storage retention check failed; leaving cleanup stock", error);
             return false;
