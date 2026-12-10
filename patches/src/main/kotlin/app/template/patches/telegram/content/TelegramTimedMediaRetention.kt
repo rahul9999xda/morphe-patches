@@ -179,6 +179,21 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String, current1346:
     val fieldRef = "${field.definingClass}->${field.name}:J"
 
     if (current1346) {
+        require(field.name == "c") {
+            "13.4.6 expired-media runnable dialog-id field changed from c:J to ${field.name}:${field.type}"
+        }
+        val idsField = body.any { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IGET_OBJECT &&
+                reference?.definingClass == m.definingClass &&
+                reference.name == "d" && reference.type == "Ljava/util/ArrayList;"
+        }
+        require(idsField) {
+            "13.4.6 expired-media runnable no longer stores the message-ID list in d:ArrayList"
+        }
+    }
+
+    if (current1346) {
         require(localCount(m) >= 1) { "13.4.6 storage cleanup has no scratch register" }
         val first = m.getInstruction(start)
         m.addInstructionsWithLabels(
