@@ -197,7 +197,16 @@ public final class TelegramAntiDisappearingRuntime {
             Method getDialogId = findMethod(message.getClass(), "A0");
             if (outgoing == null || secretMedia == null || getDialogId == null) return false;
             if (Boolean.TRUE.equals(outgoing.invoke(message))) return false;
-            if (!Boolean.TRUE.equals(secretMedia.invoke(message))) return false;
+
+            // l4() covers Telegram's secret/view-once media classifier, but it
+            // does not classify every cloud-media TTL. A media-owned ttl_seconds
+            // is an independent signal; do not use Message.ttl_period here,
+            // because that is the chat-wide auto-delete timer, not disappearing
+            // media. This is needed for ordinary 3s/10s/30s media in 13.4.6.
+            boolean secretMediaResult = Boolean.TRUE.equals(secretMedia.invoke(message));
+            boolean mediaOwnedTtl = hasMediaOwnedTtl(message);
+            if (!secretMediaResult && !mediaOwnedTtl) return false;
+
             long dialogId = ((Number) getDialogId.invoke(message)).longValue();
             if (isEncryptedDialog(dialogId, dialogClass, message.getClass().getClassLoader())) {
                 android.util.Log.i(TAG, profile + " secret-chat timed media remains stock");
@@ -245,6 +254,20 @@ public final class TelegramAntiDisappearingRuntime {
             return retainedAny && ((ArrayList<?>) value).isEmpty();
         } catch (Throwable error) {
             android.util.Log.w(TAG, profile + " scoped storage retention check failed; leaving cleanup stock", error);
+            return false;
+        }
+    }
+
+    /** True only when the message's own media payload carries a positive TTL. */
+    private static boolean hasMediaOwnedTtl(Object message) {
+        try {
+            Object owner = findTlrpcMessageOwner(message);
+            if (owner == null) return false;
+            Field mediaField = findField(owner.getClass(), "media");
+            Object media = mediaField == null ? null : mediaField.get(owner);
+            return media != null && readNumber(media, "ttl_seconds") > 0L;
+        } catch (Throwable error) {
+            android.util.Log.w(TAG, "Could not read media-owned TTL; leaving stock behavior", error);
             return false;
         }
     }
