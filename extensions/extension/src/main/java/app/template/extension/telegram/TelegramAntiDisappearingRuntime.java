@@ -2,6 +2,10 @@ package app.template.extension.telegram;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Runtime callbacks used exclusively by the Anti-disappearing media patch.
@@ -10,6 +14,8 @@ import java.lang.reflect.Method;
  */
 public final class TelegramAntiDisappearingRuntime {
     private static final String TAG = "TelegramAntiDisappearingRuntime";
+    private static final Set<String> RETAINED_TIMED_MEDIA =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
 
     private TelegramAntiDisappearingRuntime() { }
 
@@ -104,6 +110,7 @@ public final class TelegramAntiDisappearingRuntime {
             android.util.Log.i(TAG, profile + " secret-chat media remains stock; expiry callback allowed");
             return false;
         }
+        if (protectedMedia) rememberRetainedTimedMedia(message);
         return protectedMedia;
     }
 
@@ -127,12 +134,12 @@ public final class TelegramAntiDisappearingRuntime {
         return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6");
     }
 
-    public static boolean keepStoredAndroid1346(long dialogId) {
-        return keepStoredTimedMedia(dialogId, "jb3", "Telegram Android 13.4.6");
+    public static boolean keepStoredAndroid1346(Object runnable) {
+        return keepStoredTimedMedia(runnable, "jb3", "Telegram Android 13.4.6");
     }
 
-    public static boolean keepStoredWeb1346(long dialogId) {
-        return keepStoredTimedMedia(dialogId, "ib3", "Telegram Web 13.4.6");
+    public static boolean keepStoredWeb1346(Object runnable) {
+        return keepStoredTimedMedia(runnable, "ib3", "Telegram Web 13.4.6");
     }
 
     /** Skip the local expired-media cleanup for ordinary chats; secret chats stay stock. */
@@ -160,11 +167,54 @@ public final class TelegramAntiDisappearingRuntime {
                 android.util.Log.i(TAG, profile + " secret-chat timed media remains stock");
                 return false;
             }
+            rememberRetainedTimedMedia(message);
             android.util.Log.i(TAG, profile + " retained received timed media before timer/opened mark; dialog=" + dialogId);
             return true;
         } catch (Throwable error) {
             android.util.Log.w(TAG, profile + " timed-media classification failed; leaving stock behavior", error);
             return false;
+        }
+    }
+
+    private static boolean keepStoredTimedMedia(Object runnable, String dialogClass, String profile) {
+        if (runnable == null) return false;
+        try {
+            long dialogId = readNumber(runnable, "c");
+            if (isEncryptedDialog(dialogId, dialogClass, runnable.getClass().getClassLoader())) {
+                android.util.Log.i(TAG, profile + " secret-chat storage cleanup remains stock; dialog=" + dialogId);
+                return false;
+            }
+            Field idsField = findField(runnable.getClass(), "d");
+            Object value = idsField == null ? null : idsField.get(runnable);
+            if (!(value instanceof ArrayList)) return false;
+            for (Object item : (ArrayList<?>) value) {
+                if (!(item instanceof Number)) continue;
+                long messageId = ((Number) item).longValue();
+                if (RETAINED_TIMED_MEDIA.contains(dialogId + ":" + messageId)) {
+                    android.util.Log.i(TAG, profile + " retained only previously classified timed media; dialog="
+                            + dialogId + ", message=" + messageId);
+                    return true;
+                }
+            }
+            return false;
+        } catch (Throwable error) {
+            android.util.Log.w(TAG, profile + " scoped storage retention check failed; leaving cleanup stock", error);
+            return false;
+        }
+    }
+
+    private static void rememberRetainedTimedMedia(Object message) {
+        if (message == null) return;
+        try {
+            Field ownerField = findField(message.getClass(), "k");
+            Object owner = ownerField == null ? null : ownerField.get(message);
+            Method dialogMethod = findMethod(message.getClass(), "A0");
+            if (owner == null || dialogMethod == null) return;
+            long dialogId = ((Number) dialogMethod.invoke(message)).longValue();
+            long messageId = readNumber(owner, "id");
+            if (messageId != 0L) RETAINED_TIMED_MEDIA.add(dialogId + ":" + messageId);
+        } catch (Throwable error) {
+            android.util.Log.w(TAG, "Could not record timed-media retention key", error);
         }
     }
 

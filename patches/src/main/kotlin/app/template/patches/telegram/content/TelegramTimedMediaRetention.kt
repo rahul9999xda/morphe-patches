@@ -135,10 +135,14 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
     injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, hold, true)
     injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, hold, true)
     injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, hold, false)
-    injectStorageCleanup(empty, "$TIMED_MEDIA_RUNTIME->$keep(J)Z")
+    injectStorageCleanup(
+        empty,
+        if (current1346) "$TIMED_MEDIA_RUNTIME->$keep(Ljava/lang/Object;)Z" else "$TIMED_MEDIA_RUNTIME->$keep(J)Z",
+        current1346,
+    )
 }
 
-private fun injectStorageCleanup(m: MutableMethod, keepRef: String) {
+private fun injectStorageCleanup(m: MutableMethod, keepRef: String, current1346: Boolean) {
     require(m.parameterTypes.isEmpty() && m.accessFlags and 0x8 == 0) { "Storage target is no longer instance run()V" }
     val body = m.implementation!!.instructions.toList()
     val queries = body.indices.filter {
@@ -165,6 +169,23 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String) {
     require(fields.size == 1) { "Expected one runnable-owned long chat-id field, found ${fields.size}" }
     val field = fields.single()
     val fieldRef = "${field.definingClass}->${field.name}:J"
+
+    if (current1346) {
+        require(localCount(m) >= 1) { "13.4.6 storage cleanup has no scratch register" }
+        val first = m.getInstruction(start)
+        m.addInstructionsWithLabels(
+            start,
+            """
+                move-object/from16 v0, p0
+                invoke-static {v0}, $keepRef
+                move-result v0
+                if-eqz v0, :morphe_timed_media_stock
+                return-void
+            """.trimIndent(),
+            ExternalLabel("morphe_timed_media_stock", first),
+        )
+        return
+    }
 
     val liveness = TimedLiveness.of(m)
     val live = liveness.liveInto(start).toMutableSet()
