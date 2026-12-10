@@ -144,7 +144,28 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
             val requestIndex = requireNotNull(telegram1346AppUpdateRequestIndex(method)) {
                 "Telegram 13.4.6 TL_help_getAppUpdate sendRequest branch could not be isolated"
             }
-            method.replaceInstruction(requestIndex, "nop")
+            val requestInvoke = requireNotNull(method.implementation) {
+                "Telegram 13.4.6 update dispatcher has no implementation"
+            }.instructions.elementAt(requestIndex)
+            require(requestInvoke.opcode == Opcode.INVOKE_VIRTUAL &&
+                requestInvoke.opcode.format.size == 6) {
+                "Expected a three-code-unit TL_help_getAppUpdate sendRequest invoke, found " +
+                    requestInvoke.opcode.toString() + " (" + requestInvoke.opcode.format.size + " bytes)"
+            }
+            // Keep the original invoke width. A single NOP would shrink this
+            // branch by two code units and force unnecessary offset/try-range
+            // relocation inside the large varargs task dispatcher.
+            method.addInstructions(requestIndex, "nop\nnop")
+            method.replaceInstruction(requestIndex + 2, "nop")
+            val verified = requireNotNull(method.implementation) {
+                "Telegram 13.4.6 update dispatcher lost its implementation"
+            }.instructions.toList()
+            require(verified.drop(requestIndex).take(3).let { block ->
+                block.size == 3 && block.all { it.opcode == Opcode.NOP } &&
+                    block.sumOf { it.opcode.format.size } == 6
+            }) {
+                "Telegram 13.4.6 update request suppression did not preserve invoke width"
+            }
         }
 
         // Do not null Telegram Web's update-response cache. Its h25.run() callback
