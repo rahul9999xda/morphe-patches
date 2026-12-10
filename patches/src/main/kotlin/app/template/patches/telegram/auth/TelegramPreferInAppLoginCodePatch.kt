@@ -6,6 +6,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_1344_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_1344_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.Telegram1344LoginCodeSettingsAndroidFingerprint
 import app.template.patches.telegram.Telegram1344LoginCodeSettingsWebFingerprint
 import com.android.tools.smali.dexlib2.Opcode
@@ -50,6 +52,37 @@ private val Telegram1331LoginCodeSettingsFingerprint = Fingerprint(
 )
 
 /** Telegram Web 13.3.1: equivalent R8 method, independently verified in its DEX. */
+private val Telegram1346LoginCodeSettingsAndroidFingerprint = Fingerprint(
+    definingClass = "Lmd6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val firebaseWrites = instructions.count { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
+        }
+        firebaseWrites == 2 && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
+        }
+    },
+)
+private val Telegram1346LoginCodeSettingsWebFingerprint = Fingerprint(
+    definingClass = "Lrd6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val firebaseWrites = instructions.count { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
+        }
+        firebaseWrites == 2 && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
+        }
+    },
+)
+
 private val TelegramWeb1331LoginCodeSettingsFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/String;"),
     returnType = "V",
@@ -80,20 +113,35 @@ val telegramPreferInAppLoginCodePatch = bytecodePatch(
     description = "Disables Firebase SMS eligibility in the initial login request so Telegram can select another supported method, including a code in an existing Telegram session when its servers permit it. Does not force server-side delivery or bypass email, 2-step verification, or other authentication requirements.",
     default = false,
 ) {
-    compatibleWith(TELEGRAM_1344_COMPATIBILITY, TELEGRAM_WEB_1344_COMPATIBILITY)
+    compatibleWith(
+        TELEGRAM_1344_COMPATIBILITY, TELEGRAM_WEB_1344_COMPATIBILITY,
+        TELEGRAM_1346_COMPATIBILITY, TELEGRAM_WEB_1346_COMPATIBILITY,
+    )
 
     execute {
+        val android1346 = Telegram1346LoginCodeSettingsAndroidFingerprint.methodOrNull
+        val web1346 = Telegram1346LoginCodeSettingsWebFingerprint.methodOrNull
         val android1344 = Telegram1344LoginCodeSettingsAndroidFingerprint.methodOrNull
         val web1344 = Telegram1344LoginCodeSettingsWebFingerprint.methodOrNull
         val android1331 = Telegram1331LoginCodeSettingsFingerprint.methodOrNull
         val web1331 = TelegramWeb1331LoginCodeSettingsFingerprint.methodOrNull
-        val matched = listOfNotNull(android1344, web1344, android1331, web1331)
+        val matched = listOfNotNull(android1346, web1346, android1344, web1344, android1331, web1331)
         if (matched.size != 1) {
-            throw PatchException("Expected exactly one Telegram/Web 13.4.4 or Telegram/Web 13.3.1 login CodeSettings fingerprint; found Android1344=${android1344 != null}, Web1344=${web1344 != null}, Android1331=${android1331 != null}, Web1331=${web1331 != null}.")
+            throw PatchException("Expected exactly one Telegram/Web 13.4.6, 13.4.4, or 13.3.1 login CodeSettings fingerprint; found Android1346=${android1346 != null}, Web1346=${web1346 != null}, Android1344=${android1344 != null}, Web1344=${web1344 != null}, Android1331=${android1331 != null}, Web1331=${web1331 != null}.")
         }
         val target: String
         val zeroRegister: Int
         val method = when {
+            android1346 != null -> {
+                target = "Telegram 13.4.6"
+                zeroRegister = 8
+                android1346
+            }
+            web1346 != null -> {
+                target = "Telegram Web 13.4.6"
+                zeroRegister = 8
+                web1346
+            }
             android1344 != null -> {
                 target = "Telegram 13.4.4"
                 zeroRegister = 8
