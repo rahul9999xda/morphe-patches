@@ -148,9 +148,13 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
     require(expirer.parameterTypes.count { it.toString() == msg } == 1)
     require(played.parameterTypes.count { it.toString() == msg } == 1)
 
-    injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, track, true)
-    injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, hold, true)
-    injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, track, false)
+    // 13.4.6 must retain Telegram's full open/read/expiry lifecycle. These
+    // entry hooks only record the message key; the storage worker is the sole
+    // suppression point, where only tracked IDs are removed from its delete batch.
+    val record = if (current1346) track else hold
+    injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
+    injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
+    injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
     injectStorageCleanup(
         empty,
         if (current1346) "$TIMED_MEDIA_RUNTIME->$keep(Ljava/lang/Object;)Z" else "$TIMED_MEDIA_RUNTIME->$keep(J)Z",

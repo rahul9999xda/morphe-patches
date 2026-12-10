@@ -354,8 +354,9 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
             """.trimIndent()
             }
         }
-        // Secret-media callback is skipped, but the surrounding close method
-        // still clears the callback field and completes the viewer lifecycle normally.
+        // The 13.4.6 bridge is deliberately pass-through: its o1 Runnable
+        // sets destroyTime and sends the normal opened mark. The legacy bridge
+        // retains the older suppression behavior.
         closeMethod.replaceInstruction(callbackIndex, replacement)
 
         // The viewer-close guard alone cannot stop timer start, server-open marks, or storage cleanup.
