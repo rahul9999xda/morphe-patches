@@ -87,8 +87,8 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
         else -> "holdWeb"
     }
     // Opening and content-read marks must still reach Telegram's server so its
-    // normal expiry timer runs. The local close/expiry callbacks and DB cleanup
-    // are suppressed separately after the message key has been recorded.
+    // normal expiry timer runs. The stock close callback remains pass-through;
+    // only the storage delete batch is filtered after the message key is recorded.
     val track = when {
         current1346 && android -> "trackAndroid1346"
         current1346 -> "trackWeb1346"
