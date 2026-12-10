@@ -24,6 +24,47 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // omitted where APK variants differ.
 // ════════════════════════════════════════════════════════════════════════════════
 
+// Telegram / Telegram Web 13.4.6 sensitive-content restriction gates.
+// Verified method bodies: E1 parses restriction reasons, I2 checks sensitive reasons,
+// i5 returns the account sensitive-content setting, h5 displays the blocked-content alert,
+// and MessageObject.p4() is its per-message sensitive gate.
+val Telegram1346GetRestrictionReasonAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "E1", returnType = "Ljava/lang/String;",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1346GetRestrictionReasonWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "E1", returnType = "Ljava/lang/String;",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1346IsSensitiveAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "I2", returnType = "Z",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1346IsSensitiveWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "I2", returnType = "Z",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1346ShowSensitiveContentAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "i5", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346ShowSensitiveContentWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "i5", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346MessageObjectSensitiveAndroidFingerprint = Fingerprint(
+    definingClass = "Ls07;", name = "p4", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346MessageObjectSensitiveWebFingerprint = Fingerprint(
+    definingClass = "Lw07;", name = "p4", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346ShowCantOpenAlertAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "h5", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Lorg/telegram/ui/ActionBar/e;"),
+)
+val Telegram1346ShowCantOpenAlertWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "h5", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Lorg/telegram/ui/ActionBar/e;"),
+)
+
 // Telegram / Telegram Web 13.4.6 restricted-chat predicate. Both methods
 // preserve the null/migrated-chat logic and return the Chat.noforwards bit.
 val Telegram1346ChatNoForwardsAndroidFingerprint = Fingerprint(
