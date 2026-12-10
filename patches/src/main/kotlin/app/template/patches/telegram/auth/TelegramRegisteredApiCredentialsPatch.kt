@@ -151,7 +151,7 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
             android1344BuildVars, web1344BuildVars, legacyBuildVars,
         )
         if (matchedBuildVars.size != 1) {
-            throw PatchException("Expected exactly one Telegram BuildVars fingerprint; found Android1344=${android1344BuildVars != null}, Web1344=${web1344BuildVars != null}, legacy=${legacyBuildVars != null}.")
+            throw PatchException("Expected exactly one Telegram BuildVars fingerprint; found Android1346=${android1346BuildVars != null}, Web1346=${web1346BuildVars != null}, Android1344=${android1344BuildVars != null}, Web1344=${web1344BuildVars != null}, legacy=${legacyBuildVars != null}.")
         }
         val isByteBuildVars = android1346BuildVars != null || web1346BuildVars != null ||
             android1344BuildVars != null || web1344BuildVars != null

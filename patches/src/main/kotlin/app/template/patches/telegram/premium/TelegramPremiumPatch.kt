@@ -48,7 +48,6 @@ import app.template.patches.telegram.TelegramR8DevicePerformanceClassNormalFinge
 import app.template.patches.telegram.TelegramR8DevicePerformanceClassWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
-@Suppress("unused")
 private val telegram1346PremiumUserAndroidFingerprint = Fingerprint(
     definingClass = "Lx87;", name = "F2", returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
@@ -64,6 +63,7 @@ private val telegram1346UserConfigPremiumWebFingerprint = Fingerprint(
     definingClass = "Le7c;", name = "p", returnType = "Z", parameters = emptyList(),
 )
 
+@Suppress("unused")
 val telegramPremiumPatch = bytecodePatch(
     name = "Unlock Premium",
     description = "Unlocks the local Premium entitlement gates and supported legacy Premium conveniences.",
