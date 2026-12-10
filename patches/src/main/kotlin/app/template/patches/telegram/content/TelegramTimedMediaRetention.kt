@@ -78,7 +78,7 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
         android -> "Le87;"
         else -> "Ll87;"
     }
-    val markOpened = if (current1346) "x3" else if (android) "x3" else "y3"
+    val markOpened = if (android) "x3" else "y3"
     val markPlayed = if (current1346) "z3" else if (android) "y3" else "z3"
     val hold = when {
         current1346 && android -> "holdAndroid1346"
@@ -94,11 +94,19 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
     }
 
     val openedFp = Fingerprint(custom = { m, _ ->
+        val callsOpeningMarks = if (current1346) {
+            // 13.4.6 Eb(MessageObject, boolean) contains both the encrypted-chat
+            // x3(J,I,J)V and cloud-chat y3(J,I,InputChannel,I,J,Z)V branches.
+            hasMethodCall(m, controller, "x3", listOf("J", "I", "J"), "V") &&
+                hasMethodCall(m, controller, "y3",
+                    listOf("J", "I", "Lorg/telegram/tgnet/TLRPC\$InputChannel;", "I", "J", "Z"), "V")
+        } else {
+            hasMethodCall(m, controller, markOpened,
+                listOf("J", "I", "Lorg/telegram/tgnet/TLRPC\$InputChannel;", "I", "J", "Z"), "V")
+        }
         m.parameterTypes.map { it.toString() } == listOf(msg, "Z") &&
             m.returnType.startsWith("L") && m.accessFlags and 0x8 == 0 &&
-            hasMethodCall(m, controller, markOpened,
-                listOf("J", "I", "Lorg/telegram/tgnet/TLRPC\$InputChannel;", "I", "J", "Z"), "V") &&
-            hasMethodCall(m, msg, "l4", emptyList(), "Z")
+            callsOpeningMarks && hasMethodCall(m, msg, "l4", emptyList(), "Z")
     })
     val expirerFp = Fingerprint(custom = { m, _ ->
         m.parameterTypes.count { it.toString() == msg } == 1 && m.returnType.startsWith("L") &&
@@ -115,16 +123,16 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
             }
     })
 
-    val openedMatches = requireNotNull(openedFp.matchAllOrNull()) { "13.4.4 timed-media opening method not found" }
+    val openedMatches = requireNotNull(openedFp.matchAllOrNull()) { "timed-media opening method not found" }
     require(openedMatches.size == 1) { "Expected one timed-media opening method, found ${openedMatches.size}" }
     val opened = openedMatches.single().method
-    val expirerMatches = requireNotNull(expirerFp.matchAllOrNull()) { "13.4.4 view-once expiry method not found" }
+    val expirerMatches = requireNotNull(expirerFp.matchAllOrNull()) { "view-once expiry method not found" }
     require(expirerMatches.size == 1) { "Expected one view-once expiry method, found ${expirerMatches.size}" }
     val expirer = expirerMatches.single().method
-    val playedMatches = requireNotNull(playedFp.matchAllOrNull()) { "13.4.4 markMessageContentAsRead method not found" }
+    val playedMatches = requireNotNull(playedFp.matchAllOrNull()) { "markMessageContentAsRead method not found" }
     require(playedMatches.size == 1) { "Expected one markMessageContentAsRead method, found ${playedMatches.size}" }
     val played = playedMatches.single().method
-    val emptyMatches = requireNotNull(emptyFp.matchAllOrNull()) { "13.4.4 expired-media storage runnable not found" }
+    val emptyMatches = requireNotNull(emptyFp.matchAllOrNull()) { "expired-media storage runnable not found" }
     require(emptyMatches.size == 1) { "Expected one expired-media storage runnable, found ${emptyMatches.size}" }
     val empty = emptyMatches.single().method
 
