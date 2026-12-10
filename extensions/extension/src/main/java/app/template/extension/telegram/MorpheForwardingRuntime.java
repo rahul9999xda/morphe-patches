@@ -1366,19 +1366,6 @@ public final class MorpheForwardingRuntime {
                     "org.telegram.messenger.a", "b", "fj7", "bj7", "f", "a", 1, 4,
                     "k", "v", "w", "", "", "j3a", "B", "p0", "p27", "",
                     "i5", "a", "Z", "h3a", "d07", "b0", false);
-            // Telegram 13.4.4 exact DEX profiles (Normal 74071 / Web 74079).
-            // These IDs are accepted by install(int, Object) and injected by the
-            // 13.4.4 Settings patch; without explicit mappings forId() silently
-            // selected the legacy named-class profile, so no R8 NotificationCenter
-            // observer or native send helper could be registered.
-            if (id == PROFILE_TELEGRAM_ANDROID_1344) return new RuntimeProfile(true,
-                    "org.telegram.messenger.a", "b", "xi7", "ti7", "f", "a", 1, 4,
-                    "k", "v", "p5", "", "", "j2a", "B", "p0", "k27", "",
-                    "h5", "a", "Z", "h2a", "zz6", "b0", false);
-            if (id == PROFILE_TELEGRAM_WEB_1344) return new RuntimeProfile(true,
-                    "org.telegram.messenger.a", "b", "fj7", "bj7", "f", "a", 1, 4,
-                    "k", "v", "p5", "", "", "j3a", "B", "p0", "q27", "",
-                    "i5", "a", "Z", "h3a", "e07", "b0", false);
             return new RuntimeProfile(false,
                     "org.telegram.messenger.ApplicationLoader", "applicationContext",
                     "org.telegram.messenger.NotificationCenter",

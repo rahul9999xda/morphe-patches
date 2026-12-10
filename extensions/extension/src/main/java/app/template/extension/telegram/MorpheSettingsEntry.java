@@ -596,7 +596,11 @@ public final class MorpheSettingsEntry {
         if (!(imageView instanceof ImageView) || rowTitle == null ||
                 !SETTINGS_TITLE.contentEquals(rowTitle)) return;
         ImageView icon = (ImageView) imageView;
-        applyPreferencesIcon(icon);
+        icon.setImageTintList(null);
+        icon.clearColorFilter();
+        icon.setImageResource(getSettingsIconResourceId(imageView));
+        icon.setImageTintList(null);
+        icon.clearColorFilter();
         android.util.Log.i("MorpheSettingsEntry", "Applied untinted Morphe M icon to native Settings row");
     }
 
@@ -631,13 +635,12 @@ public final class MorpheSettingsEntry {
                 throw new IllegalStateException("Morphe Settings row icon ImageView is unavailable");
             }
             ImageView icon = (ImageView) value;
-            // updateColors() can restore Telegram's generic blue wrench after the
-            // row model's icon has been bound. Set the framework drawable directly
-            // after that call; setImageResource() would re-enter Telegram's resource
-            // table and can resolve to the host's unrelated icon.
-            applyPreferencesIcon(icon);
+            // Keep the bundled Morphe drawable selected by nativeSettingsIconResourceId().
+            // Only remove Telegram's generic row tint after updateColors().
+            icon.setImageTintList(null);
+            icon.clearColorFilter();
             android.util.Log.i("MorpheSettingsEntry",
-                    "Applied android.R.drawable.ic_menu_preferences after Telegram row colors; root="
+                    "Cleared Telegram tint for Morphe row only; root="
                             + rowView.getClass().getName() + " model=" + rowModel.getClass().getName());
         } catch (Throwable error) {
             android.util.Log.e("MorpheSettingsEntry",
@@ -732,21 +735,10 @@ public final class MorpheSettingsEntry {
     }
 
     private static int resolveSettingsIconResource(Context context, int fallback) {
-        // Retained for Telegram's native row model; the post-bind hook below also
-        // sets the framework drawable directly so Telegram cannot replace it.
+        // Telegram's native row binder resolves this ID through Telegram's Resources.
+        // Extension R.drawable IDs are not present in that resource table, so use
+        // the Android framework preferences glyph for both native Android and Web rows.
         return android.R.drawable.ic_menu_preferences;
-    }
-
-    private static void applyPreferencesIcon(ImageView icon) {
-        if (icon == null) return;
-        Drawable preferences = android.content.res.Resources.getSystem()
-                .getDrawable(android.R.drawable.ic_menu_preferences);
-        if (preferences == null) {
-            throw new IllegalStateException("Android framework preferences drawable is unavailable");
-        }
-        icon.setImageDrawable(preferences.mutate());
-        icon.setImageTintList(null);
-        icon.clearColorFilter();
     }
 
     private static void launchSettings(Context context) {

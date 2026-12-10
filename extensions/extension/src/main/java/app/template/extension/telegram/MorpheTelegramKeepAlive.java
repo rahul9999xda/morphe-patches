@@ -372,29 +372,12 @@ public final class MorpheTelegramKeepAlive {
 
                 try {
                     if (!automationEnabled(context)) return;
-                    String versionName = context.getPackageManager()
-                            .getPackageInfo(context.getPackageName(), 0).versionName;
                     SharedPreferences telegram = context.getSharedPreferences(TELEGRAM_PREFS, Context.MODE_PRIVATE);
                     if (!telegram.getBoolean(KEEP_ALIVE, false)
                             || !telegram.getBoolean(BACKGROUND_CONNECTION, false)) return;
-                    String userConfigClassName = "org.telegram.messenger.UserConfig";
-                    String selectedAccountFieldName = "selectedAccount";
-                    if ("13.4.6".equals(versionName)) {
-                        // R8 13.4.6 renamed UserConfig and its selected-account field:
-                        // Android a6c.t0; Telegram Web e7c.t0. Both were verified
-                        // directly in classes.dex/classes2.dex of builds 74211/74219.
-                        boolean web = context.getPackageName().endsWith(".web");
-                        userConfigClassName = web ? "e7c" : "a6c";
-                        selectedAccountFieldName = "t0";
-                    }
-                    Class<?> userConfig = Class.forName(userConfigClassName, false, loader);
-                    Field selectedAccount = findField(userConfig, selectedAccountFieldName);
-                    if (selectedAccount == null || selectedAccount.getType() != int.class
-                            || !java.lang.reflect.Modifier.isStatic(selectedAccount.getModifiers())) {
-                        Log.w(TAG, "Telegram selected-account field was not found: "
-                                + userConfigClassName + "." + selectedAccountFieldName);
-                        return;
-                    }
+                    Class<?> userConfig = Class.forName("org.telegram.messenger.UserConfig", false, loader);
+                    Field selectedAccount = findField(userConfig, "selectedAccount");
+                    if (selectedAccount == null) return;
                     selectedAccount.setAccessible(true);
                     int account = selectedAccount.getInt(null);
                     Class<?> connections = Class.forName("org.telegram.tgnet.ConnectionsManager", false, loader);
