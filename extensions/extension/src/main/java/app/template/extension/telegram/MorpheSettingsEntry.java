@@ -222,10 +222,9 @@ public final class MorpheSettingsEntry {
         return SETTINGS_ROW_ID;
     }
 
-    /** Resource ID of the bundled green Morphe M mark on a white tile. */
+    /** Android framework preferences glyph used by Telegram 13.4.6 native Settings rows. */
     public static int nativeSettingsIconResourceId() {
-        Context context = resolveTelegramApplicationContext(null);
-        return resolveSettingsIconResource(context, android.R.drawable.ic_menu_manage);
+        return android.R.drawable.ic_menu_preferences;
     }
 
     /**
