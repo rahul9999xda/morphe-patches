@@ -8,6 +8,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.Constants.TELEGRAM_1344_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_1344_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.Telegram1344BuildVarsAndroidStaticInitializerFingerprint
 import app.template.patches.telegram.Telegram1344BuildVarsWebStaticInitializerFingerprint
 import app.template.patches.telegram.Telegram1344BuildVarsApiIdReadAndroidFingerprint
@@ -19,6 +21,49 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private const val TELEGRAM_BUILD_VARS = "Lorg/telegram/messenger/m2;"
+
+private val telegram1346BuildVarsAndroidStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Lfy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lfy0;" &&
+                field.name == "d" && field.type == "B"
+        } && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lfy0;" &&
+                field.name == "e" && field.type == "Ljava/lang/String;"
+        } && instructions.any { instruction ->
+            val string = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
+            string?.string == "13.4.6"
+        }
+    },
+)
+private val telegram1346BuildVarsWebStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Lcy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lcy0;" &&
+                field.name == "d" && field.type == "B"
+        } && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lcy0;" &&
+                field.name == "e" && field.type == "Ljava/lang/String;"
+        } && instructions.any { instruction ->
+            val string = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
+            string?.string == "13.4.6"
+        }
+    },
+)
+private val telegram1346BuildVarsApiIdReadAndroidFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Lfy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
+)
+private val telegram1346BuildVarsApiIdReadWebFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Lcy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
+)
 
 /**
  * Telegram 13.3.1 and Telegram Web 13.3.1 both initialize the API credentials in
@@ -56,7 +101,10 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
     description = "Uses the API ID and API hash of an app registered at my.telegram.org instead of Telegram's bundled credentials. This can help when Telegram rejects the bundled API ID during sign-in. Telegram still chooses the available login-code delivery methods.",
     default = false,
 ) {
-    compatibleWith(TELEGRAM_1344_COMPATIBILITY, TELEGRAM_WEB_1344_COMPATIBILITY)
+    compatibleWith(
+        TELEGRAM_1344_COMPATIBILITY, TELEGRAM_WEB_1344_COMPATIBILITY,
+        TELEGRAM_1346_COMPATIBILITY, TELEGRAM_WEB_1346_COMPATIBILITY,
+    )
 
     val apiIdOption by stringOption(
         key = "apiId",
@@ -93,22 +141,30 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
             throw PatchException("apiHash must contain exactly 32 hexadecimal characters.")
         }
 
+        val android1346BuildVars = telegram1346BuildVarsAndroidStaticInitializerFingerprint.methodOrNull
+        val web1346BuildVars = telegram1346BuildVarsWebStaticInitializerFingerprint.methodOrNull
         val android1344BuildVars = Telegram1344BuildVarsAndroidStaticInitializerFingerprint.methodOrNull
         val web1344BuildVars = Telegram1344BuildVarsWebStaticInitializerFingerprint.methodOrNull
         val legacyBuildVars = TelegramBuildVarsStaticInitializerFingerprint.methodOrNull
-        val matchedBuildVars = listOfNotNull(android1344BuildVars, web1344BuildVars, legacyBuildVars)
+        val matchedBuildVars = listOfNotNull(
+            android1346BuildVars, web1346BuildVars,
+            android1344BuildVars, web1344BuildVars, legacyBuildVars,
+        )
         if (matchedBuildVars.size != 1) {
             throw PatchException("Expected exactly one Telegram BuildVars fingerprint; found Android1344=${android1344BuildVars != null}, Web1344=${web1344BuildVars != null}, legacy=${legacyBuildVars != null}.")
         }
-        val is1344 = android1344BuildVars != null || web1344BuildVars != null
+        val isByteBuildVars = android1346BuildVars != null || web1346BuildVars != null ||
+            android1344BuildVars != null || web1344BuildVars != null
         val buildVarsType = when {
+            android1346BuildVars != null -> "Lfy0;"
+            web1346BuildVars != null -> "Lcy0;"
             android1344BuildVars != null -> "Lby0;"
             web1344BuildVars != null -> "Lxx0;"
             else -> TELEGRAM_BUILD_VARS
         }
         val buildVarsMethod = matchedBuildVars.single()
-        val apiIdFieldType = if (is1344) "B" else "I"
-        val apiIdWriteOpcode = if (is1344) com.android.tools.smali.dexlib2.Opcode.SPUT_BYTE
+        val apiIdFieldType = if (isByteBuildVars) "B" else "I"
+        val apiIdWriteOpcode = if (isByteBuildVars) com.android.tools.smali.dexlib2.Opcode.SPUT_BYTE
             else com.android.tools.smali.dexlib2.Opcode.SPUT
         val instructions = buildVarsMethod.implementation?.instructions?.toList()
             ?: throw PatchException("Telegram BuildVars static initializer has no implementation.")
@@ -151,20 +207,21 @@ val telegramRegisteredApiCredentialsPatch = bytecodePatch(
         val apiHashRegister = apiHashProducer.registerA
         val escapedHash = apiHash.replace("\\", "\\\\").replace("\"", "\\\"")
 
-        // Telegram 13.4.4 changed APP_ID from an int to a signed byte. Replacing
+        // Telegram 13.4.4 and 13.4.6 store APP_ID as a signed byte. Replacing
         // only the <clinit> producer would truncate registered API IDs above 127.
         // Keep the field layout intact and replace every verified read with a
         // full-width const in its original destination register instead.
-        if (is1344) {
-            val apiIdReadFingerprint = if (android1344BuildVars != null) {
-                Telegram1344BuildVarsApiIdReadAndroidFingerprint
-            } else {
-                Telegram1344BuildVarsApiIdReadWebFingerprint
+        if (isByteBuildVars) {
+            val apiIdReadFingerprint = when {
+                android1346BuildVars != null -> telegram1346BuildVarsApiIdReadAndroidFingerprint
+                web1346BuildVars != null -> telegram1346BuildVarsApiIdReadWebFingerprint
+                android1344BuildVars != null -> Telegram1344BuildVarsApiIdReadAndroidFingerprint
+                else -> Telegram1344BuildVarsApiIdReadWebFingerprint
             }
             val apiIdReadMatches = apiIdReadFingerprint.matchAllOrNull().orEmpty()
             val apiIdReadCount = apiIdReadMatches.sumOf { it.instructionMatches.size }
             if (apiIdReadCount != 6) {
-                throw PatchException("Expected exactly 6 Telegram 13.4.4 APP_ID byte reads; found $apiIdReadCount.")
+                throw PatchException("Expected exactly 6 Telegram 13.4.4/13.4.6 APP_ID byte reads; found $apiIdReadCount.")
             }
             apiIdReadMatches.forEach { match ->
                 match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
