@@ -8,6 +8,8 @@ import app.morphe.patcher.patch.bytecodePatch
 import app.morphe.patcher.methodCall
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.AndroidUtilitiesGetCertFingerprintFingerprint
 import app.template.patches.telegram.SafetyNetCheckFingerprint
 import app.template.patches.telegram.TelegramR8ConnectionManagerCertificateFingerprint
@@ -73,7 +75,12 @@ val telegramBypassIntegrityPatch = bytecodePatch(
     name = "Bypass integrity check",
     description = "Spoofs certificate fingerprint and SafetyNet results so login works on patched APK.",
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    compatibleWith(
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
+        TELEGRAM_1346_COMPATIBILITY,
+        TELEGRAM_WEB_1346_COMPATIBILITY,
+    )
     dependsOn(telegramSpoofDependency(), readPackageNamePatch)
 
     execute {
