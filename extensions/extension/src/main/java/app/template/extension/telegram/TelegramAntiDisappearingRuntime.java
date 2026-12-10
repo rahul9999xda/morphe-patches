@@ -138,11 +138,20 @@ public final class TelegramAntiDisappearingRuntime {
 
     /** 13.4.6 profiles use their current MessageObject and encrypted-dialog owners. */
     public static boolean holdAndroid1346(Object message) {
-        return holdReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6");
+        return holdReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6", true);
     }
 
     public static boolean holdWeb1346(Object message) {
-        return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6");
+        return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6", true);
+    }
+
+    /** Record the incoming timed message but let Telegram send its normal opened/read marks. */
+    public static boolean trackAndroid1346(Object message) {
+        return holdReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6", false);
+    }
+
+    public static boolean trackWeb1346(Object message) {
+        return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6", false);
     }
 
     public static boolean keepStoredAndroid1346(Object runnable) {
@@ -162,7 +171,8 @@ public final class TelegramAntiDisappearingRuntime {
         return keepStoredTimedMedia(dialogId, "db3", "Telegram Web 13.4.4");
     }
 
-    private static boolean holdReceivedTimedMedia(Object message, String dialogClass, String profile) {
+    private static boolean holdReceivedTimedMedia(Object message, String dialogClass,
+                                                   String profile, boolean suppressStockAction) {
         if (message == null) return false;
         try {
             Field owner = findField(message.getClass(), "k");
@@ -179,8 +189,9 @@ public final class TelegramAntiDisappearingRuntime {
                 return false;
             }
             rememberRetainedTimedMedia(message);
-            android.util.Log.i(TAG, profile + " retained received timed media before timer/opened mark; dialog=" + dialogId);
-            return true;
+            android.util.Log.i(TAG, profile + " recorded received timed media; suppressStockAction="
+                    + suppressStockAction + ", dialog=" + dialogId);
+            return suppressStockAction;
         } catch (Throwable error) {
             android.util.Log.w(TAG, profile + " timed-media classification failed; leaving stock behavior", error);
             return false;

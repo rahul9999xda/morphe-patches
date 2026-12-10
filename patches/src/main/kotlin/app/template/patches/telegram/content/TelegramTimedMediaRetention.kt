@@ -86,6 +86,14 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
         android -> "holdAndroid"
         else -> "holdWeb"
     }
+    // Opening and content-read marks must still reach Telegram's server so its
+    // normal expiry timer runs. The local close/expiry callbacks and DB cleanup
+    // are suppressed separately after the message key has been recorded.
+    val track = when {
+        current1346 && android -> "trackAndroid1346"
+        current1346 -> "trackWeb1346"
+        else -> hold
+    }
     val keep = when {
         current1346 && android -> "keepStoredAndroid1346"
         current1346 -> "keepStoredWeb1346"
@@ -140,9 +148,9 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
     require(expirer.parameterTypes.count { it.toString() == msg } == 1)
     require(played.parameterTypes.count { it.toString() == msg } == 1)
 
-    injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, hold, true)
+    injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, track, true)
     injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, hold, true)
-    injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, hold, false)
+    injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, track, false)
     injectStorageCleanup(
         empty,
         if (current1346) "$TIMED_MEDIA_RUNTIME->$keep(Ljava/lang/Object;)Z" else "$TIMED_MEDIA_RUNTIME->$keep(J)Z",
