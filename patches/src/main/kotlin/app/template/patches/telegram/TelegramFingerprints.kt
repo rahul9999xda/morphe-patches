@@ -24,6 +24,17 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // omitted where APK variants differ.
 // ════════════════════════════════════════════════════════════════════════════════
 
+// Telegram / Telegram Web 13.4.6 document audio classifier. K3(Document)Z
+// checks TL_documentAttributeAudio.voice and then the original MIME/attribute rules.
+val Telegram1346DocumentIsMusicAndroidFingerprint = Fingerprint(
+    definingClass = "Ls07;", name = "K3", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Document;"),
+)
+val Telegram1346DocumentIsMusicWebFingerprint = Fingerprint(
+    definingClass = "Lw07;", name = "K3", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Document;"),
+)
+
 // Telegram / Telegram Web 13.4.6 (builds 74211 / 74219): ApplicationLoader's
 // R8 startPushService entry points were verified in both clean APK DEX files.
 // Android uses a.s()V; Web uses a.w()V. Keep them distinct from 13.4.4 names.
