@@ -65,13 +65,33 @@ private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, object
 }
 
 context(_: BytecodePatchContext)
-internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
-    val msg = if (android) "Lzz6;" else "Le07;"
-    val controller = if (android) "Le87;" else "Ll87;"
-    val markOpened = if (android) "x3" else "y3"
-    val markPlayed = if (android) "y3" else "z3"
-    val hold = if (android) "holdAndroid" else "holdWeb"
-    val keep = if (android) "keepStoredAndroid" else "keepStoredWeb"
+internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current1346: Boolean = false) {
+    val msg = when {
+        current1346 && android -> "Ls07;"
+        current1346 -> "Lw07;"
+        android -> "Lzz6;"
+        else -> "Le07;"
+    }
+    val controller = when {
+        current1346 && android -> "Lx87;"
+        current1346 -> "Ld97;"
+        android -> "Le87;"
+        else -> "Ll87;"
+    }
+    val markOpened = if (current1346) "x3" else if (android) "x3" else "y3"
+    val markPlayed = if (current1346) "z3" else if (android) "y3" else "z3"
+    val hold = when {
+        current1346 && android -> "holdAndroid1346"
+        current1346 -> "holdWeb1346"
+        android -> "holdAndroid"
+        else -> "holdWeb"
+    }
+    val keep = when {
+        current1346 && android -> "keepStoredAndroid1346"
+        current1346 -> "keepStoredWeb1346"
+        android -> "keepStoredAndroid"
+        else -> "keepStoredWeb"
+    }
 
     val openedFp = Fingerprint(custom = { m, _ ->
         m.parameterTypes.map { it.toString() } == listOf(msg, "Z") &&

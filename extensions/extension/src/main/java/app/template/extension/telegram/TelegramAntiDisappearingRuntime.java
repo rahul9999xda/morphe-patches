@@ -13,6 +13,15 @@ public final class TelegramAntiDisappearingRuntime {
 
     private TelegramAntiDisappearingRuntime() { }
 
+    /** Telegram 13.4.6 Android/Web stores the active MessageObject in g0; l4() classifies expiring media. */
+    public static void runTelegramSecretMediaCloseCallback1346Android(Object viewer, Runnable callback) {
+        run(viewer, callback, "g0", "l4", "Telegram Android 13.4.6");
+    }
+
+    public static void runTelegramSecretMediaCloseCallback1346Web(Object viewer, Runnable callback) {
+        run(viewer, callback, "g0", "l4", "Telegram Web 13.4.6");
+    }
+
     /** Telegram 13.4.4 Android/Web stores the active MessageObject in g0; l4() classifies expiring media. */
     public static void runTelegramSecretMediaCloseCallback(Object viewer, Runnable callback) {
         run(viewer, callback, "g0", "l4", "Telegram 13.4.4");
@@ -109,6 +118,23 @@ public final class TelegramAntiDisappearingRuntime {
         return holdReceivedTimedMedia(message, "db3", "Telegram Web 13.4.4");
     }
 
+    /** 13.4.6 profiles use their current MessageObject and encrypted-dialog owners. */
+    public static boolean holdAndroid1346(Object message) {
+        return holdReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6");
+    }
+
+    public static boolean holdWeb1346(Object message) {
+        return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6");
+    }
+
+    public static boolean keepStoredAndroid1346(long dialogId) {
+        return keepStoredTimedMedia(dialogId, "jb3", "Telegram Android 13.4.6");
+    }
+
+    public static boolean keepStoredWeb1346(long dialogId) {
+        return keepStoredTimedMedia(dialogId, "ib3", "Telegram Web 13.4.6");
+    }
+
     /** Skip the local expired-media cleanup for ordinary chats; secret chats stay stock. */
     public static boolean keepStoredAndroid(long dialogId) {
         return keepStoredTimedMedia(dialogId, "gb3", "Telegram Android 13.4.4");
@@ -166,7 +192,9 @@ public final class TelegramAntiDisappearingRuntime {
             long dialogId = ((Number) getDialogId.invoke(message)).longValue();
             String messageClass = message.getClass().getName();
             String dialogClass = "zz6".equals(messageClass) ? "gb3"
-                    : ("e07".equals(messageClass) ? "db3" : null);
+                    : ("e07".equals(messageClass) ? "db3"
+                    : ("s07".equals(messageClass) ? "jb3"
+                    : ("w07".equals(messageClass) ? "ib3" : null)));
             return isEncryptedDialog(dialogId, dialogClass, message.getClass().getClassLoader());
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Could not identify secret-chat ownership; leaving expiry stock", error);
