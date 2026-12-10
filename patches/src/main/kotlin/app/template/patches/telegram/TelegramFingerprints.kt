@@ -122,6 +122,45 @@ val Telegram1346PushRemoteMessageDeleteCallbackWebFingerprint = Fingerprint(
     filters = listOf(methodCall(definingClass = "Ld97;", name = "z4", returnType = "V", parameters = listOf("I", "J", "Z"))),
 )
 
+
+// The push payload's actual MESSAGE_DELETED parser is lambda$processRemoteMessage$6,
+// not the lambda$processRemoteMessage$5 callback above (which only dispatches z4).
+// The parser queues NotificationController.M(deleteMap, mode) and then calls
+// MessagesController.a0(dialogId, date, messageIds). Both calls are present in
+// Android and Web 13.4.6 and are used as anchors for the next Anti-Delete stage.
+val Telegram1346PushRemoteMessageDeleteParserAndroidFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/PushListenerController;",
+    name = "lambda\$processRemoteMessage\$6", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "J"),
+    filters = listOf(
+        string("MESSAGE_DELETED"),
+        methodCall(
+            definingClass = "Lsm7;", name = "M", returnType = "V",
+            parameters = listOf("Lud6;", "Z"),
+        ),
+        methodCall(
+            definingClass = "Lx87;", name = "a0", returnType = "V",
+            parameters = listOf("J", "J", "Ljava/util/ArrayList;"),
+        ),
+    ),
+)
+val Telegram1346PushRemoteMessageDeleteParserWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/PushListenerController;",
+    name = "lambda\$processRemoteMessage\$6", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Ljava/lang/String;", "J"),
+    filters = listOf(
+        string("MESSAGE_DELETED"),
+        methodCall(
+            definingClass = "Lxm7;", name = "M", returnType = "V",
+            parameters = listOf("Lzd6;", "Z"),
+        ),
+        methodCall(
+            definingClass = "Ld97;", name = "a0", returnType = "V",
+            parameters = listOf("J", "J", "Ljava/util/ArrayList;"),
+        ),
+    ),
+)
+
 // Telegram / Telegram Web 13.4.6 document audio classifier. K3(Document)Z
 // checks TL_documentAttributeAudio.voice and then the original MIME/attribute rules.
 val Telegram1346DocumentIsMusicAndroidFingerprint = Fingerprint(
