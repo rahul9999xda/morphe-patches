@@ -28,15 +28,16 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 private fun telegram1346AppUpdateRequestIndex(method: Method): Int? {
     val instructions = method.implementation?.instructions?.toList() ?: return null
     val allocations = instructions.indices.filter { index ->
-        val type = (instructions[index] as? ReferenceInstruction)?.reference
+        val type = (instructions[index] as? ReferenceInstruction)?.reference as? TypeReference
         instructions[index].opcode == Opcode.NEW_INSTANCE &&
-            type?.toString() == "Lorg/telegram/tgnet/TLRPC\$TL_help_getAppUpdate;"
+            type?.type == "Lorg/telegram/tgnet/TLRPC\$TL_help_getAppUpdate;"
     }
     if (allocations.size != 1) return null
     val requestRegister = (instructions[allocations.single()] as? OneRegisterInstruction)?.registerA
