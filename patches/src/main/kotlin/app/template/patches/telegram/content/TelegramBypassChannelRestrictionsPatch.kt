@@ -316,16 +316,16 @@ val telegramBypassChannelRestrictionsPatch = bytecodePatch(
         if (currentVariant == "android1346" || currentVariant == "web1346") {
             val isAndroid = currentVariant == "android1346"
             requireNotNull(if (isAndroid) current1346Android else current1346Web)
-                .addInstructions(0, "const/4 v0, 0x0\\nreturn-object v0")
+                .addInstructions(0, "const/4 v0, 0x0\nreturn-object v0")
             requireNotNull(if (isAndroid) Telegram1346IsSensitiveAndroidFingerprint.methodOrNull else Telegram1346IsSensitiveWebFingerprint.methodOrNull) {
                 "Missing Telegram 13.4.6 ${if (isAndroid) "Android" else "Web"} sensitive restriction predicate"
-            }.addInstructions(0, "const/4 v0, 0x0\\nreturn v0")
+            }.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
             requireNotNull(if (isAndroid) Telegram1346ShowSensitiveContentAndroidFingerprint.methodOrNull else Telegram1346ShowSensitiveContentWebFingerprint.methodOrNull) {
                 "Missing Telegram 13.4.6 ${if (isAndroid) "Android" else "Web"} sensitive-content setting"
-            }.addInstructions(0, "const/4 v0, 0x1\\nreturn v0")
+            }.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
             requireNotNull(if (isAndroid) Telegram1346MessageObjectSensitiveAndroidFingerprint.methodOrNull else Telegram1346MessageObjectSensitiveWebFingerprint.methodOrNull) {
                 "Missing Telegram 13.4.6 ${if (isAndroid) "Android" else "Web"} MessageObject.p4()Z restriction gate"
-            }.addInstructions(0, "const/4 v0, 0x0\\nreturn v0")
+            }.addInstructions(0, "const/4 v0, 0x0\nreturn v0")
             requireNotNull(if (isAndroid) Telegram1346ShowCantOpenAlertAndroidFingerprint.methodOrNull else Telegram1346ShowCantOpenAlertWebFingerprint.methodOrNull) {
                 "Missing Telegram 13.4.6 ${if (isAndroid) "Android" else "Web"} showCantOpenAlert(String, ActionBar)"
             }.addInstructions(0, "return-void")
