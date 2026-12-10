@@ -9,6 +9,10 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
+import app.template.patches.telegram.Telegram1346GetSponsoredMessagesAndroidFingerprint
+import app.template.patches.telegram.Telegram1346GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1344GetSponsoredMessagesAndroidFingerprint
 import app.template.patches.telegram.Telegram1344GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1343GetSponsoredMessagesAndroidFingerprint
@@ -58,6 +62,8 @@ val telegramRemoveAdsPatch = bytecodePatch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
+        TELEGRAM_1346_COMPATIBILITY,
+        TELEGRAM_WEB_1346_COMPATIBILITY,
     )
     dependsOn(telegramSpoofDependency())
 
@@ -74,7 +80,9 @@ val telegramRemoveAdsPatch = bytecodePatch(
                 ?: TelegramR8MessagesControllerIsSponsoredDisabledNormalFingerprint.methodOrNull
                 ?: TelegramR8MessagesControllerIsSponsoredDisabledWebFingerprint.methodOrNull
         val getSponsoredMessagesMethod =
-            Telegram1344GetSponsoredMessagesAndroidFingerprint.methodOrNull
+            Telegram1346GetSponsoredMessagesAndroidFingerprint.methodOrNull
+                ?: Telegram1346GetSponsoredMessagesWebFingerprint.methodOrNull
+                ?: Telegram1344GetSponsoredMessagesAndroidFingerprint.methodOrNull
                 ?: Telegram1344GetSponsoredMessagesWebFingerprint.methodOrNull
                 ?: Telegram1343GetSponsoredMessagesAndroidFingerprint.methodOrNull
                 ?: Telegram1343GetSponsoredMessagesWebFingerprint.methodOrNull
@@ -97,6 +105,8 @@ val telegramRemoveAdsPatch = bytecodePatch(
         // object. Keep that non-null object and suppress only its sendRequest call;
         // callers dereference this wrapper.
         val current1341SponsoredMethod = listOf(
+            Telegram1346GetSponsoredMessagesAndroidFingerprint.methodOrNull,
+            Telegram1346GetSponsoredMessagesWebFingerprint.methodOrNull,
             Telegram1344GetSponsoredMessagesAndroidFingerprint.methodOrNull,
             Telegram1344GetSponsoredMessagesWebFingerprint.methodOrNull,
             Telegram1343GetSponsoredMessagesAndroidFingerprint.methodOrNull,

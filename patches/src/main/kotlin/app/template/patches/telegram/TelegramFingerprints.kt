@@ -3253,6 +3253,15 @@ val Telegram1344SendTypingWebFingerprint = Fingerprint(
 )
 
 // Telegram / Telegram Web 13.4.4 sponsored-message cache loaders.
+// Telegram / Telegram Web 13.4.6 sponsored-message cache loaders (74211 / 74219).
+// N1(J) returns a cache wrapper; Remove Ads suppresses only its sendRequest call.
+val Telegram1346GetSponsoredMessagesAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "N1", returnType = "Lu87;", parameters = listOf("J"),
+)
+val Telegram1346GetSponsoredMessagesWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "N1", returnType = "La97;", parameters = listOf("J"),
+)
+
 val Telegram1344GetSponsoredMessagesAndroidFingerprint = Fingerprint(
     definingClass = "Le87;", name = "N1", returnType = "Lb87;", parameters = listOf("J"),
 )
