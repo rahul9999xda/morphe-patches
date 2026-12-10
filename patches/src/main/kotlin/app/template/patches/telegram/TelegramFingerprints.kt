@@ -24,6 +24,43 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // omitted where APK variants differ.
 // ════════════════════════════════════════════════════════════════════════════════
 
+// Telegram / Telegram Web 13.4.6 Anti-Delete DEX profile (74211 / 74219).
+// These are declaration/body-verified candidates only. Anti-Delete compatibility is
+// intentionally NOT enabled until the push-delete callback and downstream notification
+// route are wired and validated as one complete path in both APK variants.
+val Telegram1346ProcessUpdateArrayAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "Y3", returnType = "Z",
+    parameters = listOf("Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z", "I"),
+)
+val Telegram1346ProcessUpdateArrayWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "Y3", returnType = "Z",
+    parameters = listOf("Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z", "I"),
+)
+val Telegram1346DeleteMapGetAndroidFingerprint = Fingerprint(
+    definingClass = "Lud6;", name = "f", returnType = "Ljava/lang/Object;", parameters = listOf("J"),
+)
+val Telegram1346DeleteMapRemoveAndroidFingerprint = Fingerprint(
+    definingClass = "Lud6;", name = "l", returnType = "V", parameters = listOf("J"),
+)
+val Telegram1346DeleteMapGetWebFingerprint = Fingerprint(
+    definingClass = "Lzd6;", name = "f", returnType = "Ljava/lang/Object;", parameters = listOf("J"),
+)
+val Telegram1346DeleteMapRemoveWebFingerprint = Fingerprint(
+    definingClass = "Lzd6;", name = "l", returnType = "V", parameters = listOf("J"),
+)
+val Telegram1346PushRemoteMessageDeleteCallbackAndroidFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/PushListenerController;",
+    name = "lambda\$processRemoteMessage\$5", returnType = "V",
+    parameters = listOf("I", "J", "I"),
+    filters = listOf(methodCall(definingClass = "Lx87;", name = "z4", returnType = "V")),
+)
+val Telegram1346PushRemoteMessageDeleteCallbackWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/PushListenerController;",
+    name = "lambda\$processRemoteMessage\$5", returnType = "V",
+    parameters = listOf("I", "J", "I"),
+    filters = listOf(methodCall(definingClass = "Ld97;", name = "z4", returnType = "V")),
+)
+
 // Telegram / Telegram Web 13.4.6 document audio classifier. K3(Document)Z
 // checks TL_documentAttributeAudio.voice and then the original MIME/attribute rules.
 val Telegram1346DocumentIsMusicAndroidFingerprint = Fingerprint(
