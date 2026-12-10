@@ -25,8 +25,48 @@ import app.template.patches.telegram.TelegramR8CheckPromoInfoInternalWebFingerpr
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.Method
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+
+private fun telegram1346AppUpdateRequestIndex(method: Method): Int? {
+    val instructions = method.implementation?.instructions?.toList() ?: return null
+    val allocations = instructions.indices.filter { index ->
+        val type = (instructions[index] as? ReferenceInstruction)?.reference
+        instructions[index].opcode == Opcode.NEW_INSTANCE &&
+            type?.toString() == "Lorg/telegram/tgnet/TLRPC\$TL_help_getAppUpdate;"
+    }
+    if (allocations.size != 1) return null
+    val requestRegister = (instructions[allocations.single()] as? OneRegisterInstruction)?.registerA
+        ?: return null
+    val calls = instructions.indices.filter { index ->
+        val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+        val registers = instructions[index] as? FiveRegisterInstruction
+        reference?.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
+            reference.name == "sendRequest" &&
+            reference.parameterTypes.map { it.toString() } ==
+                listOf("Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/RequestDelegate;") &&
+            reference.returnType == "I" &&
+            registers?.registerCount == 3 &&
+            registers.registerD == requestRegister &&
+            index > allocations.single() &&
+            instructions.getOrNull(index + 1)?.opcode == Opcode.RETURN_VOID
+    }
+    return calls.singleOrNull()
+}
+
+private val telegram1346UpdateRequestAndroidFingerprint = Fingerprint(
+    definingClass = "Ly84;", name = "u", returnType = "V",
+    parameters = listOf("[Ljava/lang/Object;", "Ljava/lang/Object;"),
+    custom = { method, _ -> telegram1346AppUpdateRequestIndex(method) != null },
+)
+private val telegram1346UpdateRequestWebFingerprint = Fingerprint(
+    definingClass = "La94;", name = "u", returnType = "V",
+    parameters = listOf("[Ljava/lang/Object;", "Ljava/lang/Object;"),
+    custom = { method, _ -> telegram1346AppUpdateRequestIndex(method) != null },
+)
 
 private val sharedConfigIsAppUpdateAvailableFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/SharedConfig;",
@@ -85,6 +125,23 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
     dependsOn(telegramSpoofDependency())
 
     execute {
+        // 13.4.6's update check is one branch inside a multi-task dispatcher.
+        // Suppress only the verified TL_help_getAppUpdate sendRequest invoke;
+        // leave the dispatcher and every unrelated task/request path intact.
+        val current1346UpdateMethods = listOfNotNull(
+            telegram1346UpdateRequestAndroidFingerprint.methodOrNull,
+            telegram1346UpdateRequestWebFingerprint.methodOrNull,
+        )
+        require(current1346UpdateMethods.size <= 1) {
+            "Expected at most one Telegram 13.4.6 update request dispatcher, found ${current1346UpdateMethods.size}"
+        }
+        current1346UpdateMethods.singleOrNull()?.let { method ->
+            val requestIndex = requireNotNull(telegram1346AppUpdateRequestIndex(method)) {
+                "Telegram 13.4.6 TL_help_getAppUpdate sendRequest branch could not be isolated"
+            }
+            method.replaceInstruction(requestIndex, "nop")
+        }
+
         // Do not null Telegram Web's update-response cache. Its h25.run() callback
         // dereferences TL_help_appUpdate.can_not_skip and crashes when this object
         // has been erased. Suppress that update UI runnable instead, while leaving
@@ -179,7 +236,8 @@ val telegramDisableAutoUpdatePatch = bytecodePatch(
                 updateAvailable != null ||
                     sharedConfigSetNewAppVersionAvailableFingerprint.methodOrNull != null ||
                     telegram1343WebUpdateRunnableFingerprint.methodOrNull != null ||
-                    current1344WebUpdateMethod != null
+                    current1344WebUpdateMethod != null ||
+                    current1346UpdateMethods.isNotEmpty()
             ) {
                 "Missing current Telegram update-cache and update UI hooks"
             }

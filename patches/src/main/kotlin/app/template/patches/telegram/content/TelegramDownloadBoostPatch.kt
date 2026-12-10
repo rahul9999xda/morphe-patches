@@ -1,5 +1,7 @@
 package app.template.patches.telegram.content
 
+import app.morphe.patcher.Fingerprint
+import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
@@ -20,6 +22,25 @@ import app.template.patches.telegram.TelegramR8FileLoadOperationUpdateParamsNorm
 import app.template.patches.telegram.TelegramR8FileLoadOperationUpdateParamsWebFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 
+private val telegram1346FileLoadOperationUpdateParamsAndroidFingerprint = Fingerprint(
+    definingClass = "Lj74;", name = "r", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(definingClass = "Lj74;", name = "n", type = "I", opcode = Opcode.IPUT),
+        fieldAccess(definingClass = "Lj74;", name = "o", type = "B", opcode = Opcode.IPUT_BYTE),
+        fieldAccess(definingClass = "Lj74;", name = "p", type = "B", opcode = Opcode.IPUT_BYTE),
+        fieldAccess(definingClass = "Lj74;", name = "q", type = "I", opcode = Opcode.IPUT),
+    ),
+)
+private val telegram1346FileLoadOperationUpdateParamsWebFingerprint = Fingerprint(
+    definingClass = "Ll74;", name = "r", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(definingClass = "Ll74;", name = "n", type = "I", opcode = Opcode.IPUT),
+        fieldAccess(definingClass = "Ll74;", name = "o", type = "B", opcode = Opcode.IPUT_BYTE),
+        fieldAccess(definingClass = "Ll74;", name = "p", type = "B", opcode = Opcode.IPUT_BYTE),
+        fieldAccess(definingClass = "Ll74;", name = "q", type = "I", opcode = Opcode.IPUT),
+    ),
+)
+
 @Suppress("unused")
 val telegramDownloadBoostPatch = bytecodePatch(
     name = "Download speed boost",
@@ -29,6 +50,11 @@ val telegramDownloadBoostPatch = bytecodePatch(
     dependsOn(telegramSpoofDependency())
 
     execute {
+        val current1346AndroidMethod = telegram1346FileLoadOperationUpdateParamsAndroidFingerprint.methodOrNull
+        val current1346WebMethod = telegram1346FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
+        require(listOfNotNull(current1346AndroidMethod, current1346WebMethod).size <= 1) {
+            "Expected at most one Telegram 13.4.6 FileLoadOperation.updateParams()V profile"
+        }
         val current1344AndroidMethod = Telegram1344FileLoadOperationUpdateParamsAndroidFingerprint.methodOrNull
         val current1344WebMethod = Telegram1344FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
         val current1343AndroidMethod = Telegram1343FileLoadOperationUpdateParamsAndroidFingerprint.methodOrNull
@@ -42,7 +68,7 @@ val telegramDownloadBoostPatch = bytecodePatch(
             Telegram1340FileLoadOperationUpdateParamsNormalFingerprint.methodOrNull
         val current1340WebMethod =
             Telegram1340FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
-        val currentR8Method = current1344AndroidMethod ?: current1344WebMethod ?: current1343AndroidMethod ?: current1343WebMethod ?: current1342Method ?: current1341AndroidMethod ?: current1341WebMethod ?: current1340AndroidMethod ?: current1340WebMethod
+        val currentR8Method = current1346AndroidMethod ?: current1346WebMethod ?: current1344AndroidMethod ?: current1344WebMethod ?: current1343AndroidMethod ?: current1343WebMethod ?: current1342Method ?: current1341AndroidMethod ?: current1341WebMethod ?: current1340AndroidMethod ?: current1340WebMethod
             ?: Telegram1331FileLoadOperationUpdateParamsFingerprint.methodOrNull
             ?: TelegramR8FileLoadOperationUpdateParamsNormalFingerprint.methodOrNull
             ?: TelegramR8FileLoadOperationUpdateParamsWebFingerprint.methodOrNull
@@ -57,7 +83,7 @@ val telegramDownloadBoostPatch = bytecodePatch(
                 it.opcode == Opcode.RETURN_VOID
             }
             require(returnIndex >= 0) { "R8 FileLoadOperation.updateParams has no RETURN_VOID" }
-            if (targetMethod.definingClass in setOf("Lv64;", "Lw64;", "Lf64;", "Li54;", "Lj54;", "Lg05;", "Lm25;")) {
+            if (targetMethod.definingClass in setOf("Lj74;", "Ll74;", "Lv64;", "Lw64;", "Lf64;", "Li54;", "Lj54;", "Lg05;", "Lm25;")) {
                 require(targetMethod.accessFlags and 0x8 == 0) {
                     "Current FileLoadOperation.updateParams must be an instance method"
                 }
@@ -70,7 +96,8 @@ val telegramDownloadBoostPatch = bytecodePatch(
             }
             val owner = targetMethod.definingClass.toString()
             val overrides = when {
-                current1344AndroidMethod != null || current1344WebMethod != null || current1343AndroidMethod != null || current1343WebMethod != null || current1342Method != null || current1341AndroidMethod != null || current1341WebMethod != null ||
+                current1346AndroidMethod != null || current1346WebMethod != null ||
+                    current1344AndroidMethod != null || current1344WebMethod != null || current1343AndroidMethod != null || current1343WebMethod != null || current1342Method != null || current1341AndroidMethod != null || current1341WebMethod != null ||
                     current1340AndroidMethod != null || current1340WebMethod != null -> """
                     const/high16 v0, 0x100000
                     iput v0, p0, $owner->n:I
