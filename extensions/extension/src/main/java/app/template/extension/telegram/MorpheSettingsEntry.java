@@ -635,8 +635,11 @@ public final class MorpheSettingsEntry {
                 throw new IllegalStateException("Morphe Settings row icon ImageView is unavailable");
             }
             ImageView icon = (ImageView) value;
-            // Keep the bundled Morphe drawable selected by nativeSettingsIconResourceId().
-            // Only remove Telegram's generic row tint after updateColors().
+            // updateColors() may replace or retint the host drawable. Re-select the
+            // exact Morphe resource after that call, then remove any inherited tint.
+            // This is guarded by the reserved Morphe row ID above, so native rows
+            // and Telegram's normal icon rendering remain untouched.
+            icon.setImageResource(nativeSettingsIconResourceId());
             icon.setImageTintList(null);
             icon.clearColorFilter();
             android.util.Log.i("MorpheSettingsEntry",
