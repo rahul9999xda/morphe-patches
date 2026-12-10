@@ -516,7 +516,7 @@ val telegramAntiDeletePatch = bytecodePatch(
                     }
                     index
                 }
-                else -> error("Expected one Web or two legacy push notification calls; found ${notificationCallIndexes.size}")
+                else -> error("Expected one or two push notification calls; found ${notificationCallIndexes.size}")
             }
             // The target is invoke-virtual (35c), a three-code-unit instruction. Keep its
             // exact width when suppressing the delete-only callback: collapsing it to a

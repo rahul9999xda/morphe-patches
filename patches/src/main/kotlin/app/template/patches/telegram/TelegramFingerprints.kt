@@ -127,7 +127,7 @@ val Telegram1346PushRemoteMessageDeleteCallbackWebFingerprint = Fingerprint(
 // not the lambda$processRemoteMessage$5 callback above (which only dispatches z4).
 // The parser queues NotificationController.M(deleteMap, mode) and then calls
 // MessagesController.a0(dialogId, date, messageIds). Both calls are present in
-// Android and Web 13.4.6 and are used as anchors for the next Anti-Delete stage.
+// Android and Web 13.4.6 and are validated by the current Anti-Delete patch.
 val Telegram1346PushRemoteMessageDeleteParserAndroidFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/PushListenerController;",
     name = "lambda\$processRemoteMessage\$6", returnType = "V",
