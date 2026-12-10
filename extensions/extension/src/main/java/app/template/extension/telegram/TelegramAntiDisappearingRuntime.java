@@ -21,11 +21,24 @@ public final class TelegramAntiDisappearingRuntime {
 
     /** Telegram 13.4.6 Android/Web stores the active MessageObject in g0; l4() classifies expiring media. */
     public static void runTelegramSecretMediaCloseCallback1346Android(Object viewer, Runnable callback) {
-        run(viewer, callback, "g0", "l4", "Telegram Android 13.4.6");
+        // The 13.4.6 o1 callback's case-7 Runnable sets destroyTime and sends
+        // the normal x3/y3 opened mark. Run it unchanged; local expiry is handled
+        // by the scoped storage hook below.
+        runStockCallback(callback, "Telegram Android 13.4.6");
     }
 
     public static void runTelegramSecretMediaCloseCallback1346Web(Object viewer, Runnable callback) {
-        run(viewer, callback, "g0", "l4", "Telegram Web 13.4.6");
+        runStockCallback(callback, "Telegram Web 13.4.6");
+    }
+
+    private static void runStockCallback(Runnable callback, String profile) {
+        if (callback == null) return;
+        try {
+            callback.run();
+        } catch (Throwable error) {
+            android.util.Log.e(TAG, profile + " stock timed-media callback failed", error);
+            throw error;
+        }
     }
 
     /** Telegram 13.4.4 Android/Web stores the active MessageObject in g0; l4() classifies expiring media. */
