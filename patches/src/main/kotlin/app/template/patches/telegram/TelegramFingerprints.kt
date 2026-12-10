@@ -836,19 +836,9 @@ val Telegram1346ChannelSwitchCompletionAndroidFingerprint = Fingerprint(
         ),
     ),
 )
-val Telegram1346ChannelSwitchCompletionWebFingerprint = Fingerprint(
-    definingClass = "Lvr1;", name = "G4", returnType = "V", parameters = emptyList(),
-    filters = listOf(
-        string("pulled"),
-        string("dialog_filter_id"),
-        string("dialog_folder_id"),
-        methodCall(
-            definingClass = "Landroid/os/BaseBundle;",
-            name = "putBoolean", returnType = "V",
-            parameters = listOf("Ljava/lang/String;", "Z"),
-        ),
-    ),
-)
+// Android and Web 13.4.6 use the same R8 owner, descriptor and method body.
+val Telegram1346ChannelSwitchCompletionWebFingerprint =
+    Telegram1346ChannelSwitchCompletionAndroidFingerprint
 
 // Telegram / Telegram Web 13.4.6 Stories read-receipt sender (builds 74211 / 74219).
 // The sender also updates local max_read_id and story notification state. The patch
