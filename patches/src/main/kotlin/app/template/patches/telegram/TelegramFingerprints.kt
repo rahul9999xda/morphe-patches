@@ -3224,6 +3224,25 @@ val Telegram1346SendTypingWebFingerprint = Fingerprint(
     parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
 )
 
+// Telegram / Telegram Web 13.4.6 screenshot action dispatchers (74211 / 74219).
+// These are action-processing methods; only the network request invoke is removed.
+val Telegram1346ScreenshotNotificationAndroidFingerprint = Fingerprint(
+    definingClass = "Lh4a;", name = "j0", returnType = "Z",
+    parameters = listOf("J", "Ls07;", "Z"),
+    filters = listOf(methodCall(
+        definingClass = "Lh4a;", name = "M", returnType = "V",
+        parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Ls07;", "Ljava/lang/String;", "Lt3a;", "Ljava/lang/Object;", "Ljava/util/HashMap;", "Z"),
+    )),
+)
+val Telegram1346ScreenshotNotificationWebFingerprint = Fingerprint(
+    definingClass = "Lh5a;", name = "j0", returnType = "Z",
+    parameters = listOf("J", "Lw07;", "Z"),
+    filters = listOf(methodCall(
+        definingClass = "Lh5a;", name = "M", returnType = "V",
+        parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Lw07;", "Ljava/lang/String;", "Lt4a;", "Ljava/lang/Object;", "Ljava/util/HashMap;", "Z"),
+    )),
+)
+
 val Telegram1344SendTypingAndroidFingerprint = Fingerprint(
     definingClass = "Le87;", name = "Q4", returnType = "Z",
     parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
