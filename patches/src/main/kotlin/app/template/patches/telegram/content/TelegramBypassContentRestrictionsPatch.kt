@@ -12,6 +12,8 @@ import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.Telegram1346ChatNoForwardsAndroidFingerprint
 import app.template.patches.telegram.Telegram1346ChatNoForwardsWebFingerprint
+import app.template.patches.telegram.Telegram1346UserFullNoForwardsAndroidFingerprint
+import app.template.patches.telegram.Telegram1346UserFullNoForwardsWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.Telegram1344ChatNoForwardsAndroidFingerprint
 import app.template.patches.telegram.Telegram1344ChatNoForwardsWebFingerprint
@@ -122,6 +124,8 @@ val telegramBypassContentRestrictionsPatch = bytecodePatch(
         val currentR8Methods = listOf(
             Telegram1346ChatNoForwardsAndroidFingerprint,
             Telegram1346ChatNoForwardsWebFingerprint,
+            Telegram1346UserFullNoForwardsAndroidFingerprint,
+            Telegram1346UserFullNoForwardsWebFingerprint,
             Telegram1344ChatNoForwardsAndroidFingerprint,
             Telegram1344ChatNoForwardsWebFingerprint,
             Telegram1344UserFullNoForwardsAndroidFingerprint,

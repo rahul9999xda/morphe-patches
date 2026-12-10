@@ -35,6 +35,15 @@ val Telegram1346ChatNoForwardsWebFingerprint = Fingerprint(
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Chat;"),
 )
 
+val Telegram1346UserFullNoForwardsAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "Q2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$UserFull;"),
+)
+val Telegram1346UserFullNoForwardsWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "Q2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$UserFull;"),
+)
+
 // Telegram / Telegram Web 13.4.6 Anti-Delete DEX profile (74211 / 74219).
 // These are declaration/body-verified candidates only. Anti-Delete compatibility is
 // intentionally NOT enabled until the push-delete callback and downstream notification
