@@ -390,7 +390,7 @@
     },
     {
       "name": "Disable channel switching",
-      "description": "Currently a compatibility-safe no-op: the channel-switch gesture target still needs a verified implementation.",
+      "description": "Disables the pull-down gesture that switches to another unread channel.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
