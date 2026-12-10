@@ -37,7 +37,9 @@ public final class TelegramAntiDisappearingRuntime {
             callback.run();
         } catch (Throwable error) {
             android.util.Log.e(TAG, profile + " stock timed-media callback failed", error);
-            throw error;
+            if (error instanceof RuntimeException) throw (RuntimeException) error;
+            if (error instanceof Error) throw (Error) error;
+            throw new RuntimeException(error);
         }
     }
 
