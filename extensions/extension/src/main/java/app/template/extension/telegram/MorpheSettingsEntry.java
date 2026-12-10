@@ -201,6 +201,23 @@ public final class MorpheSettingsEntry {
     private static final int SETTINGS_ROW_ID = 0x4d4f5250;
 
     /** Native Telegram Settings-page row metadata and click bridge. */
+    private static final java.util.Map<Object, Integer> NATIVE_PROFILE_SETTINGS_ROW_INDICES =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<Object, Integer>());
+
+    /** Tracks the injected ProfileActivity row position without adding host fields. */
+    public static void setNativeProfileSettingsRowIndex(Object profileActivity, int index) {
+        if (profileActivity == null) return;
+        if (index < 0) NATIVE_PROFILE_SETTINGS_ROW_INDICES.remove(profileActivity);
+        else NATIVE_PROFILE_SETTINGS_ROW_INDICES.put(profileActivity, Integer.valueOf(index));
+    }
+
+    /** Returns -1 when the current ProfileActivity does not contain the Morphe row. */
+    public static int nativeProfileSettingsRowIndex(Object profileActivity) {
+        if (profileActivity == null) return -1;
+        Integer index = NATIVE_PROFILE_SETTINGS_ROW_INDICES.get(profileActivity);
+        return index == null ? -1 : index.intValue();
+    }
+
     public static int nativeSettingsRowId() {
         return SETTINGS_ROW_ID;
     }
