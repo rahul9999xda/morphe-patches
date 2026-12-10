@@ -59,6 +59,7 @@ public final class TelegramAntiDisappearingRuntime {
 
         Object message = null;
         boolean classifierResult = false;
+        boolean receivedMessage = false;
         try {
             Field messageField = findField(viewer.getClass(), messageFieldName);
             if (messageField == null) {
@@ -70,6 +71,16 @@ public final class TelegramAntiDisappearingRuntime {
             if (message == null) {
                 android.util.Log.w(TAG, profile + " active MessageObject was null in " + messageFieldName);
             } else {
+                Method outgoing = findMethod(message.getClass(), "O3");
+                if (outgoing == null) {
+                    android.util.Log.w(TAG, profile + " outgoing-state classifier not found; leaving expiry stock");
+                    return false;
+                }
+                receivedMessage = !Boolean.TRUE.equals(outgoing.invoke(message));
+                if (!receivedMessage) {
+                    android.util.Log.i(TAG, profile + " outgoing timed media remains stock");
+                    return false;
+                }
                 Method classifier = findMethod(message.getClass(), classifierMethodName);
                 if (classifier == null) {
                     android.util.Log.w(TAG, profile + " classifier not found: "
@@ -102,7 +113,7 @@ public final class TelegramAntiDisappearingRuntime {
         boolean chatTimer = ttlPeriod > 0L;
         boolean mediaTimer = mediaTtlSeconds > 0L;
         boolean mediaOnlyTimer = mediaTimer && !chatTimer;
-        boolean protectedMedia = classifierResult || mediaTimer;
+        boolean protectedMedia = receivedMessage && (classifierResult || mediaTimer);
         android.util.Log.i(TAG, profile + " expiry classification: isSecretMedia=" + classifierResult
                 + ", chat.ttl_period=" + ttlPeriod + ", media.ttl_seconds=" + mediaTtlSeconds
                 + ", mediaOnlyTimer=" + mediaOnlyTimer + ", protected=" + protectedMedia);
