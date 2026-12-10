@@ -68,7 +68,7 @@ Releases and test builds are produced through the repository's configured build 
 | **Bypass content restrictions** | Allows saving and forwarding content from restricted channels, chats, and users. |
 | **Bypass integrity check** | Spoofs certificate fingerprint and SafetyNet results so login works on patched APK. |
 | **Disable auto-update** | Disables Telegram update availability, update-version storage and proxy sponsor-channel insertion. |
-| **Disable channel switching** | Currently a compatibility-safe no-op: the channel-switch gesture target still needs a verified implementation. |
+| **Disable channel switching** | Disables the pull-down gesture that switches to another unread channel. |
 | **Disable telemetry and analytics** | Disables Firebase Analytics and Crashlytics collection where bundled and blocks app telemetry logging entry points. |
 | **Download speed boost** | Increases download chunk size to 1 MB and max concurrent requests to 12. |
 | **Hide Stories read status** | Prevents the client from processing and sending Stories read receipts. |
