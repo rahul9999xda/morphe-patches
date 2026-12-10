@@ -49,6 +49,8 @@ public final class MorpheForwardingRuntime {
     private static final int PROFILE_TELEGRAM_WEB_1343 = 9;
     private static final int PROFILE_TELEGRAM_ANDROID_1344 = 10;
     private static final int PROFILE_TELEGRAM_WEB_1344 = 11;
+    private static final int PROFILE_TELEGRAM_ANDROID_1346 = 12;
+    private static final int PROFILE_TELEGRAM_WEB_1346 = 13;
 
     private static final ArrayList<Object> OBSERVERS = new ArrayList<>();
     private static final Set<Integer> REGISTERED_ACCOUNTS = new HashSet<>();
@@ -93,7 +95,8 @@ public final class MorpheForwardingRuntime {
                 && profile != PROFILE_TELEGRAM_ANDROID_1341 && profile != PROFILE_TELEGRAM_WEB_1341
                 && profile != PROFILE_TELEGRAM_ANDROID_1342 && profile != PROFILE_TELEGRAM_WEB_1342
                 && profile != PROFILE_TELEGRAM_ANDROID_1343 && profile != PROFILE_TELEGRAM_WEB_1343
-                && profile != PROFILE_TELEGRAM_ANDROID_1344 && profile != PROFILE_TELEGRAM_WEB_1344) {
+                && profile != PROFILE_TELEGRAM_ANDROID_1344 && profile != PROFILE_TELEGRAM_WEB_1344
+                && profile != PROFILE_TELEGRAM_ANDROID_1346 && profile != PROFILE_TELEGRAM_WEB_1346) {
             installInternal(PROFILE_LEGACY, application);
             return;
         }
@@ -1349,6 +1352,20 @@ public final class MorpheForwardingRuntime {
                     "org.telegram.messenger.a", "b", "fj7", "bj7", "f", "a", 1, 4,
                     "k", "v", "p5", "", "", "j3a", "B", "p0", "q27", "",
                     "i5", "a", "Z", "h3a", "e07", "b0", false);
+            // Telegram 13.4.6 exact DEX profiles (Android 74211 / Web 74219):
+            // NotificationCenter=tk7/zk7, delegates=pk7/vk7; getInstance=f,
+            // addObserver=a, didReceivedNewMessages event=1. MessageObject=s07/w07;
+            // SendMessagesHelper=h4a/h5a; singleton=B, native forward=p0, native copy=b0,
+            // enqueue=q0, text composer=Z, options=d37/i37. AccountInstance=h5/i5.
+            // Keep FORWARD and COPY on Telegram's distinct native entry points.
+            if (id == PROFILE_TELEGRAM_ANDROID_1346) return new RuntimeProfile(true,
+                    "org.telegram.messenger.a", "b", "tk7", "pk7", "f", "a", 1, 4,
+                    "k", "v", "w", "", "", "h4a", "B", "p0", "d37", "",
+                    "h5", "a", "Z", "f4a", "s07", "b0", false);
+            if (id == PROFILE_TELEGRAM_WEB_1346) return new RuntimeProfile(true,
+                    "org.telegram.messenger.a", "b", "zk7", "vk7", "f", "a", 1, 4,
+                    "k", "v", "w", "", "", "h5a", "B", "p0", "i37", "",
+                    "i5", "a", "Z", "f5a", "w07", "b0", false);
             // Telegram 13.4.3 exact DEX profiles (Android 74031 / Web 74039):
             // NotificationCenter xi7/fj7, delegates ti7/bj7; getInstance=f,
             // addObserver=a, post=k, event=didReceivedNewMessages (1).
