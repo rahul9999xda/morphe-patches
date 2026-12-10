@@ -85,6 +85,10 @@ private val isPeerNoForwardsFingerprint = Fingerprint(
     parameters = listOf("J"),
 )
 
+// Only patch application-level restriction reads. The same fields are read by
+// generated TLRPC serializers (serializeToStream), where changing the value would
+// silently rewrite protocol objects sent back to Telegram. Keep those wire-format
+// reads untouched; the controller gates and UI/forwarding readers below are enough.
 private val messageNoForwardsReadFingerprint = Fingerprint(
     filters = listOf(
         fieldAccess(
@@ -94,6 +98,10 @@ private val messageNoForwardsReadFingerprint = Fingerprint(
             opcode = Opcode.IGET_BOOLEAN,
         ),
     ),
+    custom = { method, _ ->
+        !method.definingClass.startsWith("Lorg/telegram/tgnet/") &&
+            method.name != "serializeToStream"
+    },
 )
 
 private val chatNoForwardsReadFingerprint = Fingerprint(
@@ -105,6 +113,10 @@ private val chatNoForwardsReadFingerprint = Fingerprint(
             opcode = Opcode.IGET_BOOLEAN,
         ),
     ),
+    custom = { method, _ ->
+        !method.definingClass.startsWith("Lorg/telegram/tgnet/") &&
+            method.name != "serializeToStream"
+    },
 )
 
 @Suppress("unused")
