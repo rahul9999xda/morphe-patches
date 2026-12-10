@@ -819,6 +819,37 @@ val SendScreenshotMessageSecretFingerprint = Fingerprint(
     ),
 )
 
+// Telegram / Telegram Web 13.4.6 pull-down channel-switch completion handler.
+// DEX audit: vr1.G4()V consumes the selected unread dialog and creates the replacement
+// ChatActivity with Bundle key "pulled". Its only call sites are rn1.onTouchEvent()
+// and the matching rn1 Runnable completion callback; both are pull-down gesture paths.
+val Telegram1346ChannelSwitchCompletionAndroidFingerprint = Fingerprint(
+    definingClass = "Lvr1;", name = "G4", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        string("pulled"),
+        string("dialog_filter_id"),
+        string("dialog_folder_id"),
+        methodCall(
+            definingClass = "Landroid/os/BaseBundle;",
+            name = "putBoolean", returnType = "V",
+            parameters = listOf("Ljava/lang/String;", "Z"),
+        ),
+    ),
+)
+val Telegram1346ChannelSwitchCompletionWebFingerprint = Fingerprint(
+    definingClass = "Lvr1;", name = "G4", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        string("pulled"),
+        string("dialog_filter_id"),
+        string("dialog_folder_id"),
+        methodCall(
+            definingClass = "Landroid/os/BaseBundle;",
+            name = "putBoolean", returnType = "V",
+            parameters = listOf("Ljava/lang/String;", "Z"),
+        ),
+    ),
+)
+
 // Telegram / Telegram Web 13.4.6 Stories read-receipt sender (builds 74211 / 74219).
 // The sender also updates local max_read_id and story notification state. The patch
 // suppresses only the ConnectionsManager.sendRequest call, preserving those local updates.
