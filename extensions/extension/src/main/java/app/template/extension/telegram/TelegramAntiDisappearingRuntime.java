@@ -129,11 +129,11 @@ public final class TelegramAntiDisappearingRuntime {
 
     /** Do not start the timer or send an opened mark for received timed media in ordinary chats. */
     public static boolean holdAndroid(Object message) {
-        return holdReceivedTimedMedia(message, "gb3", "Telegram Android 13.4.4");
+        return holdReceivedTimedMedia(message, "gb3", "Telegram Android 13.4.4", true);
     }
 
     public static boolean holdWeb(Object message) {
-        return holdReceivedTimedMedia(message, "db3", "Telegram Web 13.4.4");
+        return holdReceivedTimedMedia(message, "db3", "Telegram Web 13.4.4", true);
     }
 
     /** 13.4.6 profiles use their current MessageObject and encrypted-dialog owners. */
