@@ -819,6 +819,48 @@ val SendScreenshotMessageSecretFingerprint = Fingerprint(
     ),
 )
 
+// Telegram / Telegram Web 13.4.6 Stories read-receipt sender (builds 74211 / 74219).
+// The sender also updates local max_read_id and story notification state. The patch
+// suppresses only the ConnectionsManager.sendRequest call, preserving those local updates.
+val Telegram1346StoriesReadReceiptAndroidFingerprint = Fingerprint(
+    definingClass = "Lp1b;", name = "X", returnType = "Z",
+    parameters = listOf(
+        "Lorg/telegram/tgnet/tl/TL_stories\$PeerStories;",
+        "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;",
+        "Z",
+    ),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/tl/TL_stories\$TL_stories_readStories;",
+            name = "<init>", returnType = "V", parameters = emptyList(),
+        ),
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
+val Telegram1346StoriesReadReceiptWebFingerprint = Fingerprint(
+    definingClass = "Lp2b;", name = "X", returnType = "Z",
+    parameters = listOf(
+        "Lorg/telegram/tgnet/tl/TL_stories\$PeerStories;",
+        "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;",
+        "Z",
+    ),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/tl/TL_stories\$TL_stories_readStories;",
+            name = "<init>", returnType = "V", parameters = emptyList(),
+        ),
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
+
 // ─── Stories hide-read receipt flow: current targets ─────────────────────────
 // Instruction sequence verified in Telegram 13.1.1 build 72371, Web 13.1.1 build 72379,
 // Each method accepts (PeerStories, StoryItem, boolean), returns boolean, then calls
