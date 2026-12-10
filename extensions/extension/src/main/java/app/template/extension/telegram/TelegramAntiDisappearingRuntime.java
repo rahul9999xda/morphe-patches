@@ -217,6 +217,10 @@ public final class TelegramAntiDisappearingRuntime {
         if (runnable == null) return false;
         try {
             long dialogId = readNumber(runnable, "c");
+            if (dialogId == 0L) {
+                android.util.Log.w(TAG, profile + " storage runnable had no valid dialog id; leaving cleanup stock");
+                return false;
+            }
             if (isEncryptedDialog(dialogId, dialogClass, runnable.getClass().getClassLoader())) {
                 android.util.Log.i(TAG, profile + " secret-chat storage cleanup remains stock; dialog=" + dialogId);
                 return false;
@@ -254,7 +258,9 @@ public final class TelegramAntiDisappearingRuntime {
             if (owner == null || dialogMethod == null) return;
             long dialogId = ((Number) dialogMethod.invoke(message)).longValue();
             long messageId = readNumber(owner, "id");
-            if (messageId != 0L) RETAINED_TIMED_MEDIA.add(dialogId + ":" + messageId);
+            if (dialogId != 0L && messageId != 0L) {
+                RETAINED_TIMED_MEDIA.add(dialogId + ":" + messageId);
+            }
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Could not record timed-media retention key", error);
         }
