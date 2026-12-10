@@ -100,7 +100,7 @@ val telegramAntiScreenshotNotificationPatch = bytecodePatch(
                 val index = requireNotNull(telegram1346ScreenshotDispatchIndex(method)) {
                     "Telegram 13.4.6 Android screenshot notification helper call could not be isolated"
                 }
-                method.addInstructions(index, "nop\\nnop")
+                method.addInstructions(index, "nop\nnop")
                 method.replaceInstruction(index + 2, "nop")
             }
             currentWeb1346 != null -> {
@@ -108,7 +108,7 @@ val telegramAntiScreenshotNotificationPatch = bytecodePatch(
                 val index = requireNotNull(telegram1346ScreenshotDispatchIndex(method)) {
                     "Telegram Web 13.4.6 screenshot notification helper call could not be isolated"
                 }
-                method.addInstructions(index, "nop\\nnop")
+                method.addInstructions(index, "nop\nnop")
                 method.replaceInstruction(index + 2, "nop")
             }
             currentAndroid1344 != null -> {
