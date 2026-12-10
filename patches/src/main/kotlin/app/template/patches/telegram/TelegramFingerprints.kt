@@ -86,9 +86,9 @@ val Telegram1346UserFullNoForwardsWebFingerprint = Fingerprint(
 )
 
 // Telegram / Telegram Web 13.4.6 Anti-Delete DEX profile (74211 / 74219).
-// These are declaration/body-verified candidates only. Anti-Delete compatibility is
-// intentionally NOT enabled until the push-delete callback and downstream notification
-// route are wired and validated as one complete path in both APK variants.
+// These are declaration/body-verified 13.4.6 cloud-delete and push-delete routes.
+// Patch-time guards validate the two delete-list append sites, map/key register pairs,
+// push notification and storage callbacks, and the secret-chat pending-delete queue.
 val Telegram1346ProcessUpdateArrayAndroidFingerprint = Fingerprint(
     definingClass = "Lx87;", name = "Y3", returnType = "Z",
     parameters = listOf("Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Ljava/util/ArrayList;", "Z", "I"),
@@ -158,6 +158,21 @@ val Telegram1346PushRemoteMessageDeleteParserWebFingerprint = Fingerprint(
             definingClass = "Ld97;", name = "a0", returnType = "V",
             parameters = listOf("J", "J", "Ljava/util/ArrayList;"),
         ),
+    ),
+)
+
+val Telegram1346SecretChatDeleteQueueAndroidFingerprint = Fingerprint(
+    definingClass = "Llu9;", name = "m", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(definingClass = "Llu9;", name = "h", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
+        methodCall(definingClass = "Ljava/util/ArrayList;", name = "clear", returnType = "V", parameters = emptyList()),
+    ),
+)
+val Telegram1346SecretChatDeleteQueueWebFingerprint = Fingerprint(
+    definingClass = "Lkv9;", name = "m", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        fieldAccess(definingClass = "Lkv9;", name = "h", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
+        methodCall(definingClass = "Ljava/util/ArrayList;", name = "clear", returnType = "V", parameters = emptyList()),
     ),
 )
 
