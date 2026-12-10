@@ -152,8 +152,8 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
     // entry hooks only record the message key; the storage worker is the sole
     // suppression point, where only tracked IDs are removed from its delete batch.
     val record = if (current1346) track else hold
-    injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
-    injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
+    injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, record, true)
+    injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, record, true)
     injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
     injectStorageCleanup(
         empty,
