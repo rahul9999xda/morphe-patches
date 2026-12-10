@@ -5,7 +5,11 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.bytecodePatch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
+import app.template.patches.telegram.Telegram1346SendTypingAndroidFingerprint
+import app.template.patches.telegram.Telegram1346SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1344SendTypingAndroidFingerprint
 import app.template.patches.telegram.Telegram1344SendTypingWebFingerprint
 import app.template.patches.telegram.Telegram1343SendTypingAndroidFingerprint
@@ -42,17 +46,21 @@ private val sendTypingActionFingerprint = Fingerprint(
 @Suppress("unused")
 val telegramHideTypingPatch = bytecodePatch(
     name = "Hide typing indicator",
-    description = "Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.4.4, 13.4.3 and supported legacy builds.",
+    description = "Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.4.6, 13.4.4, 13.4.3 and supported legacy builds.",
 ) {
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
+        TELEGRAM_1346_COMPATIBILITY,
+        TELEGRAM_WEB_1346_COMPATIBILITY,
     )
     dependsOn(telegramSpoofDependency())
 
     execute {
         val currentR8Method =
-            Telegram1344SendTypingAndroidFingerprint.methodOrNull
+            Telegram1346SendTypingAndroidFingerprint.methodOrNull
+                ?: Telegram1346SendTypingWebFingerprint.methodOrNull
+                ?: Telegram1344SendTypingAndroidFingerprint.methodOrNull
                 ?: Telegram1344SendTypingWebFingerprint.methodOrNull
                 ?: Telegram1343SendTypingAndroidFingerprint.methodOrNull
                 ?: Telegram1343SendTypingWebFingerprint.methodOrNull

@@ -3213,6 +3213,17 @@ val Telegram1344UserFullNoForwardsWebFingerprint = Fingerprint(
 )
 
 // Telegram / Telegram Web 13.4.4 sendTyping dispatchers.
+// Telegram / Telegram Web 13.4.6 sendTyping dispatcher (builds 74211 / 74219).
+// Both APKs declare the same parameter/return signature but use different owners.
+val Telegram1346SendTypingAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "R4", returnType = "Z",
+    parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
+)
+val Telegram1346SendTypingWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "R4", returnType = "Z",
+    parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
+)
+
 val Telegram1344SendTypingAndroidFingerprint = Fingerprint(
     definingClass = "Le87;", name = "Q4", returnType = "Z",
     parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
