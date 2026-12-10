@@ -359,7 +359,7 @@ val telegramAntiDisappearingMediaPatch = bytecodePatch(
         // retains the older suppression behavior.
         closeMethod.replaceInstruction(callbackIndex, replacement)
 
-        // The viewer-close guard alone cannot stop timer start, server-open marks, or storage cleanup.
+        // 13.4.6 records the message before the stock timer/read lifecycle and filters only local DB deletion.
         when {
             current1346Android -> installTelegramTimedMediaRetentionHooks(true, current1346 = true)
             current1346Web -> installTelegramTimedMediaRetentionHooks(false, current1346 = true)
