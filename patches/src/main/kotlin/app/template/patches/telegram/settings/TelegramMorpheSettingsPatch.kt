@@ -737,10 +737,12 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 }
                 val morpheAnchorIndices = builderInstructions.mapIndexedNotNull { index, instruction ->
                     val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                    val registers = instruction as? TwoRegisterInstruction
                     index.takeIf {
                         instruction.opcode == Opcode.IPUT &&
                             reference?.definingClass == profileType &&
-                            reference.name == "m3" && reference.type == "I"
+                            reference.name == "m3" && reference.type == "I" &&
+                            registers?.registerA == 6 && registers.registerB == 0
                     }
                 }
                 require(morpheAnchorIndices.size == 1) {
