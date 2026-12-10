@@ -24,6 +24,17 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 // omitted where APK variants differ.
 // ════════════════════════════════════════════════════════════════════════════════
 
+// Telegram / Telegram Web 13.4.6 restricted-chat predicate. Both methods
+// preserve the null/migrated-chat logic and return the Chat.noforwards bit.
+val Telegram1346ChatNoForwardsAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "m2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Chat;"),
+)
+val Telegram1346ChatNoForwardsWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "m2", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Chat;"),
+)
+
 // Telegram / Telegram Web 13.4.6 Anti-Delete DEX profile (74211 / 74219).
 // These are declaration/body-verified candidates only. Anti-Delete compatibility is
 // intentionally NOT enabled until the push-delete callback and downstream notification
