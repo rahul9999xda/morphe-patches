@@ -142,31 +142,13 @@ public final class TelegramAntiDisappearingRuntime {
 
 
 
-    /** Do not start the timer or send an opened mark for received timed media in ordinary chats. */
-    public static boolean holdAndroid(Object message) {
-        return holdReceivedTimedMedia(message, "gb3", "Telegram Android 13.4.4", true);
-    }
-
-    public static boolean holdWeb(Object message) {
-        return holdReceivedTimedMedia(message, "db3", "Telegram Web 13.4.4", true);
-    }
-
-    /** 13.4.6 profiles use their current MessageObject and encrypted-dialog owners. */
-    public static boolean holdAndroid1346(Object message) {
-        return holdReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6", true);
-    }
-
-    public static boolean holdWeb1346(Object message) {
-        return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6", true);
-    }
-
     /** Record the incoming timed message but let Telegram send its normal opened/read marks. */
     public static boolean trackAndroid1346(Object message) {
-        return holdReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6", false);
+        return trackReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6");
     }
 
     public static boolean trackWeb1346(Object message) {
-        return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6", false);
+        return trackReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6");
     }
 
     public static boolean keepStoredAndroid1346(Object runnable) {
@@ -177,17 +159,8 @@ public final class TelegramAntiDisappearingRuntime {
         return keepStoredTimedMedia(runnable, "ib3", "Telegram Web 13.4.6");
     }
 
-    /** Skip the local expired-media cleanup for ordinary chats; secret chats stay stock. */
-    public static boolean keepStoredAndroid(long dialogId) {
-        return keepStoredTimedMedia(dialogId, "gb3", "Telegram Android 13.4.4");
-    }
-
-    public static boolean keepStoredWeb(long dialogId) {
-        return keepStoredTimedMedia(dialogId, "db3", "Telegram Web 13.4.4");
-    }
-
-    private static boolean holdReceivedTimedMedia(Object message, String dialogClass,
-                                                   String profile, boolean suppressStockAction) {
+    private static boolean trackReceivedTimedMedia(Object message, String dialogClass,
+                                                    String profile) {
         if (message == null) return false;
         try {
             Field owner = findField(message.getClass(), "k");
@@ -213,9 +186,8 @@ public final class TelegramAntiDisappearingRuntime {
                 return false;
             }
             rememberRetainedTimedMedia(message);
-            android.util.Log.i(TAG, profile + " recorded received timed media; suppressStockAction="
-                    + suppressStockAction + ", dialog=" + dialogId);
-            return suppressStockAction;
+            android.util.Log.i(TAG, profile + " recorded received timed media; dialog=" + dialogId);
+            return false;
         } catch (Throwable error) {
             android.util.Log.w(TAG, profile + " timed-media classification failed; leaving stock behavior", error);
             return false;
@@ -286,20 +258,6 @@ public final class TelegramAntiDisappearingRuntime {
             }
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Could not record timed-media retention key", error);
-        }
-    }
-
-    private static boolean keepStoredTimedMedia(long dialogId, String dialogClass, String profile) {
-        try {
-            if (isEncryptedDialog(dialogId, dialogClass, Thread.currentThread().getContextClassLoader())) {
-                android.util.Log.i(TAG, profile + " secret-chat storage cleanup remains stock; dialog=" + dialogId);
-                return false;
-            }
-            android.util.Log.i(TAG, profile + " kept expired timed media in local storage; dialog=" + dialogId);
-            return true;
-        } catch (Throwable error) {
-            android.util.Log.w(TAG, profile + " storage dialog classification failed; leaving cleanup stock", error);
-            return false;
         }
     }
 
