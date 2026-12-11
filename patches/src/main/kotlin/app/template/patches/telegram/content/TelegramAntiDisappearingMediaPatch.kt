@@ -145,9 +145,9 @@ val telegramAntiDisappearingMediaPatch = patch(
 
         // 13.4.6 records the message before the stock timer/read lifecycle and filters only local DB deletion.
         if (current1346Android) {
-            installTelegramTimedMediaRetentionHooks(true, current1346 = true)
+            installTelegramTimedMediaRetentionHooks(true)
         } else {
-            installTelegramTimedMediaRetentionHooks(false, current1346 = true)
+            installTelegramTimedMediaRetentionHooks(false)
         }
     }
 }
