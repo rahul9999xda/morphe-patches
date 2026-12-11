@@ -5,8 +5,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.TelegramPrivacyAppCenterLogFingerprint
-import app.template.patches.telegram.TelegramPrivacyAppCenterStartFingerprint
 import org.w3c.dom.Element
 
 /**
@@ -69,34 +67,11 @@ val telegramDisableAnalyticsPatch = patch(
     description = "Disables Firebase Analytics and Crashlytics collection where bundled and blocks app telemetry logging entry points.",
     default = false,
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(telegramPrivacyManifestPatch)
 
     execute {
-        var patchedTargets = 0
-
-        // Telegram and Telegram Web: these methods were inspected and are already no-op
-        // stubs (return-void). Keep the hooks conditional for fork/version tolerance.
-        TelegramPrivacyAppCenterLogFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "return-void")
-            patchedTargets++
-        }
-        TelegramPrivacyAppCenterStartFingerprint.methodOrNull?.let { method ->
-            method.addInstructions(0, "return-void")
-            patchedTargets++
-        }
-
-        if (patchedTargets == 0) {
-            // Telegram/Web 13.2.1 ship Firebase Messaging/Installations for push and
-            // phone-number verification, but do not bundle Firebase Analytics or
-            // Crashlytics SDK classes and contain no App Center telemetry entry points.
-            // The dependent manifest patch above is therefore the complete, safe action
-            // for these two packages; do not disable shared Firebase Messaging services.
-        }
+        // Telegram 13.4.6 does not bundle Firebase Analytics or Crashlytics
+        // classes; the manifest metadata above is the only applicable change.
     }
 }
