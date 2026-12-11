@@ -1,8 +1,7 @@
 package app.template.patches.telegram.content
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.BytecodePatchContext
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -51,7 +50,7 @@ private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, object
     require(localCount(m) >= 1) { "Timed-media target ${m.definingClass}->${m.name} has no scratch register" }
     val first = m.getInstruction(0)
     val result = if (objectReturn) "const/4 v0, 0x0\nreturn-object v0" else "return-void"
-    m.addInstructionsWithLabels(
+    m.addInstructions(
         0,
         """
             move-object/from16 v0, ${paramRegister(m, parameter)}
@@ -64,7 +63,6 @@ private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, object
     )
 }
 
-context(_: BytecodePatchContext)
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current1346: Boolean = false) {
     val msg = when {
         current1346 && android -> "Ls07;"
