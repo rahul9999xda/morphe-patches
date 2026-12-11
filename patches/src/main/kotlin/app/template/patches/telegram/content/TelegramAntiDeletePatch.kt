@@ -224,26 +224,33 @@ val telegramAntiDeletePatch = patch(
             val pushInstructions = requireNotNull(pushDeleteMethod.implementation) {
                 "PushListenerController remote-message handler has no implementation"
             }.instructions.toList()
-            val notificationCallIndexes = pushInstructions.indices.filter { index ->
+            val allNotificationCallIndexes = pushInstructions.indices.filter { index ->
                 val reference = (pushInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
                 reference?.definingClass == notificationCall.first &&
                     reference.name == notificationCall.second &&
                     reference.parameterTypes == notificationCall.third && reference.returnType == "V"
             }
+            // This method also uses the same callback for a different notification path.
+            // Select the delete-only invocation by proving that its final boolean argument
+            // is loaded as false immediately before the invoke. Do not assume uniqueness
+            // of the method reference and do not suppress the true-flag call.
+            val notificationCallIndexes = allNotificationCallIndexes.filter { index ->
+                val registers = invokeRegisters(pushInstructions[index]) ?: return@filter false
+                val flagRegister = registers.lastOrNull() ?: return@filter false
+                val constant = pushInstructions.getOrNull(index - 1) ?: return@filter false
+                constant.opcode == Opcode.CONST_4 &&
+                    (constant as? OneRegisterInstruction)?.registerA == flagRegister &&
+                    (constant as? NarrowLiteralInstruction)?.narrowLiteral == 0
+            }
             require(notificationCallIndexes.size == 1) {
-                "Expected exactly one Telegram 13.4.6 remote-delete notification callback; found ${notificationCallIndexes.size}"
+                "Expected exactly one Telegram 13.4.6 remote-delete notification callback with false flag; " +
+                    "found ${notificationCallIndexes.size} among ${allNotificationCallIndexes.size} matching calls"
             }
             val messageDeletedNotificationIndex = notificationCallIndexes.single()
             val pushRegisters = invokeRegisters(pushInstructions[messageDeletedNotificationIndex])
                 ?: error("Cannot decode Telegram 13.4.6 push notification callback registers")
             val flagRegister = pushRegisters.lastOrNull()
                 ?: error("Telegram 13.4.6 push notification callback has no flag register")
-            val flagConstant = pushInstructions.getOrNull(messageDeletedNotificationIndex - 1)
-            require(flagConstant?.opcode == Opcode.CONST_4 &&
-                (flagConstant as? OneRegisterInstruction)?.registerA == flagRegister &&
-                (flagConstant as? NarrowLiteralInstruction)?.narrowLiteral == 0) {
-                "Telegram 13.4.6 push delete notification callback is no longer guarded by the audited false flag"
-            }
             // The target is invoke-virtual (35c), a three-code-unit instruction. Keep its
             // exact width when suppressing the delete-only callback: collapsing it to a
             // single nop changes the method's code-unit offsets inside Telegram's large
@@ -344,7 +351,7 @@ val telegramAntiDeletePatch = patch(
                     reference.parameterTypes == notificationCall.third &&
                     reference.returnType == "V"
             }
-            require(remainingDeleteNotificationCalls == notificationCallIndexes.size - 1) {
+            require(remainingDeleteNotificationCalls == allNotificationCallIndexes.size - 1) {
                 "Unexpected notification callback count after Anti-Delete suppression: $remainingDeleteNotificationCalls"
             }
         

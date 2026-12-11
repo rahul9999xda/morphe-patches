@@ -68,99 +68,91 @@ import org.w3c.dom.Element
  */
 
 
-private val morpheSettingsActivityManifestPatch = patch(
-    name = "Register Morphe Settings Activity",
-    description = "Registers the in-app Morphe settings Activity in the target Telegram manifest.",
-    default = false,
-) {
-    execute {
-        document("AndroidManifest.xml").use { doc ->
-            val applications = doc.getElementsByTagName("application")
-            require(applications.length > 0) { "AndroidManifest.xml has no application element" }
-            val application = applications.item(0) as Element
-            val androidNs = "http://schemas.android.com/apk/res/android"
-            val manifest = doc.documentElement
-            fun ensurePermission(name: String) {
-                val permissions = doc.getElementsByTagName("uses-permission")
-                for (i in 0 until permissions.length) {
-                    val permission = permissions.item(i) as? Element ?: continue
-                    if (permission.getAttributeNS(androidNs, "name") == name) return
-                }
-                val permission = doc.createElement("uses-permission")
-                permission.setAttributeNS(androidNs, "android:name", name)
-                manifest.insertBefore(permission, application)
-            }
-            ensurePermission("android.permission.FOREGROUND_SERVICE")
-            ensurePermission("android.permission.FOREGROUND_SERVICE_SPECIAL_USE")
-            ensurePermission("android.permission.POST_NOTIFICATIONS")
-
-            val activityName = "app.template.extension.telegram.MorpheSettingsActivity"
-            var foundActivity = false
-            val children = application.childNodes
-            for (i in 0 until children.length) {
-                val element = children.item(i) as? Element ?: continue
-                if (element.tagName == "activity" &&
-                    element.getAttributeNS(androidNs, "name") == activityName) {
-                    element.setAttributeNS(androidNs, "android:exported", "false")
-                    element.setAttributeNS(androidNs, "android:launchMode", "singleTop")
-                    foundActivity = true
-                    break
-                }
-            }
-            if (!foundActivity) {
-                val activity = doc.createElement("activity")
-                activity.setAttributeNS(androidNs, "android:name", activityName)
-                activity.setAttributeNS(androidNs, "android:exported", "false")
-                activity.setAttributeNS(androidNs, "android:launchMode", "singleTop")
-                application.appendChild(activity)
-            }
-
-            val serviceName = "app.template.extension.telegram.MorpheForwardingKeepAliveService"
-            var keepAliveService: Element? = null
-            val applicationChildren = application.childNodes
-            for (i in 0 until applicationChildren.length) {
-                val element = applicationChildren.item(i) as? Element ?: continue
-                if (element.tagName == "service" &&
-                    element.getAttributeNS(androidNs, "name") == serviceName) {
-                    keepAliveService = element
-                    break
-                }
-            }
-            val service = keepAliveService ?: doc.createElement("service").also {
-                it.setAttributeNS(androidNs, "android:name", serviceName)
-                application.appendChild(it)
-            }
-            service.setAttributeNS(androidNs, "android:enabled", "true")
-            service.setAttributeNS(androidNs, "android:exported", "false")
-            service.setAttributeNS(androidNs, "android:stopWithTask", "false")
-            service.setAttributeNS(androidNs, "android:foregroundServiceType", "specialUse")
-            var subtype: Element? = null
-            val serviceChildren = service.childNodes
-            for (i in 0 until serviceChildren.length) {
-                val element = serviceChildren.item(i) as? Element ?: continue
-                if (element.tagName == "property" &&
-                    element.getAttributeNS(androidNs, "name") == "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE") {
-                    subtype = element
-                    break
-                }
-            }
-            val property = subtype ?: doc.createElement("property").also { service.appendChild(it) }
-            property.setAttributeNS(androidNs, "android:name", "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE")
-            property.setAttributeNS(androidNs, "android:value", "User-enabled Telegram message forwarding automation")
-        }
-    }
-}
-
-
 @Suppress("unused")
 val telegramMorpheSettingsPatch = patch(
     name = "Morphe Settings",
     description = "Adds the native Morphe Settings row and installs the Telegram 13.4.6 automation runtime.",
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
-    dependsOn(telegramSpoofDependency(), morpheSettingsActivityManifestPatch, telegramMorpheBackgroundAutomationPatch)
+    dependsOn(telegramSpoofDependency(), telegramMorpheBackgroundAutomationPatch)
 
     execute {
+        fun registerMorpheSettingsComponents() {
+            document("AndroidManifest.xml").use { doc ->
+                val applications = doc.getElementsByTagName("application")
+                require(applications.length > 0) { "AndroidManifest.xml has no application element" }
+                val application = applications.item(0) as Element
+                val androidNs = "http://schemas.android.com/apk/res/android"
+                val manifest = doc.documentElement
+                fun ensurePermission(name: String) {
+                    val permissions = doc.getElementsByTagName("uses-permission")
+                    for (i in 0 until permissions.length) {
+                        val permission = permissions.item(i) as? Element ?: continue
+                        if (permission.getAttributeNS(androidNs, "name") == name) return
+                    }
+                    val permission = doc.createElement("uses-permission")
+                    permission.setAttributeNS(androidNs, "android:name", name)
+                    manifest.insertBefore(permission, application)
+                }
+                ensurePermission("android.permission.FOREGROUND_SERVICE")
+                ensurePermission("android.permission.FOREGROUND_SERVICE_SPECIAL_USE")
+                ensurePermission("android.permission.POST_NOTIFICATIONS")
+                val activityName = "app.template.extension.telegram.MorpheSettingsActivity"
+                var foundActivity = false
+                val children = application.childNodes
+                for (i in 0 until children.length) {
+                    val element = children.item(i) as? Element ?: continue
+                    if (element.tagName == "activity" && element.getAttributeNS(androidNs, "name") == activityName) {
+                        element.setAttributeNS(androidNs, "android:exported", "false")
+                        element.setAttributeNS(androidNs, "android:launchMode", "singleTop")
+                        foundActivity = true
+                        break
+                    }
+                }
+                if (!foundActivity) {
+                    val activity = doc.createElement("activity")
+                    activity.setAttributeNS(androidNs, "android:name", activityName)
+                    activity.setAttributeNS(androidNs, "android:exported", "false")
+                    activity.setAttributeNS(androidNs, "android:launchMode", "singleTop")
+                    application.appendChild(activity)
+                }
+                val serviceName = "app.template.extension.telegram.MorpheForwardingKeepAliveService"
+                var keepAliveService: Element? = null
+                val applicationChildren = application.childNodes
+                for (i in 0 until applicationChildren.length) {
+                    val element = applicationChildren.item(i) as? Element ?: continue
+                    if (element.tagName == "service" && element.getAttributeNS(androidNs, "name") == serviceName) {
+                        keepAliveService = element
+                        break
+                    }
+                }
+                val service = keepAliveService ?: doc.createElement("service").also {
+                    it.setAttributeNS(androidNs, "android:name", serviceName)
+                    application.appendChild(it)
+                }
+                service.setAttributeNS(androidNs, "android:enabled", "true")
+                service.setAttributeNS(androidNs, "android:exported", "false")
+                service.setAttributeNS(androidNs, "android:stopWithTask", "false")
+                service.setAttributeNS(androidNs, "android:foregroundServiceType", "specialUse")
+                var subtype: Element? = null
+                val serviceChildren = service.childNodes
+                for (i in 0 until serviceChildren.length) {
+                    val element = serviceChildren.item(i) as? Element ?: continue
+                    if (element.tagName == "property" && element.getAttributeNS(androidNs, "name") == "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE") {
+                        subtype = element
+                        break
+                    }
+                }
+                val property = subtype ?: doc.createElement("property").also { service.appendChild(it) }
+                property.setAttributeNS(androidNs, "android:name", "android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE")
+                property.setAttributeNS(androidNs, "android:value", "User-enabled Telegram message forwarding automation")
+            }
+        }
+
+        // Register components only when this user-selected patch is applied.
+        // This avoids a separately default-disabled manifest dependency being skipped.
+        registerMorpheSettingsComponents()
+
         /**
          * Telegram 13.4.6 uses ProfileActivity.p4() for native Settings row IDs,
          * I2() for clicks, and xo8/ip8 for native row type/binding.
