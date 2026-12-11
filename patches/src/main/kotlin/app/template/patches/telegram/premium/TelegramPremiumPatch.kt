@@ -48,6 +48,12 @@ import app.template.patches.telegram.TelegramR8TranslationsAutoNormalFingerprint
 import app.template.patches.telegram.TelegramR8TranslationsAutoWebFingerprint
 import app.template.patches.telegram.TelegramR8DevicePerformanceClassNormalFingerprint
 import app.template.patches.telegram.TelegramR8DevicePerformanceClassWebFingerprint
+import app.template.patches.telegram.Telegram1346TranslationsManualAndroidFingerprint
+import app.template.patches.telegram.Telegram1346TranslationsManualWebFingerprint
+import app.template.patches.telegram.Telegram1346TranslationsAutoAndroidFingerprint
+import app.template.patches.telegram.Telegram1346TranslationsAutoWebFingerprint
+import app.template.patches.telegram.Telegram1346DevicePerformanceClassAndroidFingerprint
+import app.template.patches.telegram.Telegram1346DevicePerformanceClassWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 private val telegram1346PremiumUserAndroidFingerprint = Fingerprint(
@@ -132,7 +138,9 @@ val telegramPremiumPatch = patch(
 
         // Translation toggles are present in the Telegram and Telegram Web targets.
         val translationsManual =
-            TelegramR8TranslationsManualNormalFingerprint.methodOrNull
+            Telegram1346TranslationsManualAndroidFingerprint.methodOrNull
+                ?: Telegram1346TranslationsManualWebFingerprint.methodOrNull
+                ?: TelegramR8TranslationsManualNormalFingerprint.methodOrNull
                 ?: TelegramR8TranslationsManualWebFingerprint.methodOrNull
                 ?: MessagesControllerIsTranslationsManualEnabledFingerprint.methodOrNull
         translationsManual?.addInstructions(0, """
@@ -141,7 +149,9 @@ val telegramPremiumPatch = patch(
         """)
 
         val translationsAuto =
-            TelegramR8TranslationsAutoNormalFingerprint.methodOrNull
+            Telegram1346TranslationsAutoAndroidFingerprint.methodOrNull
+                ?: Telegram1346TranslationsAutoWebFingerprint.methodOrNull
+                ?: TelegramR8TranslationsAutoNormalFingerprint.methodOrNull
                 ?: TelegramR8TranslationsAutoWebFingerprint.methodOrNull
                 ?: MessagesControllerIsTranslationsAutoEnabledFingerprint.methodOrNull
         translationsAuto?.addInstructions(0, """
@@ -162,7 +172,9 @@ val telegramPremiumPatch = patch(
         // Device performance class is only changed on the two targets where
         // the exact R8/legacy accessor is known.
         val devicePerformanceClass =
-            TelegramR8DevicePerformanceClassNormalFingerprint.methodOrNull
+            Telegram1346DevicePerformanceClassAndroidFingerprint.methodOrNull
+                ?: Telegram1346DevicePerformanceClassWebFingerprint.methodOrNull
+                ?: TelegramR8DevicePerformanceClassNormalFingerprint.methodOrNull
                 ?: TelegramR8DevicePerformanceClassWebFingerprint.methodOrNull
                 ?: SharedConfigGetDevicePerformanceClassFingerprint.methodOrNull
         devicePerformanceClass?.addInstructions(0, """
