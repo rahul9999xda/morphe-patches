@@ -72,16 +72,6 @@ val telegramPremiumPatch = patch(
             return v0
         """)
 
-        UserConfigHasPremiumOnAccountsFingerprint.methodOrNull?.addInstructions(0, """
-            const/4 v0, 0x1
-            return v0
-        """)
-
-        UserConfigGetMaxAccountCountFingerprint.methodOrNull?.addInstructions(0, """
-            const/16 v0, 0x3E7
-            return v0
-        """)
-
         val devicePerformanceClass = requireNotNull(
             TelegramR8DevicePerformanceClassNormalFingerprint.methodOrNull
                 ?: TelegramR8DevicePerformanceClassWebFingerprint.methodOrNull,
