@@ -1,5 +1,7 @@
 package app.template.extension.telegram;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -130,7 +132,11 @@ public final class TelegramAntiDisappearingRuntime {
                 Object item = iterator.next();
                 if (!(item instanceof Number)) continue;
                 long messageId = ((Number) item).longValue();
-                if (RETAINED_TIMED_MEDIA.contains(dialogId + ":" + messageId)) {
+                String key = dialogId + ":" + messageId;
+                SharedPreferences preferences = retentionPreferences(runnable.getClass().getClassLoader());
+                boolean retained = RETAINED_TIMED_MEDIA.contains(key)
+                        || (preferences != null && preferences.getBoolean(key, false));
+                if (retained) {
                     iterator.remove();
                     retainedAny = true;
                     android.util.Log.i(TAG, profile + " retained previously classified timed media; dialog="
@@ -169,10 +175,34 @@ public final class TelegramAntiDisappearingRuntime {
             long dialogId = ((Number) dialogMethod.invoke(message)).longValue();
             long messageId = readNumber(owner, "id");
             if (dialogId != 0L && messageId != 0L) {
-                RETAINED_TIMED_MEDIA.add(dialogId + ":" + messageId);
+                String key = dialogId + ":" + messageId;
+                RETAINED_TIMED_MEDIA.add(key);
+                SharedPreferences preferences = retentionPreferences(message.getClass().getClassLoader());
+                if (preferences != null) {
+                    preferences.edit().putBoolean(key, true).apply();
+                }
             }
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Could not record timed-media retention key", error);
+        }
+    }
+
+    /**
+     * Persist retention keys so a process restart between media open and storage cleanup
+     * cannot silently restore Telegram's destructive cleanup behavior.
+     */
+    private static SharedPreferences retentionPreferences(ClassLoader loader) {
+        try {
+            ClassLoader effective = loader != null ? loader : TelegramAntiDisappearingRuntime.class.getClassLoader();
+            Class<?> applicationLoader = Class.forName("org.telegram.messenger.a", false, effective);
+            Field contextField = findField(applicationLoader, "b");
+            Object value = contextField == null ? null : contextField.get(null);
+            if (!(value instanceof Context)) return null;
+            return ((Context) value).getApplicationContext()
+                    .getSharedPreferences("morphe_timed_media_retention", Context.MODE_PRIVATE);
+        } catch (Throwable error) {
+            android.util.Log.w(TAG, "Could not access persistent timed-media retention store; using process memory", error);
+            return null;
         }
     }
 
