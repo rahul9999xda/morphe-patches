@@ -1,5 +1,6 @@
 package app.template.patches.telegram.premium
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
