@@ -7,6 +7,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.classDefForEach
 import app.template.patches.shared.cert.autoBase64Der
 import app.template.patches.shared.cert.extractApkCertificatePatch
 import app.morphe.patcher.patch.stringOption
