@@ -64,7 +64,7 @@ private val telegramNotificationsServiceOnStartCommandFingerprint = Fingerprint(
 )
 
 /** Add Android's messaging-connection FGS type without removing Telegram's existing types. */
-private val morpheTelegramRemoteMessagingManifestPatch = resourcePatch {
+private val morpheTelegramRemoteMessagingManifestPatch = patch {
     execute {
         document("AndroidManifest.xml").use { doc ->
             val services = doc.getElementsByTagName("service")
