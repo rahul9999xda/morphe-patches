@@ -14,18 +14,12 @@ import java.util.ArrayList;
 public final class MorpheSettingsEntry {
     private static final String SETTINGS_TITLE = "Morphe Settings";
     private static final int NATIVE_SETTINGS_ROW_ID = 0x4d505253;
-    // Match the existing Account row's top/bottom styling in Telegram 13.4.6.
     private static final int ACCOUNT_ROW_TOP = -0xe35a13;
     private static final int ACCOUNT_ROW_BOTTOM = -0xeb771f;
 
     private MorpheSettingsEntry() {
     }
 
-    /**
-     * Appends one native Telegram settings row before the Account row.
-     * Android and Web use different R8 row-factory owners (d7a / c8a), so
-     * resolve the factory through the host app class loader at runtime.
-     */
     public static void appendNativeSettingsRow(ArrayList rows) {
         if (rows == null) return;
         try {
@@ -47,9 +41,7 @@ public final class MorpheSettingsEntry {
             idField.setAccessible(true);
             for (Object existing : rows) {
                 if (existing != null && rowClass.isInstance(existing) &&
-                        idField.getInt(existing) == NATIVE_SETTINGS_ROW_ID) {
-                    return;
-                }
+                        idField.getInt(existing) == NATIVE_SETTINGS_ROW_ID) return;
             }
             Object row = factory.invoke(
                     null,
