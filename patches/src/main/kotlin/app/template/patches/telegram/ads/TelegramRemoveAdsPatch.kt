@@ -29,6 +29,13 @@ import app.template.patches.telegram.TelegramR8MessagesControllerIsSponsoredDisa
 import app.template.patches.telegram.TelegramR8MessagesControllerIsSponsoredDisabledWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
+private val telegram1346MessagesControllerIsSponsoredDisabledAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "J2", returnType = "Z", parameters = emptyList(),
+)
+private val telegram1346MessagesControllerIsSponsoredDisabledWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "J2", returnType = "Z", parameters = emptyList(),
+)
+
 private val messageObjectIsSponsoredFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/MessageObject;",
     name = "isSponsored",
@@ -75,7 +82,9 @@ val telegramRemoveAdsPatch = patch(
         // Keep only independently identified controller/ad-loader hooks below.
 
         val currentControllerMethod =
-            Telegram1331IsSponsoredDisabledNormalFingerprint.methodOrNull
+            telegram1346MessagesControllerIsSponsoredDisabledAndroidFingerprint.methodOrNull
+                ?: telegram1346MessagesControllerIsSponsoredDisabledWebFingerprint.methodOrNull
+                ?: Telegram1331IsSponsoredDisabledNormalFingerprint.methodOrNull
                 ?: Telegram1331IsSponsoredDisabledWebFingerprint.methodOrNull
                 ?: TelegramR8MessagesControllerIsSponsoredDisabledNormalFingerprint.methodOrNull
                 ?: TelegramR8MessagesControllerIsSponsoredDisabledWebFingerprint.methodOrNull
