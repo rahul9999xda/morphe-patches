@@ -53,6 +53,29 @@ val telegramPremiumPatch = patch(
             return v0
         """)
 
+        // Telegram 13.4.6 also gates Premium UI and feature availability through
+        // UserConfig.isPremium(). The 2.8.2 migration retained its exact Android/Web
+        // fingerprints but accidentally stopped applying the hook, leaving the paywall
+        // path enabled even while MessagesController.isPremiumUser(User) was forced true.
+        val androidUserConfigPremium = telegram1346UserConfigPremiumAndroidFingerprint.methodOrNull
+        val webUserConfigPremium = telegram1346UserConfigPremiumWebFingerprint.methodOrNull
+        require((androidUserConfigPremium != null).xor(webUserConfigPremium != null)) {
+            "Expected exactly one Telegram 13.4.6 UserConfig.isPremium()Z target; " +
+                "Android=${androidUserConfigPremium != null}, Web=${webUserConfigPremium != null}"
+        }
+        val userConfigPremiumMethod = androidUserConfigPremium ?: webUserConfigPremium!!
+        val expectedUserConfigOwner = if (androidUserConfigPremium != null) "La6c;" else "Le7c;"
+        require(userConfigPremiumMethod.definingClass == expectedUserConfigOwner &&
+            userConfigPremiumMethod.name == "p" &&
+            userConfigPremiumMethod.parameterTypes.isEmpty() &&
+            userConfigPremiumMethod.returnType == "Z") {
+            "Telegram 13.4.6 UserConfig.isPremium()Z fingerprint resolved to an unexpected method"
+        }
+        userConfigPremiumMethod.addInstructions(0, """
+            const/4 v0, 0x1
+            return v0
+        """)
+
         // Translation toggles are present in the Telegram and Telegram Web targets.
         val translationsManual = requireNotNull(
             Telegram1346TranslationsManualAndroidFingerprint.methodOrNull
