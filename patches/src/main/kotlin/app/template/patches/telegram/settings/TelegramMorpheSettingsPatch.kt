@@ -1535,11 +1535,11 @@ val telegramMorpheSettingsPatch = patch(
                     }
                     var bindPatched = false
                     classDefForEach { classDef ->
-                        if (classDef.type != bindMethod.definingClass) return@classDefForEach
+                        if (classDef.type != bindFp.definingClass) return@classDefForEach
                         val method = mutableClassDefBy(classDef).methods.firstOrNull {
-                            it.name == bindMethod.name &&
+                            it.name == bindFp.name &&
                                 it.parameterTypes.map { t -> t.toString() } == bindFp.parameterTypes.map { t -> t.toString() } &&
-                                it.returnType == bindMethod.returnType
+                                it.returnType == bindFp.returnType
                         } ?: error("Could not mutate Web Settings row binder")
                         val implementation = requireNotNull(method.implementation) {
                             "Web Settings row binder has no implementation"
