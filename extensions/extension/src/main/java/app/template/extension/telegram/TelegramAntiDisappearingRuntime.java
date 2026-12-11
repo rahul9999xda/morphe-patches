@@ -96,12 +96,14 @@ public final class TelegramAntiDisappearingRuntime {
             if (!secretMediaResult && !mediaOwnedTtl) return false;
 
             long dialogId = ((Number) getDialogId.invoke(message)).longValue();
-            if (isEncryptedDialog(dialogId, dialogClass, message.getClass().getClassLoader())) {
-                android.util.Log.i(TAG, profile + " secret-chat timed media remains stock");
-                return false;
-            }
+            long messageId = readNumber(owner.get(message), "id");
+            // Cloud chats and encrypted chats both use this MessageObject + messages_v2
+            // retention path in Telegram 13.4.6. Do not exempt positive encrypted-dialog
+            // IDs: that exemption left every SecretMediaViewer view-once item on stock expiry.
             rememberRetainedTimedMedia(message);
-            android.util.Log.i(TAG, profile + " retained received timed media and suppressed Telegram expiry/read scheduling; dialog=" + dialogId);
+            android.util.Log.i(TAG, profile + " retained received timed media; dialog=" + dialogId
+                    + ", message=" + messageId + ", viewOnce=" + secretMediaResult
+                    + ", mediaTtl=" + mediaOwnedTtl);
             // Match HushTelegram's hold semantics before Telegram's open/expiry/played side effects.
             // The storage hook still protects this message if a remote device queues local cleanup.
             return true;
@@ -119,10 +121,10 @@ public final class TelegramAntiDisappearingRuntime {
                 android.util.Log.w(TAG, profile + " storage runnable had no valid dialog id; leaving cleanup stock");
                 return false;
             }
-            if (isEncryptedDialog(dialogId, dialogClass, runnable.getClass().getClassLoader())) {
-                android.util.Log.i(TAG, profile + " secret-chat storage cleanup remains stock; dialog=" + dialogId);
-                return false;
-            }
+            // The 13.4.6 messages_v2 cleanup runnable uses the same c:J dialog ID
+            // and d:ArrayList message IDs for cloud and encrypted chats. Apply the same
+            // per-message retention filter to both instead of letting secret-chat cleanup
+            // bypass the protected-ID set.
             Field idsField = findField(runnable.getClass(), "d");
             Object value = idsField == null ? null : idsField.get(runnable);
             if (!(value instanceof ArrayList)) return false;
