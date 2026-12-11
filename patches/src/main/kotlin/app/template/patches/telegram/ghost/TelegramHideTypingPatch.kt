@@ -9,8 +9,8 @@ import app.template.patches.telegram.Telegram1346SendTypingAndroidFingerprint
 import app.template.patches.telegram.Telegram1346SendTypingWebFingerprint
 
 /**
- * Telegram and Telegram Web use independently mapped controller-level
- * sendTyping dispatchers. Older named builds retain their legacy overloads.
+ * Telegram Android and Web 13.4.6 use independently mapped controller-level
+ * sendTyping dispatchers.
  */
 @Suppress("unused")
 val telegramHideTypingPatch = patch(
@@ -24,13 +24,13 @@ val telegramHideTypingPatch = patch(
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val currentR8Method = requireNotNull(
+        val current1346Method = requireNotNull(
             Telegram1346SendTypingAndroidFingerprint.methodOrNull
                 ?: Telegram1346SendTypingWebFingerprint.methodOrNull
         ) {
             "Missing Telegram 13.4.6 MessagesController.sendTyping dispatcher"
         }
-        currentR8Method.addInstructions(0, """
+        current1346Method.addInstructions(0, """
             const/4 v0, 0x0
             return v0
         """)
