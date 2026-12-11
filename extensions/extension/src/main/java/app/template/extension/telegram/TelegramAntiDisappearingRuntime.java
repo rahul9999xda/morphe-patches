@@ -1,5 +1,7 @@
 package app.template.extension.telegram;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.ArrayList;
@@ -21,14 +23,26 @@ public final class TelegramAntiDisappearingRuntime {
 
     /** Telegram 13.4.6 Android/Web stores the active MessageObject in g0; l4() classifies expiring media. */
     public static void runTelegramSecretMediaCloseCallback1346Android(Object viewer, Runnable callback) {
-        // The 13.4.6 o1 callback's case-7 Runnable sets destroyTime and sends
-        // the normal x3/y3 opened mark. Run it unchanged; local expiry is handled
-        // by the scoped storage hook below.
+        if (suppressTimedMediaCloseCallback(viewer, "jb3", "Telegram Android 13.4.6")) return;
         runStockCallback(callback, "Telegram Android 13.4.6");
     }
 
     public static void runTelegramSecretMediaCloseCallback1346Web(Object viewer, Runnable callback) {
+        if (suppressTimedMediaCloseCallback(viewer, "jb3", "Telegram Web 13.4.6")) return;
         runStockCallback(callback, "Telegram Web 13.4.6");
+    }
+
+    /** The viewer's o1 callback can repeat the open/expiry side effect at close time. */
+    private static boolean suppressTimedMediaCloseCallback(Object viewer, String dialogClass, String profile) {
+        if (viewer == null) return false;
+        try {
+            Field activeMessage = findField(viewer.getClass(), "g0");
+            Object message = activeMessage == null ? null : activeMessage.get(viewer);
+            return trackReceivedTimedMedia(message, dialogClass, profile);
+        } catch (Throwable error) {
+            android.util.Log.w(TAG, profile + " close callback classification failed; preserving stock callback", error);
+            return false;
+        }
     }
 
     private static void runStockCallback(Runnable callback, String profile) {
@@ -43,130 +57,13 @@ public final class TelegramAntiDisappearingRuntime {
         }
     }
 
-    /** Telegram 13.4.4 Android/Web stores the active MessageObject in g0; l4() classifies expiring media. */
-    public static void runTelegramSecretMediaCloseCallback(Object viewer, Runnable callback) {
-        run(viewer, callback, "g0", "l4", "Telegram 13.4.4");
-    }
-
-    private static void run(Object viewer, Runnable callback, String messageFieldName,
-                            String classifierMethodName, String profile) {
-        if (callback == null) {
-            android.util.Log.w(TAG, profile + " expiry callback was null");
-            return;
-        }
-        boolean expiringMedia = isExpiringMedia(viewer, messageFieldName, classifierMethodName, profile);
-        android.util.Log.i(TAG, profile + " expiry callback protected=" + expiringMedia
-                + " viewer=" + (viewer == null ? "null" : viewer.getClass().getName()));
-        if (expiringMedia) {
-            android.util.Log.i(TAG, "Suppressed " + profile + " expiry callback");
-            return;
-        }
-        android.util.Log.w(TAG, profile + " expiry callback allowed to run; no expiring-media TTL was found");
-        callback.run();
-    }
-
-    private static boolean isExpiringMedia(Object viewer, String messageFieldName,
-                                           String classifierMethodName, String profile) {
-        if (viewer == null) {
-            android.util.Log.w(TAG, profile + " viewer was null during expiry classification");
-            return false;
-        }
-
-        Object message = null;
-        boolean classifierResult = false;
-        boolean receivedMessage = false;
-        try {
-            Field messageField = findField(viewer.getClass(), messageFieldName);
-            if (messageField == null) {
-                android.util.Log.w(TAG, profile + " active message field not found: "
-                        + viewer.getClass().getName() + "." + messageFieldName);
-            } else {
-                message = messageField.get(viewer);
-            }
-            if (message == null) {
-                android.util.Log.w(TAG, profile + " active MessageObject was null in " + messageFieldName);
-            } else {
-                Method outgoing = findMethod(message.getClass(), "O3");
-                if (outgoing == null) {
-                    android.util.Log.w(TAG, profile + " outgoing-state classifier not found; leaving expiry stock");
-                    return false;
-                }
-                receivedMessage = !Boolean.TRUE.equals(outgoing.invoke(message));
-                if (!receivedMessage) {
-                    android.util.Log.i(TAG, profile + " outgoing timed media remains stock");
-                    return false;
-                }
-                Method classifier = findMethod(message.getClass(), classifierMethodName);
-                if (classifier == null) {
-                    android.util.Log.w(TAG, profile + " classifier not found: "
-                            + message.getClass().getName() + "." + classifierMethodName);
-                } else {
-                    classifier.setAccessible(true);
-                    classifierResult = Boolean.TRUE.equals(classifier.invoke(message));
-                }
-            }
-        } catch (Throwable error) {
-            android.util.Log.e(TAG, profile + " version-specific classifier failed; checking native TTL fields", error);
-        }
-
-        // l4 is MessageObject.isSecretMedia(); n5 is only needDrawBluredPreview().
-        // A chat auto-delete timer must not mask a separate media-owned timer.
-        long ttlPeriod = 0L;
-        long mediaTtlSeconds = 0L;
-        try {
-            Object owner = findTlrpcMessageOwner(message);
-            if (owner != null) {
-                ttlPeriod = readNumber(owner, "ttl_period");
-                Field mediaField = findField(owner.getClass(), "media");
-                Object media = mediaField == null ? null : mediaField.get(owner);
-                if (media != null) mediaTtlSeconds = readNumber(media, "ttl_seconds");
-            }
-        } catch (Throwable error) {
-            android.util.Log.w(TAG, profile + " native TTL fallback could not read message fields", error);
-        }
-
-        boolean chatTimer = ttlPeriod > 0L;
-        boolean mediaTimer = mediaTtlSeconds > 0L;
-        boolean mediaOnlyTimer = mediaTimer && !chatTimer;
-        boolean protectedMedia = receivedMessage && (classifierResult || mediaTimer);
-        android.util.Log.i(TAG, profile + " expiry classification: isSecretMedia=" + classifierResult
-                + ", chat.ttl_period=" + ttlPeriod + ", media.ttl_seconds=" + mediaTtlSeconds
-                + ", mediaOnlyTimer=" + mediaOnlyTimer + ", protected=" + protectedMedia);
-        if (protectedMedia && isSecretChat(message)) {
-            android.util.Log.i(TAG, profile + " secret-chat media remains stock; expiry callback allowed");
-            return false;
-        }
-        if (protectedMedia) rememberRetainedTimedMedia(message);
-        return protectedMedia;
-    }
-
-
-
-    /** Do not start the timer or send an opened mark for received timed media in ordinary chats. */
-    public static boolean holdAndroid(Object message) {
-        return holdReceivedTimedMedia(message, "gb3", "Telegram Android 13.4.4", true);
-    }
-
-    public static boolean holdWeb(Object message) {
-        return holdReceivedTimedMedia(message, "db3", "Telegram Web 13.4.4", true);
-    }
-
-    /** 13.4.6 profiles use their current MessageObject and encrypted-dialog owners. */
-    public static boolean holdAndroid1346(Object message) {
-        return holdReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6", true);
-    }
-
-    public static boolean holdWeb1346(Object message) {
-        return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6", true);
-    }
-
-    /** Record the incoming timed message but let Telegram send its normal opened/read marks. */
+    /** Telegram 13.4.6 close callback is deliberately pass-through; retention is handled by the storage hook. */
     public static boolean trackAndroid1346(Object message) {
-        return holdReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6", false);
+        return trackReceivedTimedMedia(message, "jb3", "Telegram Android 13.4.6");
     }
 
     public static boolean trackWeb1346(Object message) {
-        return holdReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6", false);
+        return trackReceivedTimedMedia(message, "jb3", "Telegram Web 13.4.6");
     }
 
     public static boolean keepStoredAndroid1346(Object runnable) {
@@ -174,20 +71,11 @@ public final class TelegramAntiDisappearingRuntime {
     }
 
     public static boolean keepStoredWeb1346(Object runnable) {
-        return keepStoredTimedMedia(runnable, "ib3", "Telegram Web 13.4.6");
+        return keepStoredTimedMedia(runnable, "jb3", "Telegram Web 13.4.6");
     }
 
-    /** Skip the local expired-media cleanup for ordinary chats; secret chats stay stock. */
-    public static boolean keepStoredAndroid(long dialogId) {
-        return keepStoredTimedMedia(dialogId, "gb3", "Telegram Android 13.4.4");
-    }
-
-    public static boolean keepStoredWeb(long dialogId) {
-        return keepStoredTimedMedia(dialogId, "db3", "Telegram Web 13.4.4");
-    }
-
-    private static boolean holdReceivedTimedMedia(Object message, String dialogClass,
-                                                   String profile, boolean suppressStockAction) {
+    private static boolean trackReceivedTimedMedia(Object message, String dialogClass,
+                                                    String profile) {
         if (message == null) return false;
         try {
             Field owner = findField(message.getClass(), "k");
@@ -208,14 +96,17 @@ public final class TelegramAntiDisappearingRuntime {
             if (!secretMediaResult && !mediaOwnedTtl) return false;
 
             long dialogId = ((Number) getDialogId.invoke(message)).longValue();
-            if (isEncryptedDialog(dialogId, dialogClass, message.getClass().getClassLoader())) {
-                android.util.Log.i(TAG, profile + " secret-chat timed media remains stock");
-                return false;
-            }
+            long messageId = readMessageId(message, owner.get(message));
+            // Cloud chats and encrypted chats both use this MessageObject + messages_v2
+            // retention path in Telegram 13.4.6. Do not exempt positive encrypted-dialog
+            // IDs: that exemption left every SecretMediaViewer view-once item on stock expiry.
             rememberRetainedTimedMedia(message);
-            android.util.Log.i(TAG, profile + " recorded received timed media; suppressStockAction="
-                    + suppressStockAction + ", dialog=" + dialogId);
-            return suppressStockAction;
+            android.util.Log.i(TAG, profile + " retained received timed media; dialog=" + dialogId
+                    + ", message=" + messageId + ", viewOnce=" + secretMediaResult
+                    + ", mediaTtl=" + mediaOwnedTtl);
+            // Match HushTelegram's hold semantics before Telegram's open/expiry/played side effects.
+            // The storage hook still protects this message if a remote device queues local cleanup.
+            return true;
         } catch (Throwable error) {
             android.util.Log.w(TAG, profile + " timed-media classification failed; leaving stock behavior", error);
             return false;
@@ -230,10 +121,10 @@ public final class TelegramAntiDisappearingRuntime {
                 android.util.Log.w(TAG, profile + " storage runnable had no valid dialog id; leaving cleanup stock");
                 return false;
             }
-            if (isEncryptedDialog(dialogId, dialogClass, runnable.getClass().getClassLoader())) {
-                android.util.Log.i(TAG, profile + " secret-chat storage cleanup remains stock; dialog=" + dialogId);
-                return false;
-            }
+            // The 13.4.6 messages_v2 cleanup runnable uses the same c:J dialog ID
+            // and d:ArrayList message IDs for cloud and encrypted chats. Apply the same
+            // per-message retention filter to both instead of letting secret-chat cleanup
+            // bypass the protected-ID set.
             Field idsField = findField(runnable.getClass(), "d");
             Object value = idsField == null ? null : idsField.get(runnable);
             if (!(value instanceof ArrayList)) return false;
@@ -243,7 +134,11 @@ public final class TelegramAntiDisappearingRuntime {
                 Object item = iterator.next();
                 if (!(item instanceof Number)) continue;
                 long messageId = ((Number) item).longValue();
-                if (RETAINED_TIMED_MEDIA.contains(dialogId + ":" + messageId)) {
+                String key = dialogId + ":" + messageId;
+                SharedPreferences preferences = retentionPreferences(runnable.getClass().getClassLoader());
+                boolean retained = RETAINED_TIMED_MEDIA.contains(key)
+                        || (preferences != null && preferences.getBoolean(key, false));
+                if (retained) {
                     iterator.remove();
                     retainedAny = true;
                     android.util.Log.i(TAG, profile + " retained previously classified timed media; dialog="
@@ -280,26 +175,36 @@ public final class TelegramAntiDisappearingRuntime {
             Method dialogMethod = findMethod(message.getClass(), "A0");
             if (owner == null || dialogMethod == null) return;
             long dialogId = ((Number) dialogMethod.invoke(message)).longValue();
-            long messageId = readNumber(owner, "id");
+            long messageId = readMessageId(message, owner);
             if (dialogId != 0L && messageId != 0L) {
-                RETAINED_TIMED_MEDIA.add(dialogId + ":" + messageId);
+                String key = dialogId + ":" + messageId;
+                RETAINED_TIMED_MEDIA.add(key);
+                SharedPreferences preferences = retentionPreferences(message.getClass().getClassLoader());
+                if (preferences != null) {
+                    preferences.edit().putBoolean(key, true).apply();
+                }
             }
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Could not record timed-media retention key", error);
         }
     }
 
-    private static boolean keepStoredTimedMedia(long dialogId, String dialogClass, String profile) {
+    /**
+     * Persist retention keys so a process restart between media open and storage cleanup
+     * cannot silently restore Telegram's destructive cleanup behavior.
+     */
+    private static SharedPreferences retentionPreferences(ClassLoader loader) {
         try {
-            if (isEncryptedDialog(dialogId, dialogClass, Thread.currentThread().getContextClassLoader())) {
-                android.util.Log.i(TAG, profile + " secret-chat storage cleanup remains stock; dialog=" + dialogId);
-                return false;
-            }
-            android.util.Log.i(TAG, profile + " kept expired timed media in local storage; dialog=" + dialogId);
-            return true;
+            ClassLoader effective = loader != null ? loader : TelegramAntiDisappearingRuntime.class.getClassLoader();
+            Class<?> applicationLoader = Class.forName("org.telegram.messenger.a", false, effective);
+            Field contextField = findField(applicationLoader, "b");
+            Object value = contextField == null ? null : contextField.get(null);
+            if (!(value instanceof Context)) return null;
+            return ((Context) value).getApplicationContext()
+                    .getSharedPreferences("morphe_timed_media_retention", Context.MODE_PRIVATE);
         } catch (Throwable error) {
-            android.util.Log.w(TAG, profile + " storage dialog classification failed; leaving cleanup stock", error);
-            return false;
+            android.util.Log.w(TAG, "Could not access persistent timed-media retention store; using process memory", error);
+            return null;
         }
     }
 
@@ -312,13 +217,11 @@ public final class TelegramAntiDisappearingRuntime {
             if (getDialogId == null) return true;
             long dialogId = ((Number) getDialogId.invoke(message)).longValue();
             String messageClass = message.getClass().getName();
-            String dialogClass = "zz6".equals(messageClass) ? "gb3"
-                    : ("e07".equals(messageClass) ? "db3"
-                    : ("s07".equals(messageClass) ? "jb3"
-                    : ("w07".equals(messageClass) ? "ib3" : null)));
+            String dialogClass = "s07".equals(messageClass) ? "jb3"
+                    : ("w07".equals(messageClass) ? "jb3" : null);
             return isEncryptedDialog(dialogId, dialogClass, message.getClass().getClassLoader());
         } catch (Throwable error) {
-            android.util.Log.w(TAG, "Could not identify secret-chat ownership; leaving expiry stock", error);
+            android.util.Log.w(TAG, "Could not identify Telegram 13.4.6 secret-chat ownership; leaving expiry stock", error);
             return true;
         }
     }
@@ -328,8 +231,19 @@ public final class TelegramAntiDisappearingRuntime {
         ClassLoader effective = loader != null ? loader : TelegramAntiDisappearingRuntime.class.getClassLoader();
         Class<?> type = Class.forName(dialogClass, false, effective);
         Method encrypted = findMethod(type, "B", long.class);
-        if (encrypted == null) throw new NoSuchMethodException(dialogClass + ".B(long)");
-        return Boolean.TRUE.equals(encrypted.invoke(null, dialogId));
+        if (encrypted != null) return Boolean.TRUE.equals(encrypted.invoke(null, dialogId));
+
+        // Telegram 13.4.6 no longer exposes the legacy DialogObject.B(long)
+        // helper in either R8 profile. Its dialog-id encoding is stable:
+        // encrypted-chat ids occupy the positive high 32 bits; user ids fit
+        // in the low 32 bits, while group/channel ids are negative.
+        // Do not fail open to Telegram's destructive expiry path merely
+        // because this optional obfuscated helper was removed.
+        return isEncryptedDialogId(dialogId);
+    }
+
+    private static boolean isEncryptedDialogId(long dialogId) {
+        return dialogId > 0L && (dialogId >> 32) != 0L;
     }
 
     private static Object findTlrpcMessageOwner(Object messageObject) {
@@ -348,6 +262,20 @@ public final class TelegramAntiDisappearingRuntime {
             }
         }
         return null;
+    }
+
+    /** Uses MessageObject.f1(), which resolves ephemeralAnchorMsgId before Message.id. */
+    private static long readMessageId(Object message, Object owner) {
+        if (message != null) {
+            Method idMethod = findMethod(message.getClass(), "f1");
+            if (idMethod != null) {
+                try {
+                    Object value = idMethod.invoke(message);
+                    if (value instanceof Number) return ((Number) value).longValue();
+                } catch (Throwable ignored) { }
+            }
+        }
+        return readNumber(owner, "id");
     }
 
     private static long readNumber(Object target, String name) {
