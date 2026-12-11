@@ -6,7 +6,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
@@ -55,7 +55,7 @@ private val videoAdsLoadFingerprint = Fingerprint(
 )
 
 @Suppress("unused")
-val telegramRemoveAdsPatch = bytecodePatch(
+val telegramRemoveAdsPatch = patch(
     name = "Remove ads",
     description = "Removes sponsored messages and video ads.",
 ) {
