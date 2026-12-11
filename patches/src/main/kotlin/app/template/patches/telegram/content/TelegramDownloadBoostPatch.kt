@@ -57,9 +57,8 @@ val telegramDownloadBoostPatch = patch(
         require(method.accessFlags and 0x8 == 0 && implementation.registerCount >= 2) {
             "Telegram 13.4.6 FileLoadOperation.updateParams()V instance/register layout changed"
         }
-        val returns = implementation.instructions.indices.filter {
-            implementation.instructions.elementAt(it).opcode == Opcode.RETURN_VOID
-        }
+        val instructions = implementation.instructions.toList()
+        val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_VOID }
         require(returns.size == 1) {
             "Telegram 13.4.6 FileLoadOperation.updateParams()V has ${returns.size} RETURN_VOID sites"
         }
