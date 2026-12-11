@@ -171,13 +171,11 @@ public final class TelegramAntiDisappearingRuntime {
             if (getDialogId == null) return true;
             long dialogId = ((Number) getDialogId.invoke(message)).longValue();
             String messageClass = message.getClass().getName();
-            String dialogClass = "zz6".equals(messageClass) ? "gb3"
-                    : ("e07".equals(messageClass) ? "db3"
-                    : ("s07".equals(messageClass) ? "jb3"
-                    : ("w07".equals(messageClass) ? "ib3" : null)));
+            String dialogClass = "s07".equals(messageClass) ? "jb3"
+                    : ("w07".equals(messageClass) ? "ib3" : null);
             return isEncryptedDialog(dialogId, dialogClass, message.getClass().getClassLoader());
         } catch (Throwable error) {
-            android.util.Log.w(TAG, "Could not identify secret-chat ownership; leaving expiry stock", error);
+            android.util.Log.w(TAG, "Could not identify Telegram 13.4.6 secret-chat ownership; leaving expiry stock", error);
             return true;
         }
     }
