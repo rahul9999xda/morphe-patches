@@ -595,6 +595,14 @@ val Telegram1346NativeSettingsRowFactoryWebFingerprint = Fingerprint(
     definingClass = "Lc8a;", name = "i", returnType = "Lg4c;",
     parameters = listOf("I", "I", "I", "I", "Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;"),
 )
+val Telegram1346NativeSettingsRowBinderAndroidFingerprint = Fingerprint(
+    definingClass = "Ld7a;", name = "b", returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Lh3c;", "Z", "Lq4c;", "Lv4c;"),
+)
+val Telegram1346NativeSettingsRowBinderWebFingerprint = Fingerprint(
+    definingClass = "Lc8a;", name = "b", returnType = "V",
+    parameters = listOf("Landroid/view/View;", "Lg4c;", "Z", "Lp5c;", "Lu5c;"),
+)
 val Telegram1346ApplicationOnCreateFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/a;", name = "onCreate",
     returnType = "V", parameters = emptyList(),

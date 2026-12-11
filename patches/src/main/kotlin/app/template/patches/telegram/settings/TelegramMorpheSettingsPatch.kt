@@ -8,6 +8,10 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.AccessFlags
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
+import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
+import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
+import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.patch
@@ -23,6 +27,8 @@ import app.template.patches.telegram.Telegram1346NativeSettingsClickAndroidFinge
 import app.template.patches.telegram.Telegram1346NativeSettingsClickWebFingerprint
 import app.template.patches.telegram.Telegram1346NativeSettingsRowFactoryAndroidFingerprint
 import app.template.patches.telegram.Telegram1346NativeSettingsRowFactoryWebFingerprint
+import app.template.patches.telegram.Telegram1346NativeSettingsRowBinderAndroidFingerprint
+import app.template.patches.telegram.Telegram1346NativeSettingsRowBinderWebFingerprint
 import app.template.patches.telegram.Telegram1346ApplicationOnCreateFingerprint
 import app.template.patches.telegram.Telegram1346NotificationCenterAndroidGetInstanceFingerprint
 import app.template.patches.telegram.Telegram1346NotificationCenterAndroidAddObserverFingerprint
@@ -161,23 +167,28 @@ val telegramMorpheSettingsPatch = patch(
             val ownerType = if (androidProfile) "Lh7a;" else "Lg8a;"
             val itemType = if (androidProfile) "Lh3c;" else "Lg4c;"
             val factoryType = if (androidProfile) "Ld7a;" else "Lc8a;"
-            val builderFingerprint = requireNotNull(
-                (if (androidProfile) Telegram1346NativeSettingsBuilderAndroidFingerprint
-                else Telegram1346NativeSettingsBuilderWebFingerprint).methodOrNull
-            ) { "Missing Telegram 13.4.6 native Settings row builder $ownerType->b0(ArrayList;)V" }
-            val clickFingerprint = requireNotNull(
-                (if (androidProfile) Telegram1346NativeSettingsClickAndroidFingerprint
-                else Telegram1346NativeSettingsClickWebFingerprint).methodOrNull
-            ) { "Missing Telegram 13.4.6 native Settings click dispatcher $ownerType->i0($itemType)V" }
-            val factoryFingerprint = requireNotNull(
-                (if (androidProfile) Telegram1346NativeSettingsRowFactoryAndroidFingerprint
-                else Telegram1346NativeSettingsRowFactoryWebFingerprint).methodOrNull
-            ) { "Missing Telegram 13.4.6 native Settings row factory $factoryType->i(...)" }
-
+            val rowId = 0x4d4f5250
             val factoryParameters = listOf(
                 "I", "I", "I", "I",
                 "Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;"
             )
+            val builderFingerprint = requireNotNull(
+                (if (androidProfile) Telegram1346NativeSettingsBuilderAndroidFingerprint
+                else Telegram1346NativeSettingsBuilderWebFingerprint).methodOrNull
+            ) { "Missing Telegram 13.4.6 native Settings builder $ownerType.b0(ArrayList;)V" }
+            val clickFingerprint = requireNotNull(
+                (if (androidProfile) Telegram1346NativeSettingsClickAndroidFingerprint
+                else Telegram1346NativeSettingsClickWebFingerprint).methodOrNull
+            ) { "Missing Telegram 13.4.6 native Settings click dispatcher $ownerType.i0($itemType)V" }
+            val factoryFingerprint = requireNotNull(
+                (if (androidProfile) Telegram1346NativeSettingsRowFactoryAndroidFingerprint
+                else Telegram1346NativeSettingsRowFactoryWebFingerprint).methodOrNull
+            ) { "Missing Telegram 13.4.6 native Settings row factory $factoryType.i(...)" }
+            val binderFingerprint = requireNotNull(
+                (if (androidProfile) Telegram1346NativeSettingsRowBinderAndroidFingerprint
+                else Telegram1346NativeSettingsRowBinderWebFingerprint).methodOrNull
+            ) { "Missing Telegram 13.4.6 native Settings row binder $factoryType.b(...)" }
+
             require(builderFingerprint.definingClass == ownerType &&
                 builderFingerprint.name == "b0" &&
                 builderFingerprint.parameterTypes.map { it.toString() } == listOf("Ljava/util/ArrayList;") &&
@@ -196,147 +207,232 @@ val telegramMorpheSettingsPatch = patch(
                 factoryFingerprint.returnType == itemType) {
                 "Telegram 13.4.6 native Settings row factory signature changed"
             }
+            require(binderFingerprint.definingClass == factoryType &&
+                binderFingerprint.name == "b" &&
+                binderFingerprint.returnType == "V") {
+                "Telegram 13.4.6 native Settings row binder signature changed"
+            }
 
-            fun invokeRegisters(instruction: com.android.tools.smali.dexlib2.iface.instruction.Instruction): List<Int> =
-                when (instruction) {
-                    is FiveRegisterInstruction -> when (instruction.registerCount) {
-                        1 -> listOf(instruction.registerC)
-                        2 -> listOf(instruction.registerC, instruction.registerD)
-                        3 -> listOf(instruction.registerC, instruction.registerD, instruction.registerE)
-                        4 -> listOf(instruction.registerC, instruction.registerD, instruction.registerE, instruction.registerF)
-                        5 -> listOf(instruction.registerC, instruction.registerD, instruction.registerE, instruction.registerF, instruction.registerG)
-                        else -> emptyList()
-                    }
-                    is RegisterRangeInstruction -> (0 until instruction.registerCount)
-                        .map { instruction.startRegister + it }
-                    else -> emptyList()
-                }
+            val bridgeName = "morpheAddSettingsRow"
+            val bridgeDescriptor = "(Ljava/util/ArrayList;)V"
+            val factoryReference = "$factoryType->i(${factoryParameters.joinToString("")})$itemType"
+            var ownerPatched = false
 
-            var nativeSettingsPatched = false
             classDefForEach { classDef ->
                 if (classDef.type != ownerType) return@classDefForEach
                 require(classDef.superclass == "Lorg/telegram/ui/ActionBar/e;") {
-                    "Telegram 13.4.6 native Settings owner $ownerType no longer extends BaseFragment"
+                    "Telegram 13.4.6 native Settings owner $ownerType no longer extends ActionBar.BaseFragment"
                 }
-                val owner = mutableClassDefBy(classDef)
-                val builder = owner.methods.singleOrNull {
+                val mutableClass = mutableClassDefBy(classDef)
+                val builder = mutableClass.methods.singleOrNull {
                     it.name == "b0" &&
                         it.parameterTypes.map { parameter -> parameter.toString() } == listOf("Ljava/util/ArrayList;") &&
                         it.returnType == "V"
-                } ?: error("Could not mutate Telegram 13.4.6 $ownerType.b0(ArrayList;)V")
-                val click = owner.methods.singleOrNull {
+                } ?: error("Could not mutate Telegram 13.4.6 native Settings builder $ownerType.b0")
+                val click = mutableClass.methods.singleOrNull {
                     it.name == "i0" &&
                         it.parameterTypes.map { parameter -> parameter.toString() } == listOf(itemType) &&
                         it.returnType == "V"
-                } ?: error("Could not mutate Telegram 13.4.6 $ownerType.i0($itemType)V")
-                val builderInstructions = requireNotNull(builder.instructionsOrNull) {
-                    "Telegram 13.4.6 $ownerType.b0(ArrayList;)V has no implementation"
+                } ?: error("Could not mutate Telegram 13.4.6 native Settings dispatcher $ownerType.i0")
+
+                val builderImplementation = requireNotNull(builder.implementation) {
+                    "Telegram 13.4.6 native Settings builder has no implementation"
                 }
-                val clickInstructions = requireNotNull(click.instructionsOrNull) {
-                    "Telegram 13.4.6 $ownerType.i0($itemType)V has no implementation"
+                val builderInstructions = requireNotNull(builder.instructionsOrNull)
+                require(builderImplementation.registerCount == 24 &&
+                    builderInstructions.count { it.opcode == Opcode.RETURN_VOID } == 2 &&
+                    builderInstructions.lastOrNull()?.opcode == Opcode.RETURN_VOID) {
+                    "Telegram 13.4.6 native Settings builder control-flow/register layout changed"
                 }
-                require(builder.accessFlags and AccessFlags.STATIC.value == 0 &&
-                    builder.implementation!!.registerCount >= 2 &&
-                    click.accessFlags and AccessFlags.STATIC.value == 0 &&
-                    click.implementation!!.registerCount >= 2) {
-                    "Telegram 13.4.6 native Settings builder/click instance register layout changed"
+                val listMove = builderInstructions.getOrNull(1) as? TwoRegisterInstruction
+                require(builderInstructions[1].opcode == Opcode.MOVE_OBJECT_FROM16 &&
+                    listMove?.registerA == 1 && listMove.registerB == 23) {
+                    "Telegram 13.4.6 native Settings builder no longer keeps its ArrayList in v1"
                 }
 
                 val factoryCalls = builderInstructions.mapIndexedNotNull { index, instruction ->
                     val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    val registers = invokeRegisters(instruction)
                     index.takeIf {
-                        instruction.opcode in setOf(Opcode.INVOKE_STATIC, Opcode.INVOKE_STATIC_RANGE) &&
+                        instruction.opcode == Opcode.INVOKE_STATIC_RANGE &&
                             reference?.definingClass == factoryType &&
                             reference.name == "i" &&
                             reference.parameterTypes.map { it.toString() } == factoryParameters &&
-                            reference.returnType == itemType &&
-                            registers.size == 7
-                    }?.let { it to registers }
+                            reference.returnType == itemType
+                    }
                 }
                 require(factoryCalls.size == 23) {
-                    "Telegram 13.4.6 $ownerType native Settings row-factory layout changed: expected 23 rows, found ${factoryCalls.size}"
+                    "Telegram 13.4.6 native Settings row-factory count changed: expected 23, found ${factoryCalls.size}"
                 }
-
-                // Identify Account (native row ID 1) from the first factory argument's
-                // reaching constant, then append Morphe immediately before that row.
-                val accountCalls = factoryCalls.filter { (callIndex, registers) ->
-                    val idRegister = registers.first()
+                val accountFactoryIndices = factoryCalls.filter { callIndex ->
+                    val call = builderInstructions[callIndex] as? RegisterRangeInstruction ?: return@filter false
+                    val idRegister = call.startRegister
                     val lastIdWrite = builderInstructions.take(callIndex).lastOrNull { instruction ->
                         instruction.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) &&
                             (instruction as? OneRegisterInstruction)?.registerA == idRegister
                     }
-                    (lastIdWrite as? NarrowLiteralInstruction)?.narrowLiteral == 1
+                    (lastIdWrite as? NarrowLiteralInstruction)?.narrowLiteral == 1L
                 }
-                require(accountCalls.size == 1) {
-                    "Telegram 13.4.6 $ownerType Account row (native ID 1) is ambiguous: ${accountCalls.size} candidates"
+                require(accountFactoryIndices.size == 1) {
+                    "Telegram 13.4.6 native Account row (ID 1) is ambiguous: ${accountFactoryIndices.size} candidates"
                 }
-                val accountCallIndex = accountCalls.single().first
-                val listRegister = builder.implementation!!.registerCount - 1
-                require(builder.parameterTypes.size == 1 &&
-                    builder.parameterTypes.single().toString() == "Ljava/util/ArrayList;") {
-                    "Telegram 13.4.6 $ownerType native Settings list parameter changed"
+                val accountFactoryIndex = accountFactoryIndices.single()
+                val accountFactoryCall = builderInstructions[accountFactoryIndex] as? RegisterRangeInstruction
+                require(accountFactoryCall?.startRegister == 14 && accountFactoryCall.registerCount == 7) {
+                    "Telegram 13.4.6 native Account row factory register range changed"
                 }
-                // /range is required because the ArrayList parameter is in p1/v23.
-                // A normal 35c invoke cannot encode this high register.
-                builder.addInstructions(accountCallIndex, """
-                    invoke-static/range {v$listRegister .. v$listRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->appendNativeSettingsRow(Ljava/util/ArrayList;)V
-                """.trimIndent())
+                fun literalLoadAt(index: Int, register: Int, expected: Long): Boolean {
+                    val instruction = builderInstructions.getOrNull(index) ?: return false
+                    val destination = instruction as? OneRegisterInstruction ?: return false
+                    val literal = instruction as? NarrowLiteralInstruction ?: return false
+                    return destination.registerA == register && literal.narrowLiteral == expected
+                }
+                val iconLoad = builderInstructions.getOrNull(accountFactoryIndex - 1)
+                require(literalLoadAt(accountFactoryIndex - 4, 14, 1L) &&
+                    literalLoadAt(accountFactoryIndex - 3, 15, -0xe35a13L) &&
+                    literalLoadAt(accountFactoryIndex - 2, 16, -0xeb771fL) &&
+                    (iconLoad as? OneRegisterInstruction)?.registerA == 17 &&
+                    (iconLoad as? NarrowLiteralInstruction)?.narrowLiteral?.let { it > 0 } == true) {
+                    "Telegram 13.4.6 native Account row ID/palette/icon register layout changed"
+                }
+                require(builderInstructions.none {
+                    (it as? NarrowLiteralInstruction)?.narrowLiteral == rowId.toLong()
+                }) { "Morphe native Settings row ID already appears in Telegram's builder" }
+                require(mutableClass.methods.none {
+                    it.name == bridgeName &&
+                        it.parameterTypes.map { parameter -> parameter.toString() } == listOf("Ljava/util/ArrayList;")
+                }) { "Morphe native Settings bridge already exists in $ownerType" }
 
-                val factoryInstructions = requireNotNull(factoryFingerprint.instructionsOrNull) {
-                    "Telegram 13.4.6 $factoryType native row factory has no implementation"
+                val bridge = ImmutableMethod(
+                    ownerType,
+                    bridgeName,
+                    listOf(ImmutableMethodParameter("Ljava/util/ArrayList;", null, null)),
+                    "V",
+                    AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
+                    null,
+                    null,
+                    MutableMethodImplementation(8),
+                ).toMutable().apply {
+                    addInstructions(0, """
+                        invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsRowId()I
+                        move-result v0
+                        const v1, -0xe35a13
+                        const v2, -0xeb771f
+                        invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsIconResourceId()I
+                        move-result v3
+                        invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsTitle()Ljava/lang/String;
+                        move-result-object v4
+                        invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsSubtitle()Ljava/lang/String;
+                        move-result-object v5
+                        const/4 v6, 0x0
+                        invoke-static/range {v0 .. v6}, $factoryReference
+                        move-result-object v0
+                        invoke-static {p0, v0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->insertBeforeAccountSettingsRow(Ljava/util/ArrayList;Ljava/lang/Object;)V
+                        return-void
+                    """.trimIndent())
                 }
-                val idField = factoryInstructions.firstNotNullOfOrNull { instruction ->
-                    val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                    reference?.takeIf {
-                        instruction.opcode == Opcode.IPUT &&
-                            it.definingClass == itemType && it.type == "I"
-                    }
-                } ?: error("Telegram 13.4.6 $factoryType row factory no longer writes the native item ID")
-                require(idField.name == "d") {
-                    "Telegram 13.4.6 native Settings item ID field changed from d:I to ${idField.name}:${idField.type}"
-                }
+                mutableClass.methods.add(bridge)
 
-                val clickParameterRegister = click.implementation!!.registerCount - 1
-                val clickThisRegister = click.implementation!!.registerCount - 2
-                val idReads = clickInstructions.mapIndexedNotNull { index, instruction ->
+                // The first return belongs to Settings search; the final return is the
+                // main Settings list. Inject only at the final exit.
+                builder.addInstructions(builderInstructions.lastIndex,
+                    "invoke-static {v1}, $ownerType->$bridgeName$bridgeDescriptor")
+
+                val clickImplementation = requireNotNull(click.implementation) {
+                    "Telegram 13.4.6 native Settings click dispatcher has no implementation"
+                }
+                val clickInstructions = requireNotNull(click.instructionsOrNull)
+                require(clickImplementation.registerCount == 8) {
+                    "Telegram 13.4.6 native Settings click register layout changed: ${clickImplementation.registerCount}"
+                }
+                val idReadIndices = clickInstructions.mapIndexedNotNull { index, instruction ->
                     val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                    val registers = instruction as? TwoRegisterInstruction
                     index.takeIf {
                         instruction.opcode == Opcode.IGET &&
                             reference?.definingClass == itemType &&
-                            reference.name == idField.name &&
-                            reference.type == "I" &&
-                            registers?.registerA == clickParameterRegister &&
-                            registers.registerB == clickParameterRegister
+                            reference.name == "d" &&
+                            reference.type == "I"
                     }
                 }
-                require(idReads.size == 1) {
-                    "Telegram 13.4.6 $ownerType click handler must read the native row ID once from p1; found ${idReads.size}"
+                require(idReadIndices.size == 1) {
+                    "Telegram 13.4.6 native Settings click ID read changed: ${idReadIndices.size} matches"
                 }
-                val parentGetterExists = clickInstructions.any { instruction ->
-                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                    reference?.name == "getParentActivity" &&
-                        reference.returnType == "Landroid/app/Activity;" &&
-                        reference.parameterTypes.isEmpty()
+                val idReadIndex = idReadIndices.single()
+                val idRead = clickInstructions[idReadIndex] as? TwoRegisterInstruction
+                require(idRead?.registerA == 7 && idRead.registerB == 7) {
+                    "Telegram 13.4.6 native Settings click ID is no longer read from p1"
                 }
-                require(parentGetterExists) {
-                    "Telegram 13.4.6 $ownerType click handler no longer exposes the host Activity"
+                val clickAt = idReadIndex + 1
+                val settingsString = clickInstructions.getOrNull(clickAt) as? ReferenceInstruction
+                val settingsStringValue = settingsString?.reference as? StringReference
+                require(clickInstructions[clickAt].opcode == Opcode.CONST_STRING &&
+                    settingsStringValue?.string == "settings" &&
+                    clickInstructions.getOrNull(clickAt + 1)?.opcode == Opcode.PACKED_SWITCH) {
+                    "Telegram 13.4.6 native Settings click switch layout changed"
                 }
-                click.addInstructions(idReads.single() + 1, """
-                    const v0, 0x4d505253
-                    if-ne v$clickParameterRegister, v0, :morphe_native_settings_click_continue_1346
-                    invoke-virtual {v$clickThisRegister}, Lorg/telegram/ui/ActionBar/e;->getParentActivity()Landroid/app/Activity;
+                require(clickInstructions.none {
+                    (it as? NarrowLiteralInstruction)?.narrowLiteral == rowId.toLong()
+                }) { "Morphe native Settings row ID already appears in Telegram's click dispatcher" }
+                click.addInstructions(clickAt, """
+                    const v0, $rowId
+                    if-ne p1, v0, :morphe_native_settings_stock_1346
+                    invoke-virtual {p0}, Lorg/telegram/ui/ActionBar/e;->getParentActivity()Landroid/app/Activity;
                     move-result-object v0
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->openFromNative(Landroid/app/Activity;)V
                     return-void
-                    :morphe_native_settings_click_continue_1346
+                    :morphe_native_settings_stock_1346
                 """.trimIndent())
-                nativeSettingsPatched = true
+                ownerPatched = true
             }
-            require(nativeSettingsPatched) {
-                "Telegram 13.4.6 native Settings list builder/click dispatcher was not patched"
+            require(ownerPatched) { "Telegram 13.4.6 native Settings builder/click owner $ownerType was not patched" }
+
+            var binderPatched = false
+            classDefForEach { classDef ->
+                if (classDef.type != factoryType) return@classDefForEach
+                val mutableFactory = mutableClassDefBy(classDef)
+                val binder = mutableFactory.methods.singleOrNull {
+                    it.name == "b" &&
+                        it.parameterTypes.map { parameter -> parameter.toString() } ==
+                            binderFingerprint.parameterTypes.map { parameter -> parameter.toString() } &&
+                        it.returnType == "V"
+                } ?: error("Could not mutate Telegram 13.4.6 native Settings row binder $factoryType.b")
+                val binderInstructions = requireNotNull(binder.instructionsOrNull)
+                require(binder.implementation!!.registerCount == 14) {
+                    "Telegram 13.4.6 native Settings row binder register layout changed"
+                }
+                val imageResourceIndex = binderInstructions.indexOfFirst { instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+                        reference?.definingClass == "Landroid/widget/ImageView;" &&
+                        reference.name == "setImageResource" &&
+                        reference.parameterTypes.map { it.toString() } == listOf("I") &&
+                        reference.returnType == "V"
+                }
+                val updateColorsIndices = binderInstructions.mapIndexedNotNull { index, instruction ->
+                    val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                    index.takeIf {
+                        reference?.name == "updateColors" &&
+                            reference.returnType == "V" &&
+                            reference.parameterTypes.isEmpty()
+                    }
+                }
+                require(imageResourceIndex >= 0 && updateColorsIndices.size == 1 &&
+                    updateColorsIndices.single() > imageResourceIndex) {
+                    "Telegram 13.4.6 native Settings icon/updateColors order changed"
+                }
+                val updateColorsCall = binderInstructions[updateColorsIndices.single()] as? FiveRegisterInstruction
+                val rowViewRegister = binder.implementation!!.registerCount - 5
+                val rowModelRegister = binder.implementation!!.registerCount - 4
+                require(updateColorsCall?.registerCount == 1 &&
+                    updateColorsCall.registerC == rowViewRegister &&
+                    rowViewRegister == 9 && rowModelRegister == 10) {
+                    "Telegram 13.4.6 native Settings row binder view/model registers changed"
+                }
+                binder.addInstructions(updateColorsIndices.single() + 1, """
+                    invoke-static {v$rowViewRegister, v$rowModelRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyNativeSettingsIconAfterColors(Landroid/view/View;Ljava/lang/Object;)V
+                """.trimIndent())
+                binderPatched = true
             }
+            require(binderPatched) { "Telegram 13.4.6 native Settings row binder $factoryType.b was not patched" }
         }
 
         val current1346AndroidProfile = Telegram1346ProfileActivityCreateViewAndroidFingerprint.methodOrNull
