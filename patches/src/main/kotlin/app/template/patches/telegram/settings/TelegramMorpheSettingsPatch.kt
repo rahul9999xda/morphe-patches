@@ -270,7 +270,7 @@ val telegramMorpheSettingsPatch = patch(
                         instruction.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) &&
                             (instruction as? OneRegisterInstruction)?.registerA == idRegister
                     }
-                    (lastIdWrite as? NarrowLiteralInstruction)?.narrowLiteral == 1L
+                    (lastIdWrite as? NarrowLiteralInstruction)?.narrowLiteral == 1
                 }
                 require(accountFactoryIndices.size == 1) {
                     "Telegram 13.4.6 native Account row (ID 1) is ambiguous: ${accountFactoryIndices.size} candidates"
@@ -280,22 +280,22 @@ val telegramMorpheSettingsPatch = patch(
                 require(accountFactoryCall?.startRegister == 14 && accountFactoryCall.registerCount == 7) {
                     "Telegram 13.4.6 native Account row factory register range changed"
                 }
-                fun literalLoadAt(index: Int, register: Int, expected: Long): Boolean {
+                fun literalLoadAt(index: Int, register: Int, expected: Int): Boolean {
                     val instruction = builderInstructions.getOrNull(index) ?: return false
                     val destination = instruction as? OneRegisterInstruction ?: return false
                     val literal = instruction as? NarrowLiteralInstruction ?: return false
                     return destination.registerA == register && literal.narrowLiteral == expected
                 }
                 val iconLoad = builderInstructions.getOrNull(accountFactoryIndex - 1)
-                require(literalLoadAt(accountFactoryIndex - 4, 14, 1L) &&
-                    literalLoadAt(accountFactoryIndex - 3, 15, -0xe35a13L) &&
-                    literalLoadAt(accountFactoryIndex - 2, 16, -0xeb771fL) &&
+                require(literalLoadAt(accountFactoryIndex - 4, 14, 1) &&
+                    literalLoadAt(accountFactoryIndex - 3, 15, -0xe35a13) &&
+                    literalLoadAt(accountFactoryIndex - 2, 16, -0xeb771f) &&
                     (iconLoad as? OneRegisterInstruction)?.registerA == 17 &&
                     (iconLoad as? NarrowLiteralInstruction)?.narrowLiteral?.let { it > 0 } == true) {
                     "Telegram 13.4.6 native Account row ID/palette/icon register layout changed"
                 }
                 require(builderInstructions.none {
-                    (it as? NarrowLiteralInstruction)?.narrowLiteral == rowId.toLong()
+                    (it as? NarrowLiteralInstruction)?.narrowLiteral == rowId
                 }) { "Morphe native Settings row ID already appears in Telegram's builder" }
                 require(mutableClass.methods.none {
                     it.name == bridgeName &&
