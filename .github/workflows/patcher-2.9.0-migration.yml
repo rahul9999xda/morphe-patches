@@ -33,7 +33,7 @@ jobs:
       - name: Build patches and run unit tests
         run: |
           chmod +x ./gradlew
-          ./gradlew :patches:buildAndroid :patches:test :extensions:extension:test --no-daemon --stacktrace
+          ./gradlew :patches:buildAndroid :patches:generatePatchesList :patches:test :extensions:extension:test --no-daemon --stacktrace
 
       - name: Upload MPP artifact
         uses: actions/upload-artifact@v4
