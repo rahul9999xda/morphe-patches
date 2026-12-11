@@ -17,6 +17,7 @@ import app.template.patches.telegram.TelegramR8ConnectionManagerCertificateFinge
 import app.template.patches.telegram.Telegram1344SafetyNetCheckAndroidFingerprint
 import app.template.patches.telegram.Telegram1344SafetyNetCheckWebFingerprint
 import app.template.patches.telegram.Telegram1344ConnectionManagerCertificateFingerprint
+import app.template.patches.telegram.Telegram1346ConnectionManagerCertificateFingerprint
 import app.template.patches.telegram.Telegram1342SafetyNetCheckAndroidFingerprint
 import app.template.patches.telegram.Telegram1342SafetyNetCheckWebFingerprint
 import app.template.patches.telegram.Telegram1341SafetyNetCheckAndroidFingerprint
@@ -92,7 +93,8 @@ val telegramBypassIntegrityPatch = patch(
         // Telegram/Web 13.2.2 no longer contains that named helper or a call-site to it;
         // their SafetyNet JSONObject checks below remain independently patchable.
         val certMethod = AndroidUtilitiesGetCertFingerprintFingerprint.methodOrNull
-        val currentR8CertificateMethod = Telegram1344ConnectionManagerCertificateFingerprint.methodOrNull
+        val currentR8CertificateMethod = Telegram1346ConnectionManagerCertificateFingerprint.methodOrNull
+            ?: Telegram1344ConnectionManagerCertificateFingerprint.methodOrNull
             ?: TelegramR8ConnectionManagerCertificateFingerprint.methodOrNull
         if (certMethod != null) {
             certMethod.addInstructions(0, """
