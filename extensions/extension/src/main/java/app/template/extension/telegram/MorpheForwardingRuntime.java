@@ -791,8 +791,8 @@ public final class MorpheForwardingRuntime {
                         || java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
                         || p[0] != nativeMessage.getClass()
                         || p[1] != long.class || p[2] != long.class || p[3] != long.class
-                        || p[4].isPrimitive() || (false
-                            && !p[4].getName().equals(mapping.forwardOptionsClass))) {
+                        || p[4].isPrimitive()
+                        || !p[4].getName().equals(mapping.forwardOptionsClass)) {
                     continue;
                 }
                 if (copy != null) {
@@ -802,10 +802,8 @@ public final class MorpheForwardingRuntime {
             }
             if (copy == null) return false;
             copy.setAccessible(true);
-            // The 13.4.x native b0 COPY composer forwards this options object into
-            // p0(...) for special-media fallback. p0 calls options.c(), so null
-            // breaks those COPY cases even though ordinary q0 SendMessageParams
-            // paths may appear to work.
+            // Telegram 13.4.6 b0 COPY forwards this options object into p0(...)
+            // for special-media fallback. p0 calls options.c(), so null breaks COPY.
             Object options = defaultNativeSendOptions(mapping, loader);
             copy.invoke(helper, nativeMessage, destinationChatId, 0L, 0L, options);
             return true;
@@ -853,9 +851,8 @@ public final class MorpheForwardingRuntime {
                 mediaField.setAccessible(true);
                 Object media = mediaField.get(owner);
                 if (media == null) return true;
-                // Telegram's 13.3.1 generated type is TL_messageMediaWebPage. Keep
-                // this explicit because R8 renames SendMessagesHelper/MessageObject but
-                // leaves the generated TLRPC media type and its webpage field intact.
+                // Telegram 13.4.6 retains TL_messageMediaWebPage as the generated media type.
+                // Keep this explicit so webpage previews use the native b0 composer.
                 for (Class<?> type = media.getClass(); type != null && type != Object.class;
                      type = type.getSuperclass()) {
                     String mediaName = type.getName().toLowerCase(java.util.Locale.ROOT);
@@ -878,7 +875,7 @@ public final class MorpheForwardingRuntime {
             } catch (Throwable ignored) { return false; }
         }
 
-        /** Finds the current R8-renamed SendMessageParams factory by its native input type. */
+        /** Creates Telegram 13.4.6's native default forward/copy options object. */
 
 
         private static Object defaultNativeSendOptions(RuntimeProfile mapping, ClassLoader loader)
@@ -892,12 +889,12 @@ public final class MorpheForwardingRuntime {
             if (!java.lang.reflect.Modifier.isStatic(factory.getModifiers())
                     || factory.getParameterTypes().length != 0
                     || !optionsClass.isAssignableFrom(factory.getReturnType())) {
-                throw new NoSuchMethodException("Telegram 13.4 native default send-options factory is invalid: "
+                throw new NoSuchMethodException("Telegram 13.4.6 default send-options factory is invalid: "
                         + optionsClass.getName() + ".a()");
             }
             Object options = factory.invoke(null);
             if (options == null || !optionsClass.isInstance(options)) {
-                throw new IllegalStateException("Telegram 13.4 native default send-options factory returned null/wrong type");
+                throw new IllegalStateException("Telegram 13.4.6 default send-options factory returned null/wrong type");
             }
             return options;
         }
@@ -906,14 +903,10 @@ public final class MorpheForwardingRuntime {
                                                    RuntimeProfile mapping) throws NoSuchMethodException, ClassNotFoundException {
             ClassLoader loader = helperClass.getClassLoader();
             Class<?> forwardOptionsClass = Class.forName(mapping.forwardOptionsClass, false, loader);
-            // The current R8 forward method has the verified 12-parameter signature:
+            // Telegram 13.4.6 p0 has a verified 12-parameter signature:
             // ArrayList, dialogId, 3 flags, 2 ints, MessageObject, int, 2 longs,
-            // then the Telegram 13.4.6 options descriptor (d37 on Android, i37 on Web).
-            Class<?> messageClass = Class.forName(true
-                    ? (mapping.messageObjectClass.isEmpty()
-                        ? (mapping.applicationClass.endsWith(".t0") ? "org.telegram.messenger.jj" : "org.telegram.messenger.fj")
-                        : mapping.messageObjectClass)
-                    : "org.telegram.messenger.MessageObject", false, loader);
+            // then d37 (Android) or i37 (Web).
+            Class<?> messageClass = Class.forName(mapping.messageObjectClass, false, loader);
             Method method = helperClass.getMethod(mapping.forwardMethod, ArrayList.class, long.class,
                     boolean.class, boolean.class, boolean.class, int.class, int.class,
                     messageClass, int.class, long.class, long.class, forwardOptionsClass);
