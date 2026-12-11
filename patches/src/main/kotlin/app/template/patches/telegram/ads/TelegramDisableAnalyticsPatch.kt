@@ -1,7 +1,6 @@
 package app.template.patches.telegram.ads
 
 import app.morphe.patcher.patch.document
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
@@ -62,7 +61,7 @@ private val telegramPrivacyManifestPatch = patch(
 @Suppress("unused")
 val telegramDisableAnalyticsPatch = patch(
     name = "Disable telemetry and analytics",
-    description = "Disables Firebase Analytics and Crashlytics collection where bundled through application manifest metadata.",
+    description = "Writes Firebase Analytics and Crashlytics collection-disable metadata; Telegram 13.4.6 does not bundle either SDK.",
     default = false,
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
