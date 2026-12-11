@@ -4,10 +4,8 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
-import app.template.patches.shared.Constants.TELEGRAM_1344_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1344_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1344LoginCodeSettingsAndroidFingerprint
 import app.template.patches.telegram.Telegram1344LoginCodeSettingsWebFingerprint
 import com.android.tools.smali.dexlib2.Opcode
@@ -114,8 +112,8 @@ val telegramPreferInAppLoginCodePatch = patch(
     default = false,
 ) {
     compatibleWith(
-        TELEGRAM_1344_COMPATIBILITY, TELEGRAM_WEB_1344_COMPATIBILITY,
-        TELEGRAM_1346_COMPATIBILITY, TELEGRAM_WEB_1346_COMPATIBILITY,
+        TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY,
+        TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY,
     )
 
     execute {
