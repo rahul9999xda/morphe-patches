@@ -6,8 +6,6 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1344LoginCodeSettingsAndroidFingerprint
-import app.template.patches.telegram.Telegram1344LoginCodeSettingsWebFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -26,85 +24,6 @@ private const val LOGOUT_TOKENS = "logout_tokens"
  * first allow_firebase write with a known zero register. The original hasServices()
  * result remains intact for allow_app_hash, and logout_tokens remain untouched.
  */
-private val Telegram1331LoginCodeSettingsFingerprint = Fingerprint(
-    parameters = listOf("Ljava/lang/String;"),
-    returnType = "V",
-    custom = { method, classDef ->
-        if (classDef.type != "Lorg/telegram/ui/af0;" || method.name != "h") {
-            false
-        } else {
-            val instructions = method.implementation?.instructions?.toList().orEmpty()
-            val firebaseWrites = instructions.mapIndexedNotNull { index, instruction ->
-                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                index.takeIf {
-                    instruction.opcode == Opcode.IPUT_BOOLEAN &&
-                        field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
-                }
-            }
-            firebaseWrites.size == 2 && instructions.any { instruction ->
-                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
-            }
-        }
-    },
-)
-
-/** Telegram Web 13.3.1: equivalent R8 method, independently verified in its DEX. */
-private val Telegram1346LoginCodeSettingsAndroidFingerprint = Fingerprint(
-    definingClass = "Lmd6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
-    custom = { method, _ ->
-        val instructions = method.implementation?.instructions?.toList().orEmpty()
-        val firebaseWrites = instructions.count { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.IPUT_BOOLEAN &&
-                field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
-        }
-        firebaseWrites == 2 && instructions.any { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
-        }
-    },
-)
-private val Telegram1346LoginCodeSettingsWebFingerprint = Fingerprint(
-    definingClass = "Lrd6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
-    custom = { method, _ ->
-        val instructions = method.implementation?.instructions?.toList().orEmpty()
-        val firebaseWrites = instructions.count { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.IPUT_BOOLEAN &&
-                field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
-        }
-        firebaseWrites == 2 && instructions.any { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
-        }
-    },
-)
-
-private val TelegramWeb1331LoginCodeSettingsFingerprint = Fingerprint(
-    parameters = listOf("Ljava/lang/String;"),
-    returnType = "V",
-    custom = { method, classDef ->
-        if (classDef.type != "Lorg/telegram/ui/ye0;" || method.name != "h") {
-            false
-        } else {
-            val instructions = method.implementation?.instructions?.toList().orEmpty()
-            val firebaseWrites = instructions.mapIndexedNotNull { index, instruction ->
-                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                index.takeIf {
-                    instruction.opcode == Opcode.IPUT_BOOLEAN &&
-                        field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
-                }
-            }
-            firebaseWrites.size == 2 && instructions.any { instruction ->
-                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
-            }
-        }
-    },
-)
-
-
 @Suppress("unused")
 val telegramPreferInAppLoginCodePatch = patch(
     name = "Prefer in-app login codes",
@@ -113,54 +32,18 @@ val telegramPreferInAppLoginCodePatch = patch(
 ) {
     compatibleWith(
         TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY,
     )
 
     execute {
         val android1346 = Telegram1346LoginCodeSettingsAndroidFingerprint.methodOrNull
         val web1346 = Telegram1346LoginCodeSettingsWebFingerprint.methodOrNull
-        val android1344 = Telegram1344LoginCodeSettingsAndroidFingerprint.methodOrNull
-        val web1344 = Telegram1344LoginCodeSettingsWebFingerprint.methodOrNull
-        val android1331 = Telegram1331LoginCodeSettingsFingerprint.methodOrNull
-        val web1331 = TelegramWeb1331LoginCodeSettingsFingerprint.methodOrNull
-        val matched = listOfNotNull(android1346, web1346, android1344, web1344, android1331, web1331)
+        val matched = listOfNotNull(android1346, web1346)
         if (matched.size != 1) {
-            throw PatchException("Expected exactly one Telegram/Web 13.4.6, 13.4.4, or 13.3.1 login CodeSettings fingerprint; found Android1346=${android1346 != null}, Web1346=${web1346 != null}, Android1344=${android1344 != null}, Web1344=${web1344 != null}, Android1331=${android1331 != null}, Web1331=${web1331 != null}.")
+            throw PatchException("Expected exactly one Telegram 13.4.6 login CodeSettings fingerprint; found Android=${android1346 != null}, Web=${web1346 != null}.")
         }
-        val target: String
-        val zeroRegister: Int
-        val method = when {
-            android1346 != null -> {
-                target = "Telegram 13.4.6"
-                zeroRegister = 8
-                android1346
-            }
-            web1346 != null -> {
-                target = "Telegram Web 13.4.6"
-                zeroRegister = 8
-                web1346
-            }
-            android1344 != null -> {
-                target = "Telegram 13.4.4"
-                zeroRegister = 8
-                android1344
-            }
-            web1344 != null -> {
-                target = "Telegram Web 13.4.4"
-                zeroRegister = 8
-                web1344
-            }
-            android1331 != null -> {
-                target = "Telegram 13.3.1"
-                zeroRegister = 8
-                android1331
-            }
-            else -> {
-                target = "Telegram Web 13.3.1"
-                zeroRegister = 9
-                requireNotNull(web1331)
-            }
-        }
+        val target = if (android1346 != null) "Telegram 13.4.6" else "Telegram Web 13.4.6"
+        val zeroRegister = 8
+        val method = matched.single()
         val instructions = method.implementation?.instructions?.toList()
             ?: throw PatchException("$target login CodeSettings builder has no implementation.")
         val firebaseWriteIndexes = instructions.mapIndexedNotNull { index, instruction ->
