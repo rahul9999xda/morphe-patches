@@ -12,7 +12,7 @@ The migration branch is based on `test` commit `d1a04fe5d28d1e403b433f7f3f82e42f
 | Morphe Patches Gradle Plugin | 2.3.0 | Gradle build integration; plugin ID `software.morphe.patches` |
 | Gradle wrapper | 9.9.4 | Build runtime; wrapper distribution checksum is pinned |
 
-The manager is an application, not a Gradle dependency. The patches-library artifact is also not added as a dependency because the repository does not currently import or call its APIs. Patcher 2.9.0 is the dependency actually compiled against. Avoid adding unused artifacts merely to mirror the release matrix.
+The manager is an application, not a Gradle dependency. Its v2.11.0 version catalog pins Morphe Patcher 2.9.0. The patches-library v2.4.1 version catalog also pins Morphe Patcher 2.9.0. This repository does not currently import or call patches-library APIs, so the library artifact is not added as an unused dependency. Patcher 2.9.0 is the dependency actually compiled against.
 
 ## Patcher 2.9.0 API and behavior audit
 
