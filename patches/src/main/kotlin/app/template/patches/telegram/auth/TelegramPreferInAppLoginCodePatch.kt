@@ -17,6 +17,37 @@ private const val CODE_SETTINGS = "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;"
 private const val ALLOW_FIREBASE = "allow_firebase"
 private const val LOGOUT_TOKENS = "logout_tokens"
 
+private val Telegram1346LoginCodeSettingsAndroidFingerprint = Fingerprint(
+    definingClass = "Lmd6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val firebaseWrites = instructions.count { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
+        }
+        firebaseWrites == 2 && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
+        }
+    },
+)
+private val Telegram1346LoginCodeSettingsWebFingerprint = Fingerprint(
+    definingClass = "Lrd6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val firebaseWrites = instructions.count { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
+        }
+        firebaseWrites == 2 && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
+        }
+    },
+)
+
 /**
  * Telegram 13.3.1: af0.h(String) builds the initial auth.sendCode CodeSettings.
  * Its stock logic sets allow_firebase from Google Play Services availability and
