@@ -1,5 +1,6 @@
 package app.template.patches.telegram.ads
 
+import app.morphe.patcher.patch.document
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
