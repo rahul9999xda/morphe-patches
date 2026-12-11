@@ -71,6 +71,18 @@ private val telegram1346UpdateRequestWebFingerprint = Fingerprint(
     custom = { method, _ -> telegram1346AppUpdateRequestIndex(method) != null },
 )
 
+private val telegram1346UpdateAvailableWebFingerprint = Fingerprint(
+    definingClass = "Lgba;", name = "s", returnType = "Z", parameters = emptyList(),
+)
+
+private val telegram1346CheckPromoInfoInternalAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "L", returnType = "V", parameters = listOf("Z"),
+)
+
+private val telegram1346CheckPromoInfoInternalWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "L", returnType = "V", parameters = listOf("Z"),
+)
+
 private val sharedConfigIsAppUpdateAvailableFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/SharedConfig;",
     name = "isAppUpdateAvailable",
@@ -208,7 +220,8 @@ val telegramDisableAutoUpdatePatch = patch(
         }
 
         val updateAvailable =
-            TelegramR8IsAppUpdateAvailableWebFingerprint.methodOrNull
+            telegram1346UpdateAvailableWebFingerprint.methodOrNull
+                ?: TelegramR8IsAppUpdateAvailableWebFingerprint.methodOrNull
                 ?: sharedConfigIsAppUpdateAvailableFingerprint.methodOrNull
         updateAvailable?.addInstructions(0, """
             const/4 v0, 0x0
@@ -277,7 +290,9 @@ val telegramDisableAutoUpdatePatch = patch(
         """)
 
         val checkPromoInfo =
-            TelegramR8CheckPromoInfoInternalNormalFingerprint.methodOrNull
+            telegram1346CheckPromoInfoInternalAndroidFingerprint.methodOrNull
+                ?: telegram1346CheckPromoInfoInternalWebFingerprint.methodOrNull
+                ?: TelegramR8CheckPromoInfoInternalNormalFingerprint.methodOrNull
                 ?: TelegramR8CheckPromoInfoInternalWebFingerprint.methodOrNull
                 ?: messagesControllerCheckPromoInfoInternalFingerprint.methodOrNull
         checkPromoInfo?.addInstructions(0, "return-void")
