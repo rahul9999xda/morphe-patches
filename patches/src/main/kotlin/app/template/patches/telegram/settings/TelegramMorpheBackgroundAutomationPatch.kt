@@ -5,8 +5,7 @@ import app.morphe.patcher.methodCall
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
@@ -114,7 +113,7 @@ private fun withRemoteMessaging(types: String): String {
  * keeps the process eligible to run; this hook promotes the real Telegram connection service.
  */
 @Suppress("unused")
-val telegramMorpheBackgroundAutomationPatch = bytecodePatch(
+val telegramMorpheBackgroundAutomationPatch = patch(
     name = "Morphe background automation connection",
     description = "Keeps Telegram's own connection service alive with Android remote-messaging foreground-service support.",
     default = true,
