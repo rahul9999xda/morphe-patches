@@ -4,7 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.methodCall
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
@@ -61,7 +61,7 @@ private val CERT_HASHES = mapOf(
 
 private var detectedPackageName = ""
 
-private val readPackageNamePatch = app.morphe.patcher.patch.resourcePatch(default = false) {
+private val readPackageNamePatch = app.morphe.patcher.patch.patch(default = false) {
     execute {
         document("AndroidManifest.xml").use { doc ->
             detectedPackageName = (doc.getElementsByTagName("manifest").item(0)
@@ -71,7 +71,7 @@ private val readPackageNamePatch = app.morphe.patcher.patch.resourcePatch(defaul
 }
 
 @Suppress("unused")
-val telegramBypassIntegrityPatch = bytecodePatch(
+val telegramBypassIntegrityPatch = patch(
     name = "Bypass integrity check",
     description = "Spoofs certificate fingerprint and SafetyNet results so login works on patched APK.",
 ) {
