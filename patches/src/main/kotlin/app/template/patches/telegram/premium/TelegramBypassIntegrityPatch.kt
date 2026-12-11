@@ -9,8 +9,6 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.methodCall
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.AndroidUtilitiesGetCertFingerprintFingerprint
 import app.template.patches.telegram.SafetyNetCheckFingerprint
 import app.template.patches.telegram.TelegramR8ConnectionManagerCertificateFingerprint
@@ -79,8 +77,8 @@ val telegramBypassIntegrityPatch = patch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_1346_COMPATIBILITY,
-        TELEGRAM_WEB_1346_COMPATIBILITY,
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
     )
     dependsOn(telegramSpoofDependency(), readPackageNamePatch)
 
