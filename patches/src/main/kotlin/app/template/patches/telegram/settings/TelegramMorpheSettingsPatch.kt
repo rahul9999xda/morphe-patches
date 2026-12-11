@@ -262,15 +262,11 @@ val telegramMorpheSettingsPatch = patch(
                 // reaching constant, then append Morphe immediately before that row.
                 val accountCalls = factoryCalls.filter { (callIndex, registers) ->
                     val idRegister = registers.first()
-                    builderInstructions.take(callIndex).mapIndexedNotNull { index, instruction ->
-                        val target = instruction as? OneRegisterInstruction
-                        val literal = instruction as? NarrowLiteralInstruction
-                        index.takeIf {
-                            instruction.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) &&
-                                target?.registerA == idRegister &&
-                                literal?.narrowLiteral == 1
-                        }
-                    }.lastOrNull() != null
+                    val lastIdWrite = builderInstructions.take(callIndex).lastOrNull { instruction ->
+                        instruction.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16, Opcode.CONST) &&
+                            (instruction as? OneRegisterInstruction)?.registerA == idRegister
+                    }
+                    (lastIdWrite as? NarrowLiteralInstruction)?.narrowLiteral == 1
                 }
                 require(accountCalls.size == 1) {
                     "Telegram 13.4.6 $ownerType Account row (native ID 1) is ambiguous: ${accountCalls.size} candidates"
