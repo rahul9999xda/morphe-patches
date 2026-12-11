@@ -40,19 +40,19 @@ val telegramAntiDeletePatch = patch(
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val currentR8UpdateMethods = listOf(
+        val current1346UpdateMethods = listOf(
             Telegram1346ProcessUpdateArrayAndroidFingerprint,
             Telegram1346ProcessUpdateArrayWebFingerprint,
         ).mapNotNull { it.methodOrNull }
-        require(currentR8UpdateMethods.size == 1) {
-            "Expected exactly one Telegram 13.4.6 update-array dispatcher; found ${currentR8UpdateMethods.size}"
+        require(current1346UpdateMethods.size == 1) {
+            "Expected exactly one Telegram 13.4.6 update-array dispatcher; found ${current1346UpdateMethods.size}"
         }
-        val currentR8UpdateMethod = currentR8UpdateMethods.single()
-        require(currentR8UpdateMethod.definingClass == "Lx87;" || currentR8UpdateMethod.definingClass == "Ld97;") {
-            "Unexpected Telegram 13.4.6 update-array owner: ${currentR8UpdateMethod.definingClass}"
+        val current1346UpdateMethod = current1346UpdateMethods.single()
+        require(current1346UpdateMethod.definingClass == "Lx87;" || current1346UpdateMethod.definingClass == "Ld97;") {
+            "Unexpected Telegram 13.4.6 update-array owner: ${current1346UpdateMethod.definingClass}"
         }
 
-        if (currentR8UpdateMethod != null) {
+
             // In Telegram/Web 13.2.2 (Android build 73031 / Web build 73039), and,
             // the old deleteMessagesByPush entry point is folded into the independently fingerprinted update-array
             // dispatcher (N3 for Telegram/Web). Do not suppress the whole update
@@ -74,7 +74,7 @@ val telegramAntiDeletePatch = patch(
             // P0 is a shared storage method and its other callers have not been
             // exhaustively proven. The Android remote-delete update-array and push
             // suppression hooks below remain the targeted Anti-Delete implementation.
-            val instructions = requireNotNull(currentR8UpdateMethod.implementation) {
+            val instructions = requireNotNull(current1346UpdateMethod.implementation) {
                 "R8 MessagesController update-array method has no implementation"
             }.instructions.toList()
             val deleteAppendIndexes = instructions.indices.filter { index ->
@@ -110,7 +110,7 @@ val telegramAntiDeletePatch = patch(
             // deletion event is emitted downstream at all. The nearest preceding map
             // lookup is the exact map/key pair used to obtain the ArrayList receiver.
             // Telegram/Web use their audited per-build delete-map owner and helpers.
-            val expectedMapClass = if (currentR8UpdateMethod.definingClass == "Lx87;") "Lud6;" else "Lzd6;"
+            val expectedMapClass = if (current1346UpdateMethod.definingClass == "Lx87;") "Lud6;" else "Lzd6;"
             val mapGetFingerprint = if (expectedMapClass == "Lud6;")
                 Telegram1346DeleteMapGetAndroidFingerprint else Telegram1346DeleteMapGetWebFingerprint
             val mapRemoveFingerprint = if (expectedMapClass == "Lud6;")
@@ -198,7 +198,7 @@ val telegramAntiDeletePatch = patch(
                         "Delete-map helper/remover class mismatch: expected ${expectedMapClass}, found ${removeMethod.definingClass}"
                     }
                 }
-                currentR8UpdateMethod.addInstructions(
+                current1346UpdateMethod.addInstructions(
                     removalIndex,
                     "invoke-virtual {${registers.joinToString(", ") { "v$it" }}}, ${removeMethod.definingClass}->${removeMethod.name}(J)V",
                 )
@@ -211,13 +211,13 @@ val telegramAntiDeletePatch = patch(
             // inside this handler. The true-flag READ_REACTION branch is deliberately
             // left intact, as are the storage/update callbacks and pts processing.
             val pushDeleteMethod = requireNotNull(
-                if (currentR8UpdateMethod.definingClass == "Lx87;")
+                if (current1346UpdateMethod.definingClass == "Lx87;")
                     Telegram1346PushRemoteMessageDeleteParserAndroidFingerprint.methodOrNull
                 else Telegram1346PushRemoteMessageDeleteParserWebFingerprint.methodOrNull
             ) {
                 "Failed to match Telegram 13.4.6 PushListenerController remote-delete parser"
             }
-            val notificationCall = if (currentR8UpdateMethod.definingClass == "Lx87;")
+            val notificationCall = if (current1346UpdateMethod.definingClass == "Lx87;")
                 Triple("Lsm7;", "M", listOf("Lud6;", "Z"))
             else Triple("Lxm7;", "M", listOf("Lzd6;", "Z"))
 
@@ -254,7 +254,7 @@ val telegramAntiDeletePatch = patch(
 
             val storageDeleteIndexes = pushInstructions.indices.filter { index ->
                 val reference = (pushInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
-                reference?.definingClass == currentR8UpdateMethod.definingClass &&
+                reference?.definingClass == current1346UpdateMethod.definingClass &&
                     reference.name == "a0" &&
                     reference.parameterTypes == listOf("J", "J", "Ljava/util/ArrayList;") &&
                     reference.returnType == "V"
@@ -293,7 +293,7 @@ val telegramAntiDeletePatch = patch(
             }
             require(verifiedStorageInstructions.none { instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                reference?.definingClass == currentR8UpdateMethod.definingClass &&
+                reference?.definingClass == current1346UpdateMethod.definingClass &&
                     reference.name == "a0" &&
                     reference.parameterTypes == listOf("J", "J", "Ljava/util/ArrayList;") &&
                     reference.returnType == "V"
@@ -347,7 +347,7 @@ val telegramAntiDeletePatch = patch(
             require(remainingDeleteNotificationCalls == notificationCallIndexes.size - 1) {
                 "Unexpected notification callback count after Anti-Delete suppression: $remainingDeleteNotificationCalls"
             }
-        }
+        
 
         // Secret-chat remote deletes bypass MessagesController's cloud update-array path.
         // SecretChatHelper first reads pendingEncMessagesToDelete (random IDs), then posts
