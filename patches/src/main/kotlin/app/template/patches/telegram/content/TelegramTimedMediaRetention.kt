@@ -51,7 +51,7 @@ private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, object
     require(m.implementation != null && m.implementation!!.instructions.isNotEmpty())
     require(localCount(m) >= 1) { "Timed-media target ${m.definingClass}->${m.name} has no scratch register" }
     val first = m.getInstruction(0)
-    val result = if (objectReturn) "const/4 v0, 0x0\\nreturn-object v0" else "return-void"
+    val result = if (objectReturn) "const/4 v0, 0x0\nreturn-object v0" else "return-void"
     // These are narrowly scoped cancellation hooks, not viewer hooks:
     // Eb(MessageObject, boolean) creates/schedules the timed-media expiry callback;
     // Db(MessageObject) marks view-once media expired and schedules its removal;
@@ -77,8 +77,8 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     val markPlayed = "z3"
     val track = if (android) "trackAndroid1346" else "trackWeb1346"
     val keep = if (android) "keepStoredAndroid1346" else "keepStoredWeb1346"
-    // Opening and content-read marks must still reach Telegram's server so its
-    // normal expiry timer runs. The stock close callback remains pass-through;
+    // The viewer open/render path remains stock. The exact timer, view-once
+    // expiry, and local message-delete callbacks are selectively bypassed for retained media.
     // only the storage delete batch is filtered after the message key is recorded.
 
     val openedFp = Fingerprint(custom = { m, _ ->
