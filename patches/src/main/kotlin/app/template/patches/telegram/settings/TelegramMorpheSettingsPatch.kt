@@ -370,7 +370,7 @@ val telegramMorpheSettingsPatch = patch(
                     "Telegram 13.4.6 native Settings click switch layout changed"
                 }
                 require(clickInstructions.none {
-                    (it as? NarrowLiteralInstruction)?.narrowLiteral == rowId.toLong()
+                    (it as? NarrowLiteralInstruction)?.narrowLiteral == rowId
                 }) { "Morphe native Settings row ID already appears in Telegram's click dispatcher" }
                 click.addInstructions(clickAt, """
                     const v0, $rowId
