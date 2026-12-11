@@ -7,6 +7,7 @@ import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
+import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -84,7 +85,7 @@ val telegramAntiScreenshotNotificationPatch = patch(
         method.replaceInstruction(index + 2, "nop")
         val verified = requireNotNull(method.implementation).instructions.toList()
         require(verified.drop(index).take(3).let { block ->
-            block.size == 3 && block.all { it.opcode.name == "NOP" } &&
+            block.size == 3 && block.all { it.opcode == Opcode.NOP } &&
                 block.sumOf { it.opcode.format.size } == 6
         }) {
             "Telegram 13.4.6 screenshot notification suppression changed the DEX instruction width"
