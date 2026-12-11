@@ -4,11 +4,9 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
-import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.SendScreenshotMessageSecretFingerprint
 import app.template.patches.telegram.SendScreenshotMessageUserFingerprint
 import app.template.patches.telegram.Telegram1344ScreenshotNotificationAndroidFingerprint
@@ -66,7 +64,7 @@ val telegramAntiScreenshotNotificationPatch = patch(
     description = "Blocks screenshot notifications from being sent to the other user.",
     default = true,
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_1346_COMPATIBILITY, TELEGRAM_WEB_1346_COMPATIBILITY)
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(telegramSpoofDependency())
 
     execute {
