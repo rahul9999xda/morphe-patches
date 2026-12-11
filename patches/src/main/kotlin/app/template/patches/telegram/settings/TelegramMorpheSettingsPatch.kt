@@ -460,14 +460,6 @@ fun patchTelegram1346NativeProfileSettingsMenu(androidProfile: Boolean) {
         }
 
 
-        val legacyRowBuilderMatches = listOf(
-            currentAndroid, currentWeb, legacyR8Android, legacyR8Web, legacyAndroid, legacyWeb,
-        ).count { it != null }
-        require(legacyRowBuilderMatches <= 1 && (legacyRowBuilderMatches == 1 || current1341Profile != null || current1342Profile != null || current1343Profile != null || current1344Profile != null || current1346Profile != null)) {
-            "Expected one legacy/current Settings row builder or the Telegram 13.4.1 self-profile hook; " +
-                "rowBuilders=$legacyRowBuilderMatches, profile=${current1341Profile != null}"
-        }
-
         requireNotNull(current1346Profile) {
             "Could not resolve Telegram 13.4.6 ProfileActivity.createView(Context)"
         }
