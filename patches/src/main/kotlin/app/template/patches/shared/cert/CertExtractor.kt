@@ -3,6 +3,8 @@ package app.template.patches.shared.cert
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.decode
 import app.morphe.patcher.patch.packageMetadata
+import app.morphe.patcher.patch.resourceFile
+import app.morphe.patcher.patch.listApkEntries
 import app.morphe.patcher.patch.stringOption
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -214,13 +216,11 @@ val extractApkCertificatePatch = patch(
         // Strategy 0b: META-INF v1 signature — fallback for APKs signed only with JAR/v1 scheme.
         // get() operates on base.apk content so works for all split formats too.
         try {
-            val metaInfDir = get("META-INF", copy = false)
-            val certFile = metaInfDir.listFiles()
-                ?.firstOrNull { it.isFile && isCertEntry("META-INF/${it.name}") }
-            if (certFile != null) {
-                certFile.inputStream().use { parseCertFromStream(it) }?.let { encoded ->
+            val certEntry = listApkEntries("META-INF/").firstOrNull(::isCertEntry)
+            if (certEntry != null) {
+                resourceFile(certEntry, false).inputStream().use { parseCertFromStream(it) }?.let { encoded ->
                     populateFromEncoded(encoded, "input-apk-v1")
-                    log.info("Cert auto-extracted from input APK META-INF/${certFile.name} (v1)")
+                    log.info("Cert auto-extracted from input APK $certEntry (v1)")
                     return@execute
                 }
             }
@@ -251,7 +251,7 @@ val extractApkCertificatePatch = patch(
 
         // Strategy 1: installed app sourceDir
         try {
-            val manifestText = get("AndroidManifest.xml").readText()
+            val manifestText = resourceFile("AndroidManifest.xml").readText()
             val pkgName = Regex("""package="([^"]+)"""").find(manifestText)?.groupValues?.get(1)
                 ?: throw Exception("pkg not found")
             val ctx = Class.forName("android.app.ActivityThread")
