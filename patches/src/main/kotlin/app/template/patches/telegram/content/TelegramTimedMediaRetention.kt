@@ -206,7 +206,7 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String, current1346:
     if (current1346) {
         require(localCount(m) >= 1) { "13.4.6 storage cleanup has no scratch register" }
         val first = m.getInstruction(start)
-        m.addInstructionsWithLabels(
+        m.addInstructions(
             start,
             """
                 move-object/from16 v0, p0
@@ -244,7 +244,7 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String, current1346:
         load = ""
     }
     val first = m.getInstruction(start)
-    m.addInstructionsWithLabels(
+    m.addInstructions(
         start,
         """
             $load
