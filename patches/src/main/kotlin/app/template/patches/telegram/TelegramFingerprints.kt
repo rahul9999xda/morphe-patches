@@ -1423,24 +1423,6 @@ val TelegramR8MessagesControllerIsPremiumUserWebFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/sp;", name = "B2", returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$User;"),
 )
-val TelegramR8TranslationsManualNormalFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/wp;", name = "G2", returnType = "Z", parameters = emptyList(),
-)
-val TelegramR8TranslationsManualWebFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/sp;", name = "G2", returnType = "Z", parameters = emptyList(),
-)
-val TelegramR8TranslationsAutoNormalFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/wp;", name = "H2", returnType = "Z", parameters = emptyList(),
-)
-val TelegramR8TranslationsAutoWebFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/sp;", name = "H2", returnType = "Z", parameters = emptyList(),
-)
-val TelegramR8DevicePerformanceClassNormalFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/uz;", name = "o", returnType = "I", parameters = emptyList(),
-)
-val TelegramR8DevicePerformanceClassWebFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/tz;", name = "o", returnType = "I", parameters = emptyList(),
-)
 val TelegramR8IsUserNoForwardsUserFullNormalFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/wp;", name = "K2", returnType = "Z",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$UserFull;"),
@@ -3740,3 +3722,22 @@ val Telegram1344FileLoadOperationUpdateParamsWebFingerprint = Fingerprint(
     ),
 )
 
+
+val Telegram1346TranslationsManualAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "N2", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346TranslationsManualWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "N2", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346TranslationsAutoAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "M2", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346TranslationsAutoWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "M2", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1346DevicePerformanceClassAndroidFingerprint = Fingerprint(
+    definingClass = "Lgaa;", name = "o", returnType = "I", parameters = emptyList(),
+)
+val Telegram1346DevicePerformanceClassWebFingerprint = Fingerprint(
+    definingClass = "Lgba;", name = "o", returnType = "I", parameters = emptyList(),
+)
