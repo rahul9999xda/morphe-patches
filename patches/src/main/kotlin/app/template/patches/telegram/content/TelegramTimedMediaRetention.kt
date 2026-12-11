@@ -79,7 +79,6 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     val keep = if (android) "keepStoredAndroid1346" else "keepStoredWeb1346"
     // The viewer open/render path remains stock. The exact timer, view-once
     // expiry, and local message-delete callbacks are selectively bypassed for retained media.
-    // only the storage delete batch is filtered after the message key is recorded.
 
     val openedFp = Fingerprint(custom = { m, _ ->
         val callsOpeningMarks =
