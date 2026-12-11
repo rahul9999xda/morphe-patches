@@ -2,7 +2,7 @@ package app.template.patches.telegram.ghost
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
@@ -44,7 +44,7 @@ private val sendTypingActionFingerprint = Fingerprint(
 )
 
 @Suppress("unused")
-val telegramHideTypingPatch = bytecodePatch(
+val telegramHideTypingPatch = patch(
     name = "Hide typing indicator",
     description = "Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.4.6, 13.4.4, 13.4.3 and supported legacy builds.",
 ) {
