@@ -96,7 +96,7 @@ public final class TelegramAntiDisappearingRuntime {
             if (!secretMediaResult && !mediaOwnedTtl) return false;
 
             long dialogId = ((Number) getDialogId.invoke(message)).longValue();
-            long messageId = readNumber(owner.get(message), "id");
+            long messageId = readMessageId(message, owner.get(message));
             // Cloud chats and encrypted chats both use this MessageObject + messages_v2
             // retention path in Telegram 13.4.6. Do not exempt positive encrypted-dialog
             // IDs: that exemption left every SecretMediaViewer view-once item on stock expiry.
@@ -175,7 +175,7 @@ public final class TelegramAntiDisappearingRuntime {
             Method dialogMethod = findMethod(message.getClass(), "A0");
             if (owner == null || dialogMethod == null) return;
             long dialogId = ((Number) dialogMethod.invoke(message)).longValue();
-            long messageId = readNumber(owner, "id");
+            long messageId = readMessageId(message, owner);
             if (dialogId != 0L && messageId != 0L) {
                 String key = dialogId + ":" + messageId;
                 RETAINED_TIMED_MEDIA.add(key);
@@ -262,6 +262,20 @@ public final class TelegramAntiDisappearingRuntime {
             }
         }
         return null;
+    }
+
+    /** Uses MessageObject.f1(), which resolves ephemeralAnchorMsgId before Message.id. */
+    private static long readMessageId(Object message, Object owner) {
+        if (message != null) {
+            Method idMethod = findMethod(message.getClass(), "f1");
+            if (idMethod != null) {
+                try {
+                    Object value = idMethod.invoke(message);
+                    if (value instanceof Number) return ((Number) value).longValue();
+                } catch (Throwable ignored) { }
+            }
+        }
+        return readNumber(owner, "id");
     }
 
     private static long readNumber(Object target, String name) {
