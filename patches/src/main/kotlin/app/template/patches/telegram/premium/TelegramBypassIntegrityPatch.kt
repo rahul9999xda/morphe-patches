@@ -8,7 +8,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.TelegramR8ConnectionManagerCertificateFingerprint
+import app.template.patches.telegram.Telegram1346ConnectionManagerCertificateFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -76,7 +76,7 @@ val telegramBypassIntegrityPatch = patch(
 
         // 13.4.6 computes the certificate hash inline in ConnectionsManager.<init>(I).
         // Replace only the exact SHA-256 helper result and preserve TLS construction.
-        val certificateMethod = requireNotNull(TelegramR8ConnectionManagerCertificateFingerprint.methodOrNull) {
+        val certificateMethod = requireNotNull(Telegram1346ConnectionManagerCertificateFingerprint.methodOrNull) {
             "Missing Telegram 13.4.6 ConnectionsManager certificate hash call"
         }
         val certificateInstructions = requireNotNull(certificateMethod.implementation) {
