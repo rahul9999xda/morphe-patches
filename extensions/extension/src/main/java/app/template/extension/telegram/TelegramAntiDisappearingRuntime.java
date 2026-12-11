@@ -229,8 +229,19 @@ public final class TelegramAntiDisappearingRuntime {
         ClassLoader effective = loader != null ? loader : TelegramAntiDisappearingRuntime.class.getClassLoader();
         Class<?> type = Class.forName(dialogClass, false, effective);
         Method encrypted = findMethod(type, "B", long.class);
-        if (encrypted == null) throw new NoSuchMethodException(dialogClass + ".B(long)");
-        return Boolean.TRUE.equals(encrypted.invoke(null, dialogId));
+        if (encrypted != null) return Boolean.TRUE.equals(encrypted.invoke(null, dialogId));
+
+        // Telegram 13.4.6 no longer exposes the legacy DialogObject.B(long)
+        // helper in either R8 profile. Its dialog-id encoding is stable:
+        // encrypted-chat ids occupy the positive high 32 bits; user ids fit
+        // in the low 32 bits, while group/channel ids are negative.
+        // Do not fail open to Telegram's destructive expiry path merely
+        // because this optional obfuscated helper was removed.
+        return isEncryptedDialogId(dialogId);
+    }
+
+    private static boolean isEncryptedDialogId(long dialogId) {
+        return dialogId > 0L && (dialogId >> 32) != 0L;
     }
 
     private static Object findTlrpcMessageOwner(Object messageObject) {
