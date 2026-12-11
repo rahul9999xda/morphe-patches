@@ -1,7 +1,7 @@
 package app.template.patches.telegram.content
 
 import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -118,7 +118,7 @@ private val needDrawBluredPreviewFingerprint = Fingerprint(
  * and non-media callbacks untouched.
  */
 @Suppress("unused")
-val telegramAntiDisappearingMediaPatch = bytecodePatch(
+val telegramAntiDisappearingMediaPatch = patch(
     name = "Anti-disappearing media",
     description = "Keeps timed and view-once media locally after viewer close; pair with Anti-delete to retain the message after Telegram's server-side TTL deletion update.",
 ) {
