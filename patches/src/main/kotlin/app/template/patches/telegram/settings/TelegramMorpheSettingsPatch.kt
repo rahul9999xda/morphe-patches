@@ -14,6 +14,8 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addMethod
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.Telegram1340ApplicationOnCreateFingerprint
 import app.template.patches.telegram.Telegram1344ProfileActivityCreateViewAndroidFingerprint
 import app.template.patches.telegram.Telegram1344ProfileActivityCreateViewWebFingerprint
@@ -523,6 +525,7 @@ private fun patchTelegram1344NativeSettingsMenu(androidProfile: Boolean) {
 private val morpheSettingsActivityManifestPatch = patch(
     name = "Register Morphe Settings Activity",
     description = "Registers the in-app Morphe settings Activity in the target Telegram manifest.",
+    default = false,
 ) {
     execute {
         document("AndroidManifest.xml").use { doc ->
@@ -637,7 +640,12 @@ val telegramMorpheSettingsPatch = patch(
     name = "Morphe Settings",
     description = "Adds the Morphe Settings entry while preserving the legacy startup hooks.",
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    compatibleWith(
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
+        TELEGRAM_1346_COMPATIBILITY,
+        TELEGRAM_WEB_1346_COMPATIBILITY,
+    )
     // Morphe COPY uses Telegram's native copy/drop-author send path. It must receive
     // the same narrow noforwards bypass implementation as the standalone patch.
     dependsOn(telegramSpoofDependency(), morpheSettingsActivityManifestPatch, telegramMorpheBackgroundAutomationPatch)
