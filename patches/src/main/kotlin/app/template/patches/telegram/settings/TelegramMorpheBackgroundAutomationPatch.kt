@@ -8,9 +8,7 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.Telegram1346StartPushServiceAndroidFingerprint
 import app.template.patches.telegram.Telegram1346StartPushServiceWebFingerprint
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
@@ -119,7 +117,7 @@ val telegramMorpheBackgroundAutomationPatch = patch(
     description = "Keeps Telegram's own connection service alive with Android remote-messaging foreground-service support.",
     default = true,
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_1346_COMPATIBILITY, TELEGRAM_WEB_1346_COMPATIBILITY)
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(morpheTelegramRemoteMessagingManifestPatch)
 
     execute {
