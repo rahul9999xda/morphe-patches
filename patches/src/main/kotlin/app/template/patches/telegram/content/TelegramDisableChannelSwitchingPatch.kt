@@ -22,8 +22,6 @@ val telegramDisableChannelSwitchingPatch = patch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
     )
     execute {
         val methods = listOf(
