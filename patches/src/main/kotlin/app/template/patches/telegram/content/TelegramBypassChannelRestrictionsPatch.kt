@@ -2,7 +2,7 @@ package app.template.patches.telegram.content
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
@@ -252,7 +252,7 @@ private val checkCanOpenChat4NormalFingerprint = Fingerprint(
 
 
 @Suppress("unused")
-val telegramBypassChannelRestrictionsPatch = bytecodePatch(
+val telegramBypassChannelRestrictionsPatch = patch(
     name = "Bypass channel restrictions",
     description = "Allows opening and viewing content from restricted, sensitive, and copyright-restricted channels.",
 ) {
