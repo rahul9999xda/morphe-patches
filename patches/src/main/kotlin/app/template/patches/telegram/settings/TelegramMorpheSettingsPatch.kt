@@ -61,14 +61,28 @@ import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstructio
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
-
-private const val MORPHE_NATIVE_SETTINGS_ROW_ID = 0x4d4f5250
+import java.math.BigInteger
 
 /**
  * Adds Morphe Settings to the native Telegram 13.4.6 ProfileActivity Settings page.
  * The row uses Telegram's own adapter and native settings-cell binding.
  */
-fun patchTelegram1346NativeProfileSettingsMenu(androidProfile: Boolean) {
+
+
+@Suppress("unused")
+val telegramMorpheSettingsPatch = patch(
+    name = "Morphe Settings",
+    description = "Adds the native Morphe Settings row and installs the Telegram 13.4.6 automation runtime.",
+) {
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    dependsOn(telegramSpoofDependency(), morpheSettingsActivityManifestPatch, telegramMorpheBackgroundAutomationPatch)
+
+    execute {
+        /**
+         * Telegram 13.4.6 uses ProfileActivity.p4() for native Settings row IDs,
+         * I2() for clicks, and xo8/ip8 for native row type/binding.
+         */
+        fun patchTelegram1346NativeProfileSettingsMenu(androidProfile: Boolean) {
             val profileType = "Lorg/telegram/ui/ProfileActivity;"
             val adapterType = if (androidProfile) "Lxo8;" else "Lip8;"
             val holderType = if (androidProfile) "La59;" else "Lj59;"
@@ -331,6 +345,7 @@ fun patchTelegram1346NativeProfileSettingsMenu(androidProfile: Boolean) {
             require(rowClassVerified) {
                 "Telegram 13.4.6 native Settings row view type 4 no longer extends $rowCellType"
             }
+        
         }
 
         val current1346AndroidProfile = Telegram1346ProfileActivityCreateViewAndroidFingerprint.methodOrNull
@@ -436,7 +451,7 @@ fun patchTelegram1346NativeProfileSettingsMenu(androidProfile: Boolean) {
                     require(
                         constant.opcode in setOf(Opcode.CONST_4, Opcode.CONST_16) &&
                             constantRegister?.registerA == profileRegister &&
-                            constantLiteral?.narrowLiteral == expectedProfileId
+                            constantLiteral?.narrowLiteral == BigInteger.valueOf(expectedProfileId.toLong())
                     ) {
                         "Invalid Morphe startup profile injection: expected const profile $expectedProfileId " +
                             "into v$profileRegister before install; found $constant"
