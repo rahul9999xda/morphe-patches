@@ -2,7 +2,7 @@ package app.template.patches.telegram.content
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.Telegram1346StoriesReadReceiptAndroidFingerprint
@@ -28,7 +28,7 @@ import app.template.patches.telegram.TelegramR8StoriesReadReceiptNormalFingerpri
 import app.template.patches.telegram.TelegramR8StoriesReadReceiptWebFingerprint
 
 @Suppress("unused")
-val telegramHideStoriesReadPatch = bytecodePatch(
+val telegramHideStoriesReadPatch = patch(
     name = "Hide Stories read status",
     description = "Prevents the client from processing and sending Stories read receipts.",
     default = true,
