@@ -47,15 +47,15 @@ val telegramAntiDisappearingMediaPatch = patch(
     )
 
     execute {
-        val currentR8Methods = listOf(
+        val current1346Methods = listOf(
             telegram1346MessageObjectAndroidSecretMediaFingerprint,
             telegram1346MessageObjectWebSecretMediaFingerprint,
         ).mapNotNull { it.methodOrNull }.distinct()
-        require(currentR8Methods.size == 1) {
-            "Expected exactly one Telegram 13.4.6 MessageObject.isSecretMedia()Z method, found ${currentR8Methods.size}"
+        require(current1346Methods.size == 1) {
+            "Expected exactly one Telegram 13.4.6 MessageObject.isSecretMedia()Z method, found ${current1346Methods.size}"
         }
 
-        val messageClassifier = currentR8Methods.single()
+        val messageClassifier = current1346Methods.single()
         val current1346Android = messageClassifier.definingClass == "Ls07;"
         val current1346Web = messageClassifier.definingClass == "Lw07;"
         require(current1346Android.xor(current1346Web)) {
