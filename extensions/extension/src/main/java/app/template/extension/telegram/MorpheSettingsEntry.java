@@ -42,6 +42,12 @@ public final class MorpheSettingsEntry {
                 throw new NoSuchFieldException("Telegram Settings row ID field d:I");
             }
             idField.setAccessible(true);
+            for (Object existing : rows) {
+                if (existing != null && morpheRow.getClass().isInstance(existing) &&
+                        idField.getInt(existing) == SETTINGS_ROW_ID) {
+                    return;
+                }
+            }
             for (int i = 0; i < rows.size(); i++) {
                 Object row = rows.get(i);
                 if (row == null || !morpheRow.getClass().isInstance(row)) continue;
