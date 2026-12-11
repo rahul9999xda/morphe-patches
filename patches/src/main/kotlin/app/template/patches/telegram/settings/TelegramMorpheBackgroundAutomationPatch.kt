@@ -22,38 +22,6 @@ private const val REMOTE_MESSAGING_TYPE = "remoteMessaging"
 private const val REMOTE_MESSAGING_FLAG = 0x200
 private const val KEEP_ALIVE_BRIDGE = "Lapp/template/extension/telegram/MorpheTelegramKeepAlive;"
 
-// Telegram Android 13.4.4 build 74071 obfuscates ApplicationLoader's
-// startPushService() as s()V; Telegram Web 13.4.4 build 74079 uses w()V.
-// Keep the profiles separate: the Android APK does not contain a matching w()V
-// method on ApplicationLoader, which made the previous shared fingerprint fail.
-private val telegram1344StartPushServiceAndroidFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/a;",
-    name = "s",
-    returnType = "V",
-    parameters = emptyList(),
-    filters = listOf(
-        methodCall(
-            definingClass = "Landroid/content/Context;",
-            name = "startService",
-            returnType = "Landroid/content/ComponentName;",
-        ),
-    ),
-)
-
-private val telegram1344StartPushServiceWebFingerprint = Fingerprint(
-    definingClass = "Lorg/telegram/messenger/a;",
-    name = "w",
-    returnType = "V",
-    parameters = emptyList(),
-    filters = listOf(
-        methodCall(
-            definingClass = "Landroid/content/Context;",
-            name = "startService",
-            returnType = "Landroid/content/ComponentName;",
-        ),
-    ),
-)
-
 private val telegramNotificationsServiceOnStartCommandFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/NotificationsService;",
     name = "onStartCommand",
@@ -117,15 +85,16 @@ val telegramMorpheBackgroundAutomationPatch = patch(
     description = "Keeps Telegram's own connection service alive with Android remote-messaging foreground-service support.",
     default = true,
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(morpheTelegramRemoteMessagingManifestPatch)
 
     execute {
-        val startMethod = Telegram1346StartPushServiceAndroidFingerprint.methodOrNull
-            ?: Telegram1346StartPushServiceWebFingerprint.methodOrNull
-            ?: telegram1344StartPushServiceAndroidFingerprint.methodOrNull
-            ?: telegram1344StartPushServiceWebFingerprint.methodOrNull
-            ?: throw PatchException("Telegram ApplicationLoader startPushService method was not found (13.4.6 Android s()V / Web w()V; 13.4.4 legacy profile)")
+        val androidStartMethod = Telegram1346StartPushServiceAndroidFingerprint.methodOrNull
+        val webStartMethod = Telegram1346StartPushServiceWebFingerprint.methodOrNull
+        if ((androidStartMethod != null) == (webStartMethod != null)) {
+            throw PatchException("Expected exactly one Telegram 13.4.6 startPushService fingerprint; Android=${androidStartMethod != null}, Web=${webStartMethod != null}")
+        }
+        val startMethod = androidStartMethod ?: webStartMethod!!
         val serviceMethod = telegramNotificationsServiceOnStartCommandFingerprint.methodOrNull
             ?: throw PatchException("Telegram NotificationsService.onStartCommand(Intent, int, int) was not found")
 
