@@ -12,8 +12,7 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMuta
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
-import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1340ApplicationOnCreateFingerprint
@@ -528,7 +527,7 @@ private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProf
 }
 
 
-private val morpheSettingsActivityManifestPatch = resourcePatch(
+private val morpheSettingsActivityManifestPatch = patch(
     name = "Register Morphe Settings Activity",
     description = "Registers the in-app Morphe settings Activity in the target Telegram manifest.",
 ) {
@@ -641,7 +640,7 @@ private fun settingsRowInstructions(
  * have two. Insert in reverse index order so earlier instruction indices stay stable.
  */
 @Suppress("unused")
-val telegramMorpheSettingsPatch = bytecodePatch(
+val telegramMorpheSettingsPatch = patch(
     name = "Morphe Settings",
     description = "Adds the Morphe Settings entry while preserving the legacy startup hooks.",
 ) {
