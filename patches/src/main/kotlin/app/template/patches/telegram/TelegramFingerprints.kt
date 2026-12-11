@@ -1514,7 +1514,7 @@ val TelegramR8DocumentIsMusicWebFingerprint = Fingerprint(
 // The update-array dispatchers are fork/build-specific; do not reuse Android/Web
 
 // Current 13.2.1 computes the certificate hash inline in ConnectionsManager.<init>(I).
-val TelegramR8ConnectionManagerCertificateFingerprint = Fingerprint(
+val Telegram1346ConnectionManagerCertificateFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
     name = "<init>", returnType = "V", parameters = listOf("I"),
     filters = listOf(
