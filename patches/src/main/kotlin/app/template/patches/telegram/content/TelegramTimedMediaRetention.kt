@@ -7,11 +7,12 @@ import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
-import com.android.tools.smali.dexlib2.iface.instruction.*
+import com.android.tools.smali.dexlib2.iface.instruction.Instruction
+import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
-import java.util.BitSet
 
 /*
  * Adapted from SysAdminDoc/HushTelegram KeepTimedMediaHooks:
@@ -63,27 +64,12 @@ private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, object
     )
 }
 
-internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current1346: Boolean = false) {
-    val msg = when {
-        current1346 && android -> "Ls07;"
-        current1346 -> "Lw07;"
-        android -> "Lzz6;"
-        else -> "Le07;"
-    }
-    val controller = when {
-        current1346 && android -> "Lx87;"
-        current1346 -> "Ld97;"
-        android -> "Le87;"
-        else -> "Ll87;"
-    }
-    val markOpened = if (android) "x3" else "y3"
-    val markPlayed = if (current1346) "z3" else if (android) "y3" else "z3"
-    val hold = when {
-        current1346 && android -> "holdAndroid1346"
-        current1346 -> "holdWeb1346"
-        android -> "holdAndroid"
-        else -> "holdWeb"
-    }
+internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
+    val msg = if (android) "Ls07;" else "Lw07;"
+    val controller = if (android) "Lx87;" else "Ld97;"
+    val markPlayed = "z3"
+    val track = if (android) "trackAndroid1346" else "trackWeb1346"
+    val keep = if (android) "keepStoredAndroid1346" else "keepStoredWeb1346"
     // Opening and content-read marks must still reach Telegram's server so its
     // normal expiry timer runs. The stock close callback remains pass-through;
     // only the storage delete batch is filtered after the message key is recorded.
@@ -100,16 +86,10 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
     }
 
     val openedFp = Fingerprint(custom = { m, _ ->
-        val callsOpeningMarks = if (current1346) {
-            // 13.4.6 Eb(MessageObject, boolean) contains both the encrypted-chat
-            // x3(J,I,J)V and cloud-chat y3(J,I,InputChannel,I,J,Z)V branches.
+        val callsOpeningMarks =
             hasMethodCall(m, controller, "x3", listOf("J", "I", "J"), "V") &&
                 hasMethodCall(m, controller, "y3",
                     listOf("J", "I", "Lorg/telegram/tgnet/TLRPC\$InputChannel;", "I", "J", "Z"), "V")
-        } else {
-            hasMethodCall(m, controller, markOpened,
-                listOf("J", "I", "Lorg/telegram/tgnet/TLRPC\$InputChannel;", "I", "J", "Z"), "V")
-        }
         m.parameterTypes.map { it.toString() } == listOf(msg, "Z") &&
             m.returnType.startsWith("L") && m.accessFlags and 0x8 == 0 &&
             callsOpeningMarks && hasMethodCall(m, msg, "l4", emptyList(), "Z")
@@ -153,14 +133,10 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean, current13
     injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, record, true)
     injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, record, true)
     injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
-    injectStorageCleanup(
-        empty,
-        if (current1346) "$TIMED_MEDIA_RUNTIME->$keep(Ljava/lang/Object;)Z" else "$TIMED_MEDIA_RUNTIME->$keep(J)Z",
-        current1346,
-    )
+    injectStorageCleanup(empty, "$TIMED_MEDIA_RUNTIME->$keep(Ljava/lang/Object;)Z")
 }
 
-private fun injectStorageCleanup(m: MutableMethod, keepRef: String, current1346: Boolean) {
+private fun injectStorageCleanup(m: MutableMethod, keepRef: String) {
     require(m.parameterTypes.isEmpty() && m.accessFlags and 0x8 == 0) { "Storage target is no longer instance run()V" }
     val body = m.implementation!!.instructions.toList()
     val queries = body.indices.filter {
@@ -188,113 +164,37 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String, current1346:
     val field = fields.single()
     val fieldRef = "${field.definingClass}->${field.name}:J"
 
-    if (current1346) {
-        require(field.name == "c") {
-            "13.4.6 expired-media runnable dialog-id field changed from c:J to ${field.name}:${field.type}"
-        }
-        val idsField = body.any { instruction ->
-            val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.IGET_OBJECT &&
-                reference?.definingClass == m.definingClass &&
-                reference.name == "d" && reference.type == "Ljava/util/ArrayList;"
-        }
-        require(idsField) {
-            "13.4.6 expired-media runnable no longer stores the message-ID list in d:ArrayList"
-        }
-    }
 
-    if (current1346) {
-        require(localCount(m) >= 1) { "13.4.6 storage cleanup has no scratch register" }
-        val first = m.getInstruction(start)
-        m.addInstructions(
-            start,
-            """
-                move-object/from16 v0, p0
-                invoke-static {v0}, $keepRef
-                move-result v0
-                if-eqz v0, :morphe_timed_media_stock
-                return-void
-            """.trimIndent(),
-            ExternalLabel("morphe_timed_media_stock", first),
-        )
-        return
+    require(field.name == "c") {
+        "13.4.6 expired-media runnable dialog-id field changed from c:J to ${field.name}:${field.type}"
     }
-
-    val liveness = TimedLiveness.of(m)
-    val live = liveness.liveInto(start).toMutableSet()
-    if (start > 0) flow.exceptional[start - 1].forEach { live += liveness.liveInto(it) }
-    val locals = m.implementation!!.registerCount - 1
-    val free = (0 until minOf(locals, 16)).filter { it !in live }
-    val pair = free.firstOrNull { it + 1 in free }
-    val holder = free.firstOrNull { pair != null && it != pair && it != pair + 1 }
-
-    val chosenPair: Int
-    val chosenHolder: Int
-    val load: String
-    if (pair != null && holder != null) {
-        chosenPair = pair
-        chosenHolder = holder
-        load = "move-object/from16 v$holder, p0\niget-wide v$pair, v$holder, $fieldRef"
-    } else {
-        val held = heldChatId(m, switch, start, fieldRef, flow)
-        val answer = (0 until minOf(locals, 256)).firstOrNull { it !in live && it != held && it != held?.plus(1) }
-        require(held != null && answer != null) { "No safe chat-id pair/result register at storage cleanup" }
-        chosenPair = held
-        chosenHolder = answer
-        load = ""
+    val idsField = body.any { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        instruction.opcode == Opcode.IGET_OBJECT &&
+            reference?.definingClass == m.definingClass &&
+            reference.name == "d" && reference.type == "Ljava/util/ArrayList;"
     }
+    require(idsField) {
+        "13.4.6 expired-media runnable no longer stores the message-ID list in d:ArrayList"
+    }
+    
+
+
+    require(localCount(m) >= 1) { "13.4.6 storage cleanup has no scratch register" }
     val first = m.getInstruction(start)
     m.addInstructions(
         start,
         """
-            $load
-            invoke-static/range {v$chosenPair .. v${chosenPair + 1}}, $keepRef
-            move-result v$chosenHolder
-            if-eqz v$chosenHolder, :morphe_timed_media_stock
+            move-object/from16 v0, p0
+            invoke-static {v0}, $keepRef
+            move-result v0
+            if-eqz v0, :morphe_timed_media_stock
             return-void
         """.trimIndent(),
         ExternalLabel("morphe_timed_media_stock", first),
     )
-}
-
-private fun heldChatId(m: MutableMethod, switch: Int, start: Int, fieldRef: String, flow: TimedFlow): Int? {
-    val body = flow.instructions
-    if ((0 until switch).any { body[it] is OffsetInstruction || !body[it].opcode.canContinue() || flow.exceptional[it].isNotEmpty() }) return null
-    if (body.indices.any { from -> from != switch && start in flow.normal[from] + flow.exceptional[from] }) return null
-    val self = m.implementation!!.registerCount - 1
-    fun writes(at: Int, register: Int): Boolean {
-        val i = body[at]
-        if (!i.opcode.setsRegister()) return false
-        val dest = i.namedRegisters().firstOrNull()
-        return dest == register || (i.opcode.setsWideRegister() && dest == register - 1)
-    }
-    val reads = (0 until switch).filter { at ->
-        val f = (body[at] as? ReferenceInstruction)?.reference as? FieldReference
-        body[at].opcode == Opcode.IGET_WIDE && f?.toString() == fieldRef
-    }
-    val at = reads.singleOrNull() ?: return null
-    val regs = body[at].namedRegisters()
-    if (regs.size < 2) return null
-    val pair = regs[0]
-    val holder = regs[1]
-    val copied = (at - 1 downTo 0).firstOrNull { writes(it, holder) }
-    val isThis = holder == self && copied == null
-    val isCopy = copied != null &&
-        body[copied].opcode in setOf(Opcode.MOVE_OBJECT, Opcode.MOVE_OBJECT_FROM16, Opcode.MOVE_OBJECT_16) &&
-        body[copied].namedRegisters() == listOf(holder, self) &&
-        (copied + 1 until at).none { writes(it, self) }
-    if (!isThis && !isCopy) return null
-    if ((at + 1..switch).any { writes(it, pair) || writes(it, pair + 1) }) return null
-    return pair
-}
-
-private fun Instruction.namedRegisters(): List<Int> = when (this) {
-    is RegisterRangeInstruction -> (startRegister until startRegister + registerCount).toList()
-    is FiveRegisterInstruction -> listOf(registerC, registerD, registerE, registerF, registerG).take(registerCount)
-    is ThreeRegisterInstruction -> listOf(registerA, registerB, registerC)
-    is TwoRegisterInstruction -> listOf(registerA, registerB)
-    is OneRegisterInstruction -> listOf(registerA)
-    else -> emptyList()
+    return
+    
 }
 
 private class TimedFlow private constructor(
@@ -351,56 +251,3 @@ private class TimedFlow private constructor(
     }
 }
 
-private class TimedLiveness private constructor(private val liveIn: Array<BitSet>) {
-    fun liveInto(index: Int): Set<Int> {
-        val result = mutableSetOf<Int>()
-        var register = liveIn[index].nextSetBit(0)
-        while (register >= 0) {
-            result += register
-            register = liveIn[index].nextSetBit(register + 1)
-        }
-        return result
-    }
-    companion object {
-        fun of(m: Method): TimedLiveness {
-            val flow = TimedFlow.of(m)
-            val count = flow.instructions.size
-            val use = Array(count) { BitSet() }
-            val def = Array(count) { BitSet() }
-            for (i in 0 until count) {
-                val ins = flow.instructions[i]
-                val opcode = ins.opcode
-                val name = opcode.name.lowercase()
-                val wide = "wide" in name || "long" in name || "double" in name
-                val twoAddress = name.endsWith("/2addr") || name.endsWith("_2addr")
-                val plainWrite = opcode.setsRegister() && !twoAddress && opcode != Opcode.CHECK_CAST
-                ins.namedRegisters().forEachIndexed { position, register ->
-                    if (position == 0 && opcode.setsRegister()) {
-                        def[i].set(register)
-                        if (opcode.setsWideRegister()) def[i].set(register + 1)
-                        if (plainWrite) return@forEachIndexed
-                    }
-                    use[i].set(register)
-                    if (wide) use[i].set(register + 1)
-                }
-            }
-            val live = Array(count) { BitSet() }
-            var changed = true
-            while (changed) {
-                changed = false
-                for (i in count - 1 downTo 0) {
-                    val next = BitSet()
-                    flow.normal[i].forEach { next.or(live[it]) }
-                    next.andNot(def[i])
-                    flow.exceptional[i].forEach { next.or(live[it]) }
-                    next.or(use[i])
-                    if (next != live[i]) {
-                        live[i] = next
-                        changed = true
-                    }
-                }
-            }
-            return TimedLiveness(live)
-        }
-    }
-}
