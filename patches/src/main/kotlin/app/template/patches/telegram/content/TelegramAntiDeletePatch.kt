@@ -6,7 +6,7 @@ import app.morphe.patcher.methodCall
 import com.android.tools.smali.dexlib2.Opcode
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
@@ -132,7 +132,7 @@ private val deletedMessageUiLegacyFingerprint = Fingerprint(
  * LongSparseArray descriptor or silently skipping the notification hook.
  */
 @Suppress("unused")
-val telegramAntiDeletePatch = bytecodePatch(
+val telegramAntiDeletePatch = patch(
     name = "Anti-delete messages",
     description = "Ignores incoming remote deletion updates while leaving the local delete action path intact.",
 ) {
