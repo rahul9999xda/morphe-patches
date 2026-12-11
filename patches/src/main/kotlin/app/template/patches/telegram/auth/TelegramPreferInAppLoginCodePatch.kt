@@ -3,7 +3,7 @@ package app.template.patches.telegram.auth
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_1344_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_1344_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
@@ -108,7 +108,7 @@ private val TelegramWeb1331LoginCodeSettingsFingerprint = Fingerprint(
 
 
 @Suppress("unused")
-val telegramPreferInAppLoginCodePatch = bytecodePatch(
+val telegramPreferInAppLoginCodePatch = patch(
     name = "Prefer in-app login codes",
     description = "Disables Firebase SMS eligibility in the initial login request so Telegram can select another supported method, including a code in an existing Telegram session when its servers permit it. Does not force server-side delivery or bypass email, 2-step verification, or other authentication requirements.",
     default = false,
