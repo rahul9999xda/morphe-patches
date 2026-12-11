@@ -2,7 +2,7 @@ package app.template.patches.telegram.premium
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
@@ -66,7 +66,7 @@ private val telegram1346UserConfigPremiumWebFingerprint = Fingerprint(
 )
 
 @Suppress("unused")
-val telegramPremiumPatch = bytecodePatch(
+val telegramPremiumPatch = patch(
     name = "Unlock Premium",
     description = "Unlocks the local Premium entitlement gates and supported legacy Premium conveniences.",
 ) {
