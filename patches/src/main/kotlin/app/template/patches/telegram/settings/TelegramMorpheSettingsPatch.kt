@@ -1256,6 +1256,9 @@ val telegramMorpheSettingsPatch = patch(
                 ) {
                     "Missing Telegram 13.4.4 native Settings row binder"
                 }
+                val bindMethod = requireNotNull(bindFp.methodOrNull) {
+                    "Missing matched Telegram 13.4.4 native Settings row binder method"
+                }
                 val rowRootClass = if (androidProfile) "Lh5a;" else "Lg6a;"
                 val expectedBindParameters = if (androidProfile) {
                     listOf("Landroid/view/View;", "Lh1c;", "Z", "Lq2c;", "Lv2c;")
@@ -1264,11 +1267,11 @@ val telegramMorpheSettingsPatch = patch(
                 }
                 var bindPatched = false
                 classDefForEach { classDef ->
-                    if (classDef.type != bindFp.definingClass) return@classDefForEach
+                    if (classDef.type != bindMethod.definingClass) return@classDefForEach
                     val method = mutableClassDefBy(classDef).methods.singleOrNull {
-                        it.name == bindFp.name &&
+                        it.name == bindMethod.name &&
                             it.parameterTypes.map { parameter -> parameter.toString() } == expectedBindParameters &&
-                            it.returnType == bindFp.returnType
+                            it.returnType == bindMethod.returnType
                     } ?: error("Could not mutate Telegram 13.4.4 Settings row binder")
                     val implementation = requireNotNull(method.implementation) {
                         "Telegram 13.4.4 Settings row binder has no implementation"
@@ -1301,7 +1304,7 @@ val telegramMorpheSettingsPatch = patch(
                     bindPatched = true
                 }
                 require(bindPatched) {
-                    "Telegram 13.4.4 native Settings row binder ${bindFp.definingClass}->${bindFp.name} was not patched"
+                    "Telegram 13.4.4 native Settings row binder ${bindMethod.definingClass}->${bindMethod.name} was not patched"
                 }
 
                 requireNotNull(Telegram1344ApplicationOnCreateFingerprint.methodOrNull) {
@@ -1532,11 +1535,11 @@ val telegramMorpheSettingsPatch = patch(
                     }
                     var bindPatched = false
                     classDefForEach { classDef ->
-                        if (classDef.type != bindFp.definingClass) return@classDefForEach
+                        if (classDef.type != bindMethod.definingClass) return@classDefForEach
                         val method = mutableClassDefBy(classDef).methods.firstOrNull {
-                            it.name == bindFp.name &&
+                            it.name == bindMethod.name &&
                                 it.parameterTypes.map { t -> t.toString() } == bindFp.parameterTypes.map { t -> t.toString() } &&
-                                it.returnType == bindFp.returnType
+                                it.returnType == bindMethod.returnType
                         } ?: error("Could not mutate Web Settings row binder")
                         val implementation = requireNotNull(method.implementation) {
                             "Web Settings row binder has no implementation"
