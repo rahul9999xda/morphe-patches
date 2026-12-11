@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.reference.StringReference
 /*
  * Adapted from SysAdminDoc/HushTelegram KeepTimedMediaHooks:
  * 14d96695a38e4beccb52732b4ceadb496e920dd1 and 13.4 retarget bb9f3c00421205d466b55b79ad1f50d280c53764.
- * Android/Web 13.4.4 descriptors are pinned to upstream 74071/74079 name tables.
+ * Telegram Android/Web 13.4.6 descriptors are pinned to the 74211/74219 name tables.
  * The control-flow/register-liveness analysis is adapted from SysAdminDoc RegisterLiveness.kt,
  * including commit e35f2cbedb59b94bd041b60ca14a990b63ba36f0.
  */
@@ -73,17 +73,6 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     // Opening and content-read marks must still reach Telegram's server so its
     // normal expiry timer runs. The stock close callback remains pass-through;
     // only the storage delete batch is filtered after the message key is recorded.
-    val track = when {
-        current1346 && android -> "trackAndroid1346"
-        current1346 -> "trackWeb1346"
-        else -> hold
-    }
-    val keep = when {
-        current1346 && android -> "keepStoredAndroid1346"
-        current1346 -> "keepStoredWeb1346"
-        android -> "keepStoredAndroid"
-        else -> "keepStoredWeb"
-    }
 
     val openedFp = Fingerprint(custom = { m, _ ->
         val callsOpeningMarks =
@@ -129,7 +118,7 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     // 13.4.6 must retain Telegram's full open/read/expiry lifecycle. These
     // entry hooks only record the message key; the storage worker is the sole
     // suppression point, where only tracked IDs are removed from its delete batch.
-    val record = if (current1346) track else hold
+    val record = track
     injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, record, true)
     injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, record, true)
     injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
@@ -193,8 +182,6 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String) {
         """.trimIndent(),
         ExternalLabel("morphe_timed_media_stock", first),
     )
-    return
-    
 }
 
 private class TimedFlow private constructor(
