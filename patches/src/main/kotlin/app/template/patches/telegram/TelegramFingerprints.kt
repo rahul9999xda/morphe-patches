@@ -3740,3 +3740,49 @@ val Telegram1344FileLoadOperationUpdateParamsWebFingerprint = Fingerprint(
     ),
 )
 
+// Telegram 13.4.6 Android/Web integrity and Premium gates, verified against builds 74211/74219.
+val Telegram1346ConnectionManagerCertificateFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+    name = "<init>", returnType = "V", parameters = listOf("I"),
+    filters = listOf(
+        app.morphe.patcher.methodCall(
+            definingClass = "Lorg/telegram/messenger/Utilities;",
+            name = "f", returnType = "Ljava/lang/String;",
+        ),
+    ),
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList() ?: emptyList()
+        instructions.indices.any { index ->
+            val reference = (instructions[index] as? com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction)
+                ?.reference as? com.android.tools.smali.dexlib2.iface.reference.MethodReference
+            reference?.definingClass == "Lorg/telegram/messenger/Utilities;" &&
+                reference.name == "f" && reference.parameterTypes == listOf("[B") &&
+                reference.returnType == "Ljava/lang/String;" &&
+                instructions.getOrNull(index + 1)?.opcode == com.android.tools.smali.dexlib2.Opcode.MOVE_RESULT_OBJECT
+        }
+    },
+)
+
+val Telegram1346TranslationsManualAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "N2", returnType = "Z", parameters = emptyList(),
+)
+
+val Telegram1346TranslationsManualWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "N2", returnType = "Z", parameters = emptyList(),
+)
+
+val Telegram1346TranslationsAutoAndroidFingerprint = Fingerprint(
+    definingClass = "Lx87;", name = "M2", returnType = "Z", parameters = emptyList(),
+)
+
+val Telegram1346TranslationsAutoWebFingerprint = Fingerprint(
+    definingClass = "Ld97;", name = "M2", returnType = "Z", parameters = emptyList(),
+)
+
+val Telegram1346DevicePerformanceClassAndroidFingerprint = Fingerprint(
+    definingClass = "Lgaa;", name = "o", returnType = "I", parameters = emptyList(),
+)
+
+val Telegram1346DevicePerformanceClassWebFingerprint = Fingerprint(
+    definingClass = "Lgba;", name = "o", returnType = "I", parameters = emptyList(),
+)
