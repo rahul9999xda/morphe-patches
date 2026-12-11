@@ -1,7 +1,7 @@
 package app.template.patches.telegram.content
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
@@ -30,7 +30,7 @@ import app.template.patches.telegram.signature.telegramSpoofDependency
  * Telegram's voice-message classification used by Raise-to-Listen/proximity logic.
  */
 @Suppress("unused")
-val telegramVoiceToMusicPatch = bytecodePatch(
+val telegramVoiceToMusicPatch = patch(
     name = "Voice to music",
     description = "Plays voice notes through the music-player path while preserving Raise-to-Listen.",
     default = true,
