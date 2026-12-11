@@ -100,6 +100,12 @@ Forward and Copy remain separate. Copy uses Telegram's native text composer for 
 
 GitHub Actions run [48730341852](https://github.com/rahul9999xda/morphe-patches/actions/runs/48730341852) completed successfully. It compiled the patch sources, built the Android MPP, compiled the extension Debug and Release variants, and uploaded [the migration artifact](https://github.com/rahul9999xda/morphe-patches/actions/runs/48730341852/artifacts/16494077605).
 
+The artifact itself was inspected after download:
+
+- The MPP manifest reports `Patcher-Version: 2.8.2` and `Version: 1.17.0`.
+- It contains 23 registered patch classes and the compiled `extensions/extension.mpe` DEX.
+- String scans of the packaged patch DEX and extension DEX found no pre-13.4.6 fingerprint names, old profile IDs, `TelegramR8` names, legacy Web row helpers, or old Forward/Copy fallback method names.
+
 The repository currently has no patch or extension unit-test sources; Gradle reports those test tasks as `NO-SOURCE`.
 
 ## Remaining validation
