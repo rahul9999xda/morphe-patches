@@ -4,8 +4,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.Telegram1346ChannelSwitchCompletionAndroidFingerprint
 import app.template.patches.telegram.Telegram1346ChannelSwitchCompletionWebFingerprint
 
@@ -24,8 +22,8 @@ val telegramDisableChannelSwitchingPatch = patch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_1346_COMPATIBILITY,
-        TELEGRAM_WEB_1346_COMPATIBILITY,
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
     )
     execute {
         val methods = listOf(
