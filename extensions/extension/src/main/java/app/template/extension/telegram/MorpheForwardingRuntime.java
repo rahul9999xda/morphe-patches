@@ -572,11 +572,9 @@ public final class MorpheForwardingRuntime {
         @Override public void copy(final int accountId, final ForwardingMessage source,
                                    final long destinationChatId, final boolean showSenderName,
                                    final ResultCallback callback) {
-            // COPY remains distinct from FORWARD. Telegram 13.4.0–13.4.2 retain their
-            // native b0(...) behavior. For 13.4.6/13.4.6, use Z(...) for plain text and
-            // media captions (attachments are intentionally omitted in Copy mode); keep
-            // b0(...) for webpage previews and rich text without media. Telegram 13.3.1
-            // keeps its existing c0/a0/media paths unchanged.
+            // COPY remains distinct from FORWARD. Telegram 13.4.6 uses Z(...) for
+            // plain text and media captions (attachments are intentionally omitted in
+            // Copy mode), and b0(...) for webpage previews, rich text and media.
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {
@@ -671,13 +669,13 @@ public final class MorpheForwardingRuntime {
                         Method method = currentForwardMethod(helperClass, mapping);
                         ArrayList<Object> messages = new ArrayList<>(Collections.singletonList(nativeMessage));
                         // Telegram's native forward API uses the same three flags as
-                        // HushTelegram's verified 13.4.4 SendMessagesHelper.sendMessage call:
+                        // HushTelegram's verified Telegram 13.4.6 SendMessagesHelper.sendMessage call:
                         // (fromMyName/dropAuthor, hideCaption, notify). The third flag is
                         // NOT an isCopy flag: it must be true for a normal immediate send.
                         // The optional reply target and MessageSuggestionParams are null for
                         // ordinary forwards; the source MessageObject is already in messages.
                         // The final p0(...) argument is optional SuggestedPost metadata,
-                        // not a required media-forward options object. The verified 13.4.4
+                        // not a required media-forward options object. The verified Telegram 13.4.6
                         // implementations guard it with if-eqz before calling c() and only
                         // attach message.suggested_post when it is non-null. Passing the
                         // a() factory result creates an explicit empty SuggestedPost and
@@ -712,12 +710,6 @@ public final class MorpheForwardingRuntime {
         }
 
 
-        /**
-         * Telegram Web 13.4.4 protected-content COPY adapter. Rebuild a plain outgoing
-         * message from the original protocol text/entities and optional WebPage, leaving
-         * the source photo/document media out of SendMessageParams. The q0(SendMessageParams)
-         * call is Telegram's normal new-message send pipeline, not native forwarding.
-         */
         @SuppressWarnings("unchecked")
 
         private static boolean tryNativeTextCopy(Class<?> helperClass, Object nativeMessage,
@@ -785,7 +777,7 @@ public final class MorpheForwardingRuntime {
 
         /**
          * Uses Telegram's native MessageObject-to-new-message composer. Resolve the exact
-         * profile-specific method by its DEX signature; 13.3.1 uses c0 while 13.4.x uses b0.
+         * profile-specific method by its Telegram 13.4.6 DEX signature; b0 creates a new message.
          * The method takes (MessageObject, long, long, long, options); the first long is
          * destination dialogId and the remaining two are zero for an immediate send.
          */
@@ -870,7 +862,7 @@ public final class MorpheForwardingRuntime {
                     // Telegram stores ordinary text messages with a non-null
                     // TL_messageMediaEmpty instance. Treating only null media as text
                     // sent these through b0(MessageObject, ...) instead of the native
-                    // standalone Z(...) text composer on 13.4.3/13.4.4.
+                    // standalone Z(...) text composer on Telegram 13.4.6.
                     if (mediaName.contains("tl_messagemediaempty")
                             || mediaName.contains("tl_messagemediawebpage")
                             || mediaName.contains("webpage")) {
@@ -891,12 +883,10 @@ public final class MorpheForwardingRuntime {
 
         private static Object defaultNativeSendOptions(RuntimeProfile mapping, ClassLoader loader)
                 throws Exception {
-            // not indicate whether p0/b0 requires its options argument. Telegram 13.4.3
-            // uses b0 only for rich-text/webpage/media COPY, but that method can fall back
-            // into p0(...), which dereferences the options object. The same non-null
-            // profile-default object is required by native FORWARD on 13.4.x.
-            // Keep the older 13.3.1 c0 profile unchanged until its options factory is audited.
-            if (!true || !"b0".equals(mapping.copyMessageObjectMethod)) return null;
+            // Telegram 13.4.6 b0 COPY may fall back into p0(...), which dereferences
+            // the options object. The same non-null profile-default object is required
+            // by Telegram's native FORWARD path.
+            if (!"b0".equals(mapping.copyMessageObjectMethod)) return null;
             Class<?> optionsClass = Class.forName(mapping.forwardOptionsClass, false, loader);
             Method factory = optionsClass.getMethod("a");
             if (!java.lang.reflect.Modifier.isStatic(factory.getModifiers())
@@ -918,7 +908,7 @@ public final class MorpheForwardingRuntime {
             Class<?> forwardOptionsClass = Class.forName(mapping.forwardOptionsClass, false, loader);
             // The current R8 forward method has the verified 12-parameter signature:
             // ArrayList, dialogId, 3 flags, 2 ints, MessageObject, int, 2 longs,
-            // then the profile-specific options descriptor (13.3.1 oj/kj; 13.4.x varies by target release).
+            // then the Telegram 13.4.6 options descriptor (d37 on Android, i37 on Web).
             Class<?> messageClass = Class.forName(true
                     ? (mapping.messageObjectClass.isEmpty()
                         ? (mapping.applicationClass.endsWith(".t0") ? "org.telegram.messenger.jj" : "org.telegram.messenger.fj")
