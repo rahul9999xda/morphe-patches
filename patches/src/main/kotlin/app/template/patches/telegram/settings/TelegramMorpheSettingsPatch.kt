@@ -7,14 +7,11 @@ import app.morphe.patcher.Fingerprint
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethodParameter
-import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
-import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.AccessFlags
-import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.util.addMethod
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1340ApplicationOnCreateFingerprint
@@ -381,17 +378,12 @@ private fun patchTelegram1344NativeSettingsMenu(androidProfile: Boolean) {
             it.name == bridgeName && it.parameterTypes.map { parameter -> parameter.toString() } == listOf("Ljava/util/ArrayList;")
         }) { "Morphe native Settings bridge already exists in $ownerType" }
 
-        val bridge = ImmutableMethod(
-            ownerType,
-            bridgeName,
-            listOf(ImmutableMethodParameter("Ljava/util/ArrayList;", null, null)),
-            "V",
-            AccessFlags.PUBLIC.value or AccessFlags.STATIC.value,
-            null,
-            null,
-            MutableMethodImplementation(8),
-        ).toMutable().apply {
-            addInstructions(0, """
+        mutableClass.addMethod(
+            name = bridgeName,
+            accessFlags = listOf(AccessFlags.PUBLIC, AccessFlags.STATIC),
+            returnType = "V",
+            parameters = listOf("Ljava/util/ArrayList;"),
+            smali = """
                 invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsRowId()I
                 move-result v0
                 const v1, -0xe35a13
@@ -407,9 +399,8 @@ private fun patchTelegram1344NativeSettingsMenu(androidProfile: Boolean) {
                 move-result-object v0
                 invoke-static {p0, v0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->insertBeforeAccountSettingsRow(Ljava/util/ArrayList;Ljava/lang/Object;)V
                 return-void
-            """.trimIndent())
-        }
-        mutableClass.methods.add(bridge)
+            """.trimIndent(),
+        )
 
         // The first return belongs to Settings search. The final return belongs to the
         // main Settings list, so this hook cannot leak the row into search-only results.
