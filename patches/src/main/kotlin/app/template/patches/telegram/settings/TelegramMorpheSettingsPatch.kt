@@ -856,8 +856,10 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 }
 
                 val rowTypeProfileRead = profileAdapterFieldRead(rowTypeInstructions)
+                val rowTypeProfileRegister = (rowTypeInstructions[rowTypeProfileRead] as? TwoRegisterInstruction)?.registerA
+                    ?: error("Telegram 13.4.6 $adapterType row-type ProfileActivity field destination changed")
                 rowTypeMethod.addInstructions(rowTypeProfileRead + 1, """
-                    invoke-static {p0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeProfileSettingsRowIndex(Ljava/lang/Object;)I
+                    invoke-static {v$rowTypeProfileRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeProfileSettingsRowIndex(Ljava/lang/Object;)I
                     move-result v0
                     if-ne p1, v0, :morphe_profile_settings_type_continue_1346
                     const/4 p0, 0x4
@@ -866,8 +868,10 @@ val telegramMorpheSettingsPatch = bytecodePatch(
                 """.trimIndent())
 
                 val binderProfileRead = profileAdapterFieldRead(binderInstructions)
+                val binderProfileRegister = (binderInstructions[binderProfileRead] as? TwoRegisterInstruction)?.registerA
+                    ?: error("Telegram 13.4.6 $adapterType binder ProfileActivity field destination changed")
                 binder.addInstructions(binderProfileRead + 1, """
-                    invoke-static {v9}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeProfileSettingsRowIndex(Ljava/lang/Object;)I
+                    invoke-static {v$binderProfileRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeProfileSettingsRowIndex(Ljava/lang/Object;)I
                     move-result v2
                     if-ne v8, v2, :morphe_profile_settings_bind_continue_1346
                     iget-object v0, p1, $holderType->a:Landroid/view/View;
