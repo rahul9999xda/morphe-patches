@@ -49,7 +49,7 @@ public final class TelegramAntiDisappearingRuntime {
     }
 
     public static boolean trackWeb1346(Object message) {
-        return trackReceivedTimedMedia(message, "ib3", "Telegram Web 13.4.6");
+        return trackReceivedTimedMedia(message, "jb3", "Telegram Web 13.4.6");
     }
 
     public static boolean keepStoredAndroid1346(Object runnable) {
@@ -57,7 +57,7 @@ public final class TelegramAntiDisappearingRuntime {
     }
 
     public static boolean keepStoredWeb1346(Object runnable) {
-        return keepStoredTimedMedia(runnable, "ib3", "Telegram Web 13.4.6");
+        return keepStoredTimedMedia(runnable, "jb3", "Telegram Web 13.4.6");
     }
 
     private static boolean trackReceivedTimedMedia(Object message, String dialogClass,
@@ -87,8 +87,10 @@ public final class TelegramAntiDisappearingRuntime {
                 return false;
             }
             rememberRetainedTimedMedia(message);
-            android.util.Log.i(TAG, profile + " recorded received timed media; dialog=" + dialogId);
-            return false;
+            android.util.Log.i(TAG, profile + " retained received timed media and suppressed Telegram expiry/read scheduling; dialog=" + dialogId);
+            // Match HushTelegram's hold semantics before Telegram's open/expiry/played side effects.
+            // The storage hook still protects this message if a remote device queues local cleanup.
+            return true;
         } catch (Throwable error) {
             android.util.Log.w(TAG, profile + " timed-media classification failed; leaving stock behavior", error);
             return false;
@@ -172,7 +174,7 @@ public final class TelegramAntiDisappearingRuntime {
             long dialogId = ((Number) getDialogId.invoke(message)).longValue();
             String messageClass = message.getClass().getName();
             String dialogClass = "s07".equals(messageClass) ? "jb3"
-                    : ("w07".equals(messageClass) ? "ib3" : null);
+                    : ("w07".equals(messageClass) ? "jb3" : null);
             return isEncryptedDialog(dialogId, dialogClass, message.getClass().getClassLoader());
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Could not identify Telegram 13.4.6 secret-chat ownership; leaving expiry stock", error);
