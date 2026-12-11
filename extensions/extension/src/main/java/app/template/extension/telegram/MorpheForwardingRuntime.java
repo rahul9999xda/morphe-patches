@@ -572,9 +572,10 @@ public final class MorpheForwardingRuntime {
         @Override public void copy(final int accountId, final ForwardingMessage source,
                                    final long destinationChatId, final boolean showSenderName,
                                    final ResultCallback callback) {
-            // COPY remains distinct from FORWARD. Telegram 13.4.6 uses Z(...) for
-            // plain text and media captions (attachments are intentionally omitted in
-            // Copy mode), and b0(...) for webpage previews, rich text and media.
+            // Keep the established main-branch COPY semantics. Version migration changes
+            // only the Telegram composer mapping: attached media is copied as its caption
+            // (never re-forwarded), rich text/webpage previews use MessageObject -> b0,
+            // and ordinary text uses the native Z(AccountInstance, CharSequence, ...) API.
             dispatchOnMain(new Runnable() {
                 @Override public void run() {
                     try {
@@ -585,14 +586,25 @@ public final class MorpheForwardingRuntime {
                                 + " source=" + source.getSourceChatId() + " message=" + source.getMessageId()
                                 + " destination=" + destinationChatId);
                         Class<?> helperClass = Class.forName(mapping.sendHelperClass, false, loader);
-                        if (isAttachmentMedia(nativeMessage, mapping)
-                                || isWebPagePreview(nativeMessage, mapping)
+
+                        if (isAttachmentMedia(nativeMessage, mapping)) {
+                            CharSequence caption = readNativeRichText(nativeMessage, mapping);
+                            if (caption == null || caption.toString().trim().isEmpty()) {
+                                Log.i(TAG, "COPY skipped media-only message without caption source="
+                                        + source.getSourceChatId() + " message=" + source.getMessageId()
+                                        + " destination=" + destinationChatId);
+                                if (callback != null) callback.onSkipped("media-only message has no text caption");
+                                return;
+                            }
+                            if (!tryNativeTextCopy(helperClass, nativeMessage, caption,
+                                    destinationChatId, accountId, mapping, loader)) {
+                                throw new NoSuchMethodException("Telegram 13.4.6 native caption COPY composer unavailable");
+                            }
+                            Log.i(TAG, "COPY media caption text composer returned account=" + accountId
+                                    + " destination=" + destinationChatId + " chars=" + caption.length()
+                                    + " attachment=omitted");
+                        } else if (isWebPagePreview(nativeMessage, mapping)
                                 || hasNativeEntities(nativeMessage, mapping)) {
-                            // Match the working main-branch behavior: Copy is a new-message
-                            // operation, but an attached photo/document must remain attached.
-                            // b0(MessageObject, ...) builds Telegram's native send params and
-                            // carries source media/caption/entities through the normal composer.
-                            // This is not the native FORWARD path.
                             Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
                                     .invoke(null, accountId);
                             if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
@@ -606,28 +618,18 @@ public final class MorpheForwardingRuntime {
                             if (richText == null || richText.length() == 0) {
                                 throw new IllegalStateException("Original Telegram rich text is unavailable for COPY");
                             }
-                            Class<?> accountClass = Class.forName(mapping.accountInstanceClass, false, loader);
-                            Object account = accountClass.getMethod(mapping.accountInstanceFactory, int.class).invoke(null, accountId);
-                            Method textCopy = helperClass.getDeclaredMethod(mapping.copyMethod, accountClass,
-                                    CharSequence.class, long.class, long.class, boolean.class, int.class, int.class);
-                            if (!java.lang.reflect.Modifier.isStatic(textCopy.getModifiers())) {
-                                throw new NoSuchMethodException("Telegram 13.4.6 native text composer is not static: " + mapping.copyMethod);
+                            if (!tryNativeTextCopy(helperClass, nativeMessage, richText,
+                                    destinationChatId, accountId, mapping, loader)) {
+                                throw new NoSuchMethodException("Telegram 13.4.6 native text COPY composer unavailable");
                             }
-                            textCopy.setAccessible(true);
-                            // Z(AccountInstance, CharSequence, destination dialogId, topicId,
-                            // notify, scheduleDate, scheduleRepeatPeriod) is Telegram's native UI path.
-                            textCopy.invoke(null, account, richText, destinationChatId, 0L, false, 0, 0);
                             Log.i(TAG, "COPY native text composer returned account=" + accountId
                                     + " destination=" + destinationChatId + " chars=" + richText.length());
                         } else {
-                            Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
-                                    .invoke(null, accountId);
-                            if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
-                                    destinationChatId, mapping, loader)) {
-                                throw new NoSuchMethodException("Telegram 13.4.6 native media COPY composer not found");
-                            }
-                            Log.i(TAG, "COPY native media composer returned account=" + accountId
+                            Log.i(TAG, "COPY skipped unsupported media-only message source="
+                                    + source.getSourceChatId() + " message=" + source.getMessageId()
                                     + " destination=" + destinationChatId);
+                            if (callback != null) callback.onSkipped("media-only message has no text caption");
+                            return;
                         }
                         if (callback != null) callback.onQueued();
                     } catch (Throwable error) {
@@ -641,6 +643,7 @@ public final class MorpheForwardingRuntime {
                 }
             }, callback, "Copy");
         }
+
 
         private void enqueueNativeForward(final int accountId, final ForwardingMessage source,
                                           final long destinationChatId, final boolean dropAuthor,
