@@ -71,6 +71,7 @@ import org.w3c.dom.Element
 private val morpheSettingsActivityManifestPatch = patch(
     name = "Register Morphe Settings Activity",
     description = "Registers the in-app Morphe settings Activity in the target Telegram manifest.",
+    default = false,
 ) {
     execute {
         document("AndroidManifest.xml").use { doc ->
