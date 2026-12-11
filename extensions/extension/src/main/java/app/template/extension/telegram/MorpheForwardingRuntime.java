@@ -596,13 +596,22 @@ public final class MorpheForwardingRuntime {
                                 if (callback != null) callback.onSkipped("media-only message has no text caption");
                                 return;
                             }
-                            if (!tryNativeTextCopy(helperClass, nativeMessage, caption,
-                                    destinationChatId, accountId, mapping, loader)) {
-                                throw new NoSuchMethodException("Telegram 13.4.6 native caption COPY composer unavailable");
+                            Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
+                                    .invoke(null, accountId);
+                            // Do not route protected media captions through Z(CharSequence).
+                            // That composer only receives display text and drops the source
+                            // TL_message.entities. Build a fresh text-only SendMessageParams
+                            // using the exact 13.4.6 Android/Web DEX factory + q0(params)
+                            // pipeline. It preserves formatting/link entities and an optional
+                            // webpage preview while intentionally omitting the source attachment.
+                            if (!tryNativeTextParamsCopy(helperClass, helper, nativeMessage,
+                                    destinationChatId, mapping)) {
+                                throw new NoSuchMethodException(
+                                        "Telegram 13.4.6 text/entity SendMessageParams COPY composer unavailable");
                             }
-                            Log.i(TAG, "COPY media caption text composer returned account=" + accountId
-                                    + " destination=" + destinationChatId + " chars=" + caption.length()
-                                    + " attachment=omitted");
+                            Log.i(TAG, "COPY native text/entity SendMessageParams composer returned account="
+                                    + accountId + " destination=" + destinationChatId
+                                    + " chars=" + caption.length() + " attachment=omitted");
                         } else if (isWebPagePreview(nativeMessage, mapping)
                                 || hasNativeEntities(nativeMessage, mapping)) {
                             Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
@@ -704,6 +713,108 @@ public final class MorpheForwardingRuntime {
 
 
         @SuppressWarnings("unchecked")
+
+        /**
+         * Telegram 13.4.6 protected-content COPY adapter. Build a new text-only
+         * SendMessageParams from the source protocol text/entities and optional WebPage.
+         * This deliberately omits the source photo/document and dispatches through q0,
+         * never through forwardMessages. The factory and q0 parameter classes are
+         * resolved against the loaded Android/Web 13.4.6 DEX types.
+         */
+        private static boolean tryNativeTextParamsCopy(Class<?> helperClass, Object helper,
+                                                        Object nativeMessage, long destinationChatId,
+                                                        RuntimeProfile mapping) throws Exception {
+            Field ownerField = findField(nativeMessage.getClass(), mapping.messageOwnerField);
+            if (ownerField == null) return false;
+            ownerField.setAccessible(true);
+            Object owner = ownerField.get(nativeMessage);
+            if (owner == null) return false;
+
+            Field messageField = findField(owner.getClass(), "message");
+            Field entitiesField = findField(owner.getClass(), "entities");
+            Field mediaField = findField(owner.getClass(), "media");
+            if (messageField == null || entitiesField == null) return false;
+            messageField.setAccessible(true);
+            entitiesField.setAccessible(true);
+            Object rawText = messageField.get(owner);
+            if (!(rawText instanceof String) || ((String) rawText).trim().isEmpty()) return false;
+            String text = (String) rawText;
+
+            Object rawEntities = entitiesField.get(owner);
+            ArrayList<?> entities = rawEntities instanceof ArrayList
+                    ? (ArrayList<?>) rawEntities
+                    : (rawEntities instanceof List
+                        ? new ArrayList<>((List<?>) rawEntities) : new ArrayList<>());
+
+            Object webPage = null;
+            if (mediaField != null) {
+                mediaField.setAccessible(true);
+                Object media = mediaField.get(owner);
+                if (media != null) {
+                    Field webpageField = findField(media.getClass(), "webpage");
+                    if (webpageField != null) {
+                        webpageField.setAccessible(true);
+                        webPage = webpageField.get(media);
+                    }
+                }
+            }
+            boolean forceWebPage = webPage != null;
+            if (!forceWebPage) {
+                for (Object entity : entities) {
+                    if (entity == null) continue;
+                    String entityName = entity.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                    if (entityName.contains("messageentityurl")
+                            || entityName.contains("messageentitytexturl")
+                            || entityName.contains("messageentityemail")) {
+                        forceWebPage = true;
+                        break;
+                    }
+                }
+            }
+
+            Class<?> paramsClass = null;
+            Method factory = null;
+            Class<?> messageClass = nativeMessage.getClass();
+            for (Class<?> nested : helperClass.getDeclaredClasses()) {
+                for (Method candidate : nested.getDeclaredMethods()) {
+                    Class<?>[] p = candidate.getParameterTypes();
+                    if (!"b".equals(candidate.getName())
+                            || !java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                            || !nested.isAssignableFrom(candidate.getReturnType())
+                            || p.length != 14 || p[0] != String.class || p[1] != long.class
+                            || p[2] != messageClass || p[3] != messageClass
+                            || !"org.telegram.tgnet.TLRPC$WebPage".equals(p[4].getName())
+                            || p[5] != boolean.class || p[6] != ArrayList.class
+                            || !"org.telegram.tgnet.TLRPC$ReplyMarkup".equals(p[7].getName())
+                            || p[8] != java.util.HashMap.class || p[9] != boolean.class
+                            || p[10] != int.class || p[11] != int.class
+                            || p[12].isPrimitive() || p[13] != boolean.class) {
+                        continue;
+                    }
+                    if (factory != null) {
+                        throw new IllegalStateException("Ambiguous Telegram 13.4.6 text SendMessageParams factory");
+                    }
+                    paramsClass = nested;
+                    factory = candidate;
+                }
+            }
+            if (factory == null || paramsClass == null) return false;
+            factory.setAccessible(true);
+            Object params = factory.invoke(null, text, destinationChatId,
+                    null, null, webPage, forceWebPage, entities,
+                    null, null, false, 0, 0, null, false);
+            if (params == null || !paramsClass.isInstance(params)) {
+                throw new IllegalStateException("Telegram 13.4.6 SendMessageParams factory returned null/wrong type");
+            }
+
+            Method send = helperClass.getDeclaredMethod("q0", paramsClass);
+            if (java.lang.reflect.Modifier.isStatic(send.getModifiers())) {
+                throw new NoSuchMethodException("Telegram 13.4.6 q0(SendMessageParams) is not an instance method");
+            }
+            send.setAccessible(true);
+            send.invoke(helper, params);
+            return true;
+        }
 
         private static boolean tryNativeTextCopy(Class<?> helperClass, Object nativeMessage,
                                                      CharSequence richText, long destinationChatId,
