@@ -9,8 +9,6 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.Telegram1346GetSponsoredMessagesAndroidFingerprint
 import app.template.patches.telegram.Telegram1346GetSponsoredMessagesWebFingerprint
 import app.template.patches.telegram.Telegram1344GetSponsoredMessagesAndroidFingerprint
@@ -62,8 +60,8 @@ val telegramRemoveAdsPatch = patch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_1346_COMPATIBILITY,
-        TELEGRAM_WEB_1346_COMPATIBILITY,
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
     )
     dependsOn(telegramSpoofDependency())
 
