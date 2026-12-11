@@ -30,7 +30,10 @@ val telegramHideStoriesReadPatch = patch(
             Telegram1346StoriesReadReceiptAndroidFingerprint,
             Telegram1346StoriesReadReceiptWebFingerprint,
         ).mapNotNull { it.methodOrNull }.distinct()
-        if (telegram1346Methods.isNotEmpty()) {
+        require(telegram1346Methods.size == 1) {
+            "Expected exactly one Telegram 13.4.6 Stories receipt sender, found ${telegram1346Methods.size}"
+        }
+        run {
             require(telegram1346Methods.size == 1) {
                 "Expected exactly one Telegram 13.4.6 Stories receipt sender, found ${telegram1346Methods.size}"
             }
