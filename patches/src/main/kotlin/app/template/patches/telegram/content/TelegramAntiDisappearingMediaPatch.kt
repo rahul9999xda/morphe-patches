@@ -80,9 +80,6 @@ val telegramAntiDisappearingMediaPatch = patch(
                 reference.name == "run" && reference.parameterTypes.isEmpty() && reference.returnType == "V"
         }
 
-        val messageClassifier = if (
-            current1346Android || current1346Web || current1331 || current1344Android || current1344Web || current1340Android || current1340Web || current1341Android || current1341Web || current1342Android || current1342Web || current1343Android || current1343Web
-        ) currentR8Methods.single() else currentR8Methods.first { it.name == "l4" || it.name == "A6" }
         require(messageClassifier.accessFlags and 0x8 == 0) {
             "MessageObject secret-media classifier must be an instance method"
         }
