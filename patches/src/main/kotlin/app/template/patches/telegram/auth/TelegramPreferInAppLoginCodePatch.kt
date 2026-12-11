@@ -49,7 +49,7 @@ private val Telegram1346LoginCodeSettingsWebFingerprint = Fingerprint(
 )
 
 /**
- * Telegram 13.3.1: af0.h(String) builds the initial auth.sendCode CodeSettings.
+ * Telegram 13.4.6: Lmd6;->h(String) / Lrd6;->h(String) builds the initial auth.sendCode CodeSettings.
  * Its stock logic sets allow_firebase from Google Play Services availability and
  * may clear it for other conditions. We replace only the value register used by the
  * first allow_firebase write with a known zero register. The original hasServices()
