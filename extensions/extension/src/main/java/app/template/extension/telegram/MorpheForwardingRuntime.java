@@ -772,6 +772,7 @@ public final class MorpheForwardingRuntime {
                 }
             }
 
+            Class<?> messageClass = nativeMessage.getClass();
             Method send = null;
             Class<?> paramsClass = null;
             for (Method candidate : helperClass.getDeclaredMethods()) {
@@ -787,7 +788,7 @@ public final class MorpheForwardingRuntime {
                 send = candidate;
                 paramsClass = p[0];
             }
-            if (factory == null || paramsClass == null || send == null) return false;
+            if (paramsClass == null || send == null) return false;
             Method factory = null;
             for (Method candidate : paramsClass.getDeclaredMethods()) {
                 Class<?>[] p = candidate.getParameterTypes();
