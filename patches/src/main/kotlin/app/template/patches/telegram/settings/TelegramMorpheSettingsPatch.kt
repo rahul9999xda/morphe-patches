@@ -9,7 +9,6 @@ import com.android.tools.smali.dexlib2.immutable.ImmutableMethod
 import com.android.tools.smali.dexlib2.builder.MutableMethodImplementation
 import com.android.tools.smali.dexlib2.AccessFlags
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod.Companion.toMutable
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.extensions.InstructionExtensions.instructionsOrNull
 import app.morphe.patcher.patch.patch
@@ -265,7 +264,7 @@ private const val MORPHE_NATIVE_SETTINGS_ROW_ID = 0x4d4f5250
  * settings-search catalogue. The row is made by Telegram's native h1c/g2c factory
  * and its dedicated ID is intercepted in the native Settings click dispatcher.
  */
-private fun BytecodePatchContext.patchTelegram1344NativeSettingsMenu(androidProfile: Boolean) {
+private fun patchTelegram1344NativeSettingsMenu(androidProfile: Boolean) {
     val ownerType = if (androidProfile) "Lk5a;" else "Lj6a;"
     val builderName = if (androidProfile) "b0" else "a0"
     val itemType = if (androidProfile) "Lh1c;" else "Lg2c;"
