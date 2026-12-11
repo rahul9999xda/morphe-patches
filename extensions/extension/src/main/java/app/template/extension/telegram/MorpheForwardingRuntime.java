@@ -772,33 +772,44 @@ public final class MorpheForwardingRuntime {
                 }
             }
 
+            Method send = null;
             Class<?> paramsClass = null;
-            Method factory = null;
-            Class<?> messageClass = nativeMessage.getClass();
-            for (Class<?> nested : helperClass.getDeclaredClasses()) {
-                for (Method candidate : nested.getDeclaredMethods()) {
-                    Class<?>[] p = candidate.getParameterTypes();
-                    if (!"b".equals(candidate.getName())
-                            || !java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
-                            || !nested.isAssignableFrom(candidate.getReturnType())
-                            || p.length != 14 || p[0] != String.class || p[1] != long.class
-                            || p[2] != messageClass || p[3] != messageClass
-                            || !"org.telegram.tgnet.TLRPC$WebPage".equals(p[4].getName())
-                            || p[5] != boolean.class || p[6] != ArrayList.class
-                            || !"org.telegram.tgnet.TLRPC$ReplyMarkup".equals(p[7].getName())
-                            || p[8] != java.util.HashMap.class || p[9] != boolean.class
-                            || p[10] != int.class || p[11] != int.class
-                            || p[12].isPrimitive() || p[13] != boolean.class) {
-                        continue;
-                    }
-                    if (factory != null) {
-                        throw new IllegalStateException("Ambiguous Telegram 13.4.6 text SendMessageParams factory");
-                    }
-                    paramsClass = nested;
-                    factory = candidate;
+            for (Method candidate : helperClass.getDeclaredMethods()) {
+                Class<?>[] p = candidate.getParameterTypes();
+                if (!"q0".equals(candidate.getName())
+                        || java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                        || candidate.getReturnType() != void.class || p.length != 1) {
+                    continue;
                 }
+                if (send != null) {
+                    throw new IllegalStateException("Ambiguous Telegram 13.4.6 q0(SendMessageParams) overload");
+                }
+                send = candidate;
+                paramsClass = p[0];
             }
-            if (factory == null || paramsClass == null) return false;
+            if (factory == null || paramsClass == null || send == null) return false;
+            Method factory = null;
+            for (Method candidate : paramsClass.getDeclaredMethods()) {
+                Class<?>[] p = candidate.getParameterTypes();
+                if (!"b".equals(candidate.getName())
+                        || !java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
+                        || candidate.getReturnType() != paramsClass
+                        || p.length != 14 || p[0] != String.class || p[1] != long.class
+                        || p[2] != messageClass || p[3] != messageClass
+                        || !"org.telegram.tgnet.TLRPC$WebPage".equals(p[4].getName())
+                        || p[5] != boolean.class || p[6] != ArrayList.class
+                        || !"org.telegram.tgnet.TLRPC$ReplyMarkup".equals(p[7].getName())
+                        || p[8] != java.util.HashMap.class || p[9] != boolean.class
+                        || p[10] != int.class || p[11] != int.class
+                        || p[12].isPrimitive() || p[13] != boolean.class) {
+                    continue;
+                }
+                if (factory != null) {
+                    throw new IllegalStateException("Ambiguous Telegram 13.4.6 text SendMessageParams factory");
+                }
+                factory = candidate;
+            }
+            if (factory == null) return false;
             factory.setAccessible(true);
             Object params = factory.invoke(null, text, destinationChatId,
                     null, null, webPage, forceWebPage, entities,
@@ -807,10 +818,6 @@ public final class MorpheForwardingRuntime {
                 throw new IllegalStateException("Telegram 13.4.6 SendMessageParams factory returned null/wrong type");
             }
 
-            Method send = helperClass.getDeclaredMethod("q0", paramsClass);
-            if (java.lang.reflect.Modifier.isStatic(send.getModifiers())) {
-                throw new NoSuchMethodException("Telegram 13.4.6 q0(SendMessageParams) is not an instance method");
-            }
             send.setAccessible(true);
             send.invoke(helper, params);
             return true;
