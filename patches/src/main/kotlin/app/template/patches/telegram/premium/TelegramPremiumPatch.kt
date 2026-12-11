@@ -28,6 +28,12 @@ private val telegram1346UserConfigPremiumAndroidFingerprint = Fingerprint(
 private val telegram1346UserConfigPremiumWebFingerprint = Fingerprint(
     definingClass = "Le7c;", name = "p", returnType = "Z", parameters = emptyList(),
 )
+private val telegram1346UserConfigHasPremiumOnAccountsAndroidFingerprint = Fingerprint(
+    definingClass = "La6c;", name = "n", returnType = "Z", parameters = emptyList(),
+)
+private val telegram1346UserConfigHasPremiumOnAccountsWebFingerprint = Fingerprint(
+    definingClass = "Le7c;", name = "n", returnType = "Z", parameters = emptyList(),
+)
 
 @Suppress("unused")
 val telegramPremiumPatch = patch(
@@ -72,6 +78,18 @@ val telegramPremiumPatch = patch(
             "Telegram 13.4.6 UserConfig.isPremium()Z fingerprint resolved to an unexpected method"
         }
         userConfigPremiumMethod.addInstructions(0, """
+            const/4 v0, 0x1
+            return v0
+        """)
+
+        // R8 13.4.6 moved UserConfig.hasPremiumOnAccounts() into an obfuscated
+        // static helper. It aggregates isPremium() across accounts and is a
+        // separate client-side gate from the per-account p() method above.
+        val userConfigHasPremiumOnAccounts = requireNotNull(
+            telegram1346UserConfigHasPremiumOnAccountsAndroidFingerprint.methodOrNull
+                ?: telegram1346UserConfigHasPremiumOnAccountsWebFingerprint.methodOrNull,
+        ) { "Missing Telegram 13.4.6 UserConfig.hasPremiumOnAccounts()Z fingerprint" }
+        userConfigHasPremiumOnAccounts.addInstructions(0, """
             const/4 v0, 0x1
             return v0
         """)
