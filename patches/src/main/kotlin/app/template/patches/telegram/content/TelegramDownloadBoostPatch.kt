@@ -3,7 +3,7 @@ package app.template.patches.telegram.content
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
@@ -44,7 +44,7 @@ private val telegram1346FileLoadOperationUpdateParamsWebFingerprint = Fingerprin
 )
 
 @Suppress("unused")
-val telegramDownloadBoostPatch = bytecodePatch(
+val telegramDownloadBoostPatch = patch(
     name = "Download speed boost",
     description = "Increases download chunk size to 1 MB and max concurrent requests to 12.",
 ) {
