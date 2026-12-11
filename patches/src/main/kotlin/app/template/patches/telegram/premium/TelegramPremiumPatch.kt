@@ -5,15 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.MessagesControllerIsTranslationsAutoEnabledFingerprint
-import app.template.patches.telegram.MessagesControllerIsTranslationsManualEnabledFingerprint
-import app.template.patches.telegram.SharedConfigGetDevicePerformanceClassFingerprint
 
-import app.template.patches.telegram.UserConfigGetMaxAccountCountFingerprint
-import app.template.patches.telegram.UserConfigHasPremiumOnAccountsFingerprint
-import app.template.patches.telegram.TelegramR8MessagesControllerIsPremiumUserNormalFingerprint
-import app.template.patches.telegram.TelegramR8UserConfigIsPremiumFingerprint
-import app.template.patches.telegram.TelegramR8MessagesControllerIsPremiumUserWebFingerprint
 import app.template.patches.telegram.TelegramR8TranslationsManualNormalFingerprint
 import app.template.patches.telegram.TelegramR8TranslationsManualWebFingerprint
 import app.template.patches.telegram.TelegramR8TranslationsAutoNormalFingerprint
@@ -61,30 +53,20 @@ val telegramPremiumPatch = patch(
             return v0
         """)
 
-        // The old named UserConfig fingerprint remains a legacy-only fallback.
-        val userConfigPremium = requireNotNull(
-            telegram1346UserConfigPremiumAndroidFingerprint.methodOrNull
-                ?: telegram1346UserConfigPremiumWebFingerprint.methodOrNull,
-        ) { "Missing Telegram 13.4.6 UserConfig premium gate" }
-        userConfigPremium.addInstructions(0, """
-            const/4 v0, 0x1
-            return v0
-        """)
-
         // Translation toggles are present in the Telegram and Telegram Web targets.
-        val translationsManual =
+        val translationsManual = requireNotNull(
             TelegramR8TranslationsManualNormalFingerprint.methodOrNull
-                ?: TelegramR8TranslationsManualWebFingerprint.methodOrNull
-                ?: MessagesControllerIsTranslationsManualEnabledFingerprint.methodOrNull
+                ?: TelegramR8TranslationsManualWebFingerprint.methodOrNull,
+        ) { "Missing Telegram 13.4.6 manual translation entitlement gate" }
         translationsManual?.addInstructions(0, """
             const/4 v0, 0x1
             return v0
         """)
 
-        val translationsAuto =
+        val translationsAuto = requireNotNull(
             TelegramR8TranslationsAutoNormalFingerprint.methodOrNull
-                ?: TelegramR8TranslationsAutoWebFingerprint.methodOrNull
-                ?: MessagesControllerIsTranslationsAutoEnabledFingerprint.methodOrNull
+                ?: TelegramR8TranslationsAutoWebFingerprint.methodOrNull,
+        ) { "Missing Telegram 13.4.6 automatic translation entitlement gate" }
         translationsAuto?.addInstructions(0, """
             const/4 v0, 0x1
             return v0
@@ -100,12 +82,10 @@ val telegramPremiumPatch = patch(
             return v0
         """)
 
-        // Device performance class is only changed on the two targets where
-        // the exact R8/legacy accessor is known.
-        val devicePerformanceClass =
+        val devicePerformanceClass = requireNotNull(
             TelegramR8DevicePerformanceClassNormalFingerprint.methodOrNull
-                ?: TelegramR8DevicePerformanceClassWebFingerprint.methodOrNull
-                ?: SharedConfigGetDevicePerformanceClassFingerprint.methodOrNull
+                ?: TelegramR8DevicePerformanceClassWebFingerprint.methodOrNull,
+        ) { "Missing Telegram 13.4.6 device performance class accessor" }
         devicePerformanceClass?.addInstructions(0, """
             const/4 v0, 0x2
             return v0
