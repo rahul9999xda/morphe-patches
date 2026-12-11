@@ -10,20 +10,6 @@ import app.template.patches.telegram.Telegram1346StoriesReadReceiptWebFingerprin
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
-import app.template.patches.telegram.StoriesReadReceiptFlowFingerprint
-import app.template.patches.telegram.StoriesReadReceiptFlowLegacyFingerprint
-import app.template.patches.telegram.Telegram1344StoriesReadReceiptAndroidFingerprint
-import app.template.patches.telegram.Telegram1344StoriesReadReceiptWebFingerprint
-import app.template.patches.telegram.Telegram1342StoriesReadReceiptAndroidFingerprint
-import app.template.patches.telegram.Telegram1342StoriesReadReceiptWebFingerprint
-import app.template.patches.telegram.Telegram1341StoriesReadReceiptAndroidFingerprint
-import app.template.patches.telegram.Telegram1341StoriesReadReceiptWebFingerprint
-import app.template.patches.telegram.Telegram1340StoriesReadReceiptNormalFingerprint
-import app.template.patches.telegram.Telegram1340StoriesReadReceiptWebFingerprint
-import app.template.patches.telegram.Telegram1331StoriesReadReceiptNormalFingerprint
-import app.template.patches.telegram.Telegram1331StoriesReadReceiptWebFingerprint
-import app.template.patches.telegram.TelegramR8StoriesReadReceiptNormalFingerprint
-import app.template.patches.telegram.TelegramR8StoriesReadReceiptWebFingerprint
 
 @Suppress("unused")
 val telegramHideStoriesReadPatch = patch(
@@ -32,8 +18,6 @@ val telegramHideStoriesReadPatch = patch(
     default = true,
 ) {
     compatibleWith(
-        TELEGRAM_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
     )
@@ -83,41 +67,6 @@ val telegramHideStoriesReadPatch = patch(
             }) {
                 "Telegram 13.4.6 Stories request suppression did not preserve invoke width"
             }
-        } else {
-        // Preserve the existing, separately fingerprinted legacy implementations.
-        val currentR8Methods = listOfNotNull(
-            Telegram1344StoriesReadReceiptAndroidFingerprint.methodOrNull,
-            Telegram1344StoriesReadReceiptWebFingerprint.methodOrNull,
-            Telegram1342StoriesReadReceiptAndroidFingerprint.methodOrNull,
-            Telegram1342StoriesReadReceiptWebFingerprint.methodOrNull,
-            Telegram1341StoriesReadReceiptAndroidFingerprint.methodOrNull,
-            Telegram1341StoriesReadReceiptWebFingerprint.methodOrNull,
-            Telegram1340StoriesReadReceiptNormalFingerprint.methodOrNull,
-            Telegram1340StoriesReadReceiptWebFingerprint.methodOrNull,
-            Telegram1331StoriesReadReceiptNormalFingerprint.methodOrNull,
-            Telegram1331StoriesReadReceiptWebFingerprint.methodOrNull,
-            TelegramR8StoriesReadReceiptNormalFingerprint.methodOrNull,
-            TelegramR8StoriesReadReceiptWebFingerprint.methodOrNull,
-        ).distinct()
-        if (currentR8Methods.isNotEmpty()) {
-            currentR8Methods.forEach { method ->
-                method.addInstructions(0, """
-                    const/4 v0, 0x1
-                    return v0
-                """)
-            }
-        } else {
-            val legacyMethod = StoriesReadReceiptFlowFingerprint.methodOrNull
-                ?: StoriesReadReceiptFlowLegacyFingerprint.methodOrNull
-            // Older builds retain their separately fingerprinted named helper.
-            legacyMethod?.addInstructions(
-                0,
-                """
-                    const/4 v0, 0x1
-                    return v0
-                """,
-            )
-        }
         }
     }
 }
