@@ -1,6 +1,8 @@
 package app.template.patches.shared.cert
 
 import app.morphe.patcher.patch.patch
+import app.morphe.patcher.patch.decode
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patcher.patch.stringOption
 import java.io.ByteArrayInputStream
 import java.io.File
