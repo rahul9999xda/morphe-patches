@@ -272,7 +272,11 @@ public final class MorpheTelegramKeepAlive {
             try {
                 typeField = ServiceInfo.class.getField("foregroundServiceType");
             } catch (NoSuchFieldException missingFromCompileSdk) {
-                typeField = info.getClass().getField("foregroundServiceType");
+                // Some framework builds expose the field as declared but not public.
+                // Looking it up again with getField() on info.getClass() repeats the
+                // same public-only lookup and caused the observed Android 17 failure.
+                typeField = ServiceInfo.class.getDeclaredField("foregroundServiceType");
+                typeField.setAccessible(true);
             }
             int declaredTypes = typeField.getInt(info);
             boolean declared = (declaredTypes & REMOTE_MESSAGING) != 0
