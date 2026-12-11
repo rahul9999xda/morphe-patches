@@ -3,7 +3,7 @@ name: Patcher 2.8.2 Verification
 on:
   push:
     branches:
-      - patcher-2.8.2-migration
+      - patcher-2.8.2-verify
   pull_request:
     branches:
       - test
@@ -32,12 +32,20 @@ jobs:
       - name: Build and test
         run: |
           chmod +x ./gradlew
-          ./gradlew :patches:buildAndroid :patches:test :extensions:extension:test --no-daemon --stacktrace
+          ./gradlew :patches:buildAndroid :patches:generatePatchesList :patches:test :extensions:extension:test --no-daemon --stacktrace
 
       - name: Upload MPP
         uses: actions/upload-artifact@v4
         with:
           name: morphe-patches-patcher-2.8.2
           path: patches/build/libs/*.mpp
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload generated patch catalogue
+        uses: actions/upload-artifact@v4
+        with:
+          name: morphe-patches-catalogue-13.4.6
+          path: patches-list.json
           if-no-files-found: error
           retention-days: 14
