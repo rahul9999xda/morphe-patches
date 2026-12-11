@@ -4,7 +4,7 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.PatchException
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.Constants.TELEGRAM_1344_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_1344_COMPATIBILITY
@@ -96,7 +96,7 @@ private val TelegramBuildVarsStaticInitializerFingerprint = Fingerprint(
 )
 
 @Suppress("unused")
-val telegramRegisteredApiCredentialsPatch = bytecodePatch(
+val telegramRegisteredApiCredentialsPatch = patch(
     name = "Use registered Telegram API credentials",
     description = "Uses the API ID and API hash of an app registered at my.telegram.org instead of Telegram's bundled credentials. This can help when Telegram rejects the bundled API ID during sign-in. Telegram still chooses the available login-code delivery methods.",
     default = false,
