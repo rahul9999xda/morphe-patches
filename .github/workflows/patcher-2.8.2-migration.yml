@@ -6,7 +6,7 @@ on:
       - patcher-2.8.2-migration
   pull_request:
     branches:
-      - patcher-2.8.2-migration
+      - test
   workflow_dispatch:
 
 permissions:
