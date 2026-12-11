@@ -20,7 +20,7 @@ private fun telegram1346AppUpdateRequestIndex(method: Method): Int? {
     val allocations = instructions.indices.filter { index ->
         val type = (instructions[index] as? ReferenceInstruction)?.reference as? TypeReference
         instructions[index].opcode == Opcode.NEW_INSTANCE &&
-            type?.type == "Lorg/telegram/tgnet/TLRPC$TL_help_getAppUpdate;"
+            type?.type == "Lorg/telegram/tgnet/TLRPC\$TL_help_getAppUpdate;"
     }
     if (allocations.size != 1) return null
     val requestRegister = (instructions[allocations.single()] as? OneRegisterInstruction)?.registerA
