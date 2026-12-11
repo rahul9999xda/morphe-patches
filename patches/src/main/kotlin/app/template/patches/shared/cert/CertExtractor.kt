@@ -1,6 +1,6 @@
 package app.template.patches.shared.cert
 
-import app.morphe.patcher.patch.rawResourcePatch
+import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -144,7 +144,7 @@ internal fun extractFromFile(file: File, source: String = "extracted"): Boolean 
  * You can also paste cert values directly if you already have them
  * (e.g. from APKMirror or apksigner).
  */
-val extractApkCertificatePatch = rawResourcePatch(
+val extractApkCertificatePatch = patch(
     name = "Provide Original app certificate",
     description = "Automatically reads the signing certificate from the APK you are patching — " +
         "no original app installed or file provided needed. " +
