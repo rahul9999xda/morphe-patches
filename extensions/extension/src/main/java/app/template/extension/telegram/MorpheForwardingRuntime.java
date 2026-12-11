@@ -585,24 +585,14 @@ public final class MorpheForwardingRuntime {
                                 + " source=" + source.getSourceChatId() + " message=" + source.getMessageId()
                                 + " destination=" + destinationChatId);
                         Class<?> helperClass = Class.forName(mapping.sendHelperClass, false, loader);
-                        if (isAttachmentMedia(nativeMessage, mapping)) {
-                            CharSequence caption = readNativeRichText(nativeMessage, mapping);
-                            if (caption == null || caption.toString().trim().isEmpty()) {
-                                Log.i(TAG, "COPY skipped media-only message without caption source="
-                                        + source.getSourceChatId() + " message=" + source.getMessageId()
-                                        + " destination=" + destinationChatId);
-                                if (callback != null) callback.onSkipped("media-only message has no text caption");
-                                return;
-                            }
-                            if (!tryNativeTextCopy(helperClass, nativeMessage, caption,
-                                    destinationChatId, accountId, mapping, loader)) {
-                                throw new NoSuchMethodException("Telegram 13.4.6 native text composer unavailable for media caption COPY");
-                            }
-                            Log.i(TAG, "COPY media caption text composer returned account=" + accountId
-                                    + " destination=" + destinationChatId + " chars=" + caption.length()
-                                    + " attachment=omitted");
-                        } else if (isWebPagePreview(nativeMessage, mapping)
+                        if (isAttachmentMedia(nativeMessage, mapping)
+                                || isWebPagePreview(nativeMessage, mapping)
                                 || hasNativeEntities(nativeMessage, mapping)) {
+                            // Match the working main-branch behavior: Copy is a new-message
+                            // operation, but an attached photo/document must remain attached.
+                            // b0(MessageObject, ...) builds Telegram's native send params and
+                            // carries source media/caption/entities through the normal composer.
+                            // This is not the native FORWARD path.
                             Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
                                     .invoke(null, accountId);
                             if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
