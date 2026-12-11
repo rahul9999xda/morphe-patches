@@ -5,8 +5,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1346_COMPATIBILITY
 import app.template.patches.telegram.CheckCanOpenChat2NormalFingerprint
 import app.template.patches.telegram.CheckCanOpenChat3NormalFingerprint
 import app.template.patches.telegram.CheckCanOpenChat4NormalFingerprint
@@ -259,8 +257,8 @@ val telegramBypassChannelRestrictionsPatch = patch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_1346_COMPATIBILITY,
-        TELEGRAM_WEB_1346_COMPATIBILITY,
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
     )
     dependsOn(telegramSpoofDependency())
 
