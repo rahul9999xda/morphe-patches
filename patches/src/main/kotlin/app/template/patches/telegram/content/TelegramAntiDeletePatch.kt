@@ -355,7 +355,7 @@ val telegramAntiDeletePatch = patch(
         // the read suppresses only the peer's incoming delete action; local deletes and the
         // secret-chat self-destruct timer remain on Telegram's original paths.
         //
-        // Adapted from SysAdminDoc/HushTelegram's audited 13.4.4 hook
+        // Adapted from the verified Telegram 13.4.6 update-array and push-delete paths
         // (commit ba3635e3194e0e6a794a704884de76b1d05adaf7), simplified for this
         // patch's always-on Anti-Delete semantics: no random-ID database lookup is needed
         // because this patch retains every peer-originated delete rather than selectively
