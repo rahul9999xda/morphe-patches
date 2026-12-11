@@ -616,12 +616,21 @@ public final class MorpheForwardingRuntime {
                                 || hasNativeEntities(nativeMessage, mapping)) {
                             Object helper = helperClass.getMethod(mapping.sendHelperInstance, int.class)
                                     .invoke(null, accountId);
-                            if (!tryNativeMessageCopy(helperClass, helper, nativeMessage,
-                                    destinationChatId, mapping, loader)) {
-                                throw new NoSuchMethodException("Telegram 13.4.6 native rich/webpage COPY composer not found");
+                            // A webpage preview or rich-text entity must be recreated as a
+                            // fresh outgoing text message. b0(MessageObject, ...) reuses the
+                            // source MessageObject and can retain its source media/reference
+                            // state; that path is not reliable for restricted-source Copy.
+                            // Use the same 13.4.6 SendMessageParams -> q0 pipeline as a
+                            // protected attachment caption, preserving only text/entities
+                            // and an optional WebPage object, never the source MessageObject.
+                            if (!tryNativeTextParamsCopy(helperClass, helper, nativeMessage,
+                                    destinationChatId, mapping)) {
+                                throw new NoSuchMethodException(
+                                        "Telegram 13.4.6 rich/webpage text SendMessageParams COPY composer unavailable");
                             }
-                            Log.i(TAG, "COPY native rich/webpage composer returned account=" + accountId
-                                    + " destination=" + destinationChatId);
+                            Log.i(TAG, "COPY native text/entity SendMessageParams composer returned account="
+                                    + accountId + " destination=" + destinationChatId
+                                    + " media=omitted");
                         } else if (isTextOrWebPagePreview(nativeMessage, mapping)) {
                             CharSequence richText = readNativeRichText(nativeMessage, mapping);
                             if (richText == null || richText.length() == 0) {
