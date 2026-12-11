@@ -50,7 +50,7 @@ internal val SignatureHookAppOnCreateFingerprint = Fingerprint(
 /**
  * Reads [extractedPackageName] from AndroidManifest.xml.
  */
-internal val extractPackageNamePatch = resourcePatch {
+internal val extractPackageNamePatch = patch {
     execute {
         document("AndroidManifest.xml").use { doc ->
             extractedPackageName = (doc.getElementsByTagName("manifest").item(0) as Element)
@@ -64,7 +64,7 @@ internal val extractPackageNamePatch = resourcePatch {
  * This replaces the app's Application subclass with our hooked one.
  * If the app already has a custom Application, we handle that in bytecode via setSuperClass.
  */
-internal val injectSignatureHookAppPatch = resourcePatch {
+internal val injectSignatureHookAppPatch = patch {
     execute {
         document("AndroidManifest.xml").use { doc ->
             val application = doc.getElementsByTagName("application").item(0) as Element
