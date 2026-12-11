@@ -8,8 +8,8 @@ import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import org.w3c.dom.Element
 
 /**
- * Telegram/Web privacy patch. Their App Center logging/start methods are already
- * no-op stubs in the audited APKs; keep them as defensive hooks.
+ * Telegram 13.4.6 does not bundle Firebase Analytics, Crashlytics, or App Center.
+ * This optional patch only writes the standard manifest collection-disable metadata.
  *
  * It deliberately does not alter Telegram's local StatsController (traffic counters),
  * push registration, Firebase Installations, Google sign-in, or Telegram protocol traffic.
@@ -53,9 +53,7 @@ private val telegramPrivacyManifestPatch = patch(
             setMetadata("firebase_analytics_collection_deactivated", "true")
             setMetadata("google_analytics_adid_collection_enabled", "false")
 
-            // Crashlytics: disables collection by default. The bytecode hook below also
-            // forces explicit set-enabled calls to false. Do not remove the registrar:
-            // Firebase component initialization is shared with other Firebase services.
+            // Crashlytics: disables collection by default without removing any registrar.
             setMetadata("firebase_crashlytics_collection_enabled", "false")
         }
     }
@@ -64,7 +62,7 @@ private val telegramPrivacyManifestPatch = patch(
 @Suppress("unused")
 val telegramDisableAnalyticsPatch = patch(
     name = "Disable telemetry and analytics",
-    description = "Disables Firebase Analytics and Crashlytics collection where bundled and blocks app telemetry logging entry points.",
+    description = "Disables Firebase Analytics and Crashlytics collection where bundled through application manifest metadata.",
     default = false,
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
