@@ -831,6 +831,26 @@ val telegramMorpheSettingsPatch = patch(
                     "Telegram 13.4.6 $adapterType row-type/binder register layout changed"
                 }
 
+                // The adapter binder receives the row position as its final int parameter.
+                // Resolve the low register Telegram copies that parameter into instead of
+                // assuming it is v8; the injected if-ne instruction requires a 4-bit register.
+                val binderPositionParameter = binder.implementation!!.registerCount - 1
+                val binderPositionCopies = binderInstructions.mapIndexedNotNull { index, instruction ->
+                    val registers = instruction as? TwoRegisterInstruction
+                    index.takeIf {
+                        instruction.opcode in setOf(Opcode.MOVE, Opcode.MOVE_FROM16) &&
+                            registers?.registerB == binderPositionParameter
+                    }
+                }
+                require(binderPositionCopies.size == 1) {
+                    "Telegram 13.4.6 $adapterType binder position parameter v$binderPositionParameter " +
+                        "must have exactly one low-register copy; found ${binderPositionCopies.size}"
+                }
+                val binderPositionRegister = (binderInstructions[binderPositionCopies.single()] as TwoRegisterInstruction).registerA
+                require(binderPositionRegister in 0..15) {
+                    "Telegram 13.4.6 $adapterType binder position register v$binderPositionRegister cannot be encoded by if-ne"
+                }
+
                 fun profileAdapterFieldRead(instructions: List<com.android.tools.smali.dexlib2.iface.instruction.Instruction>): Int {
                     val matches = instructions.mapIndexedNotNull { index, instruction ->
                         val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
@@ -865,7 +885,7 @@ val telegramMorpheSettingsPatch = patch(
                 binder.addInstructions(binderProfileRead + 1, """
                     invoke-static {v$binderProfileRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeProfileSettingsRowIndex(Ljava/lang/Object;)I
                     move-result v2
-                    if-ne v8, v2, :morphe_profile_settings_bind_continue_1346
+                    if-ne v$binderPositionRegister, v2, :morphe_profile_settings_bind_continue_1346
                     iget-object v0, p1, $holderType->a:Landroid/view/View;
                     check-cast v0, $rowCellType
                     invoke-static {}, Lapp/template/extension/telegram/MorpheSettingsEntry;->nativeSettingsIconResourceId()I
