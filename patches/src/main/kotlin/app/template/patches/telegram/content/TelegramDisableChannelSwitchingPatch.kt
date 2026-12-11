@@ -1,7 +1,7 @@
 package app.template.patches.telegram.content
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.bytecodePatch
+import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_1346_COMPATIBILITY
@@ -16,7 +16,7 @@ import app.template.patches.telegram.Telegram1346ChannelSwitchCompletionWebFinge
  * path and all ordinary touch/scroll handling remain unchanged.
  */
 @Suppress("unused")
-val telegramDisableChannelSwitchingPatch = bytecodePatch(
+val telegramDisableChannelSwitchingPatch = patch(
     name = "Disable channel switching",
     description = "Disables the pull-down gesture that switches to another unread channel.",
     default = false,
