@@ -47,21 +47,19 @@ private fun localCount(m: Method): Int =
     m.implementation!!.registerCount - (if (m.accessFlags and 0x8 == 0) 1 else 0) -
         m.parameterTypes.sumOf { width(it.toString()) }
 
-private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, objectReturn: Boolean) {
+private fun injectEntry(m: MutableMethod, parameter: Int, helper: String) {
     require(m.implementation != null && m.implementation!!.instructions.isNotEmpty())
     require(localCount(m) >= 1) { "Timed-media target ${m.definingClass}->${m.name} has no scratch register" }
-    val first = m.getInstruction(0)
-    val result = if (objectReturn) "const/4 v0, 0x0\nreturn-object v0" else "return-void"
+    // These are observation hooks, not cancellation hooks. Returning null/void
+    // here prevents Telegram from opening the viewer or running its normal
+    // read/expiry lifecycle. Record the message key, discard the helper result,
+    // and always continue into the original Telegram implementation.
     m.addInstructions(
         0,
         """
             move-object/from16 v0, ${paramRegister(m, parameter)}
             invoke-static {v0}, $TIMED_MEDIA_RUNTIME->$helper(Ljava/lang/Object;)Z
-            move-result v0
-            if-eqz v0, :morphe_timed_media_stock
-            $result
         """.trimIndent(),
-        ExternalLabel("morphe_timed_media_stock", first),
     )
 }
 
@@ -120,9 +118,9 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     // entry hooks only record the message key; the storage worker is the sole
     // suppression point, where only tracked IDs are removed from its delete batch.
     val record = track
-    injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, record, true)
-    injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, record, true)
-    injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, record, false)
+    injectEntry(opened, opened.parameterTypes.indexOfFirst { it.toString() == msg }, record)
+    injectEntry(expirer, expirer.parameterTypes.indexOfFirst { it.toString() == msg }, record)
+    injectEntry(played, played.parameterTypes.indexOfFirst { it.toString() == msg }, record)
     injectStorageCleanup(empty, "$TIMED_MEDIA_RUNTIME->$keep(Ljava/lang/Object;)Z")
 }
 
