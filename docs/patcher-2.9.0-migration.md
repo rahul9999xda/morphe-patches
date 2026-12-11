@@ -10,7 +10,7 @@ The migration branch is based on `test` commit `d1a04fe5d28d1e403b433f7f3f82e42f
 | Morphe Patches Library | 2.4.1 | Official library release; not directly consumed by this repository's source |
 | Morphe Manager | 2.11.0 | External manager used to load and test the generated MPP |
 | Morphe Patches Gradle Plugin | 2.3.0 | Gradle build integration; plugin ID `software.morphe.patches` |
-| Gradle wrapper | 9.9.4 | Build runtime; wrapper distribution checksum is pinned |
+| Gradle wrapper | 9.9.4 | Build runtime; official 9.9.4 wrapper JAR and distribution checksum are pinned |
 
 The manager is an application, not a Gradle dependency. Its v2.11.0 version catalog pins Morphe Patcher 2.9.0. The patches-library v2.4.1 version catalog also pins Morphe Patcher 2.9.0. This repository does not currently import or call patches-library APIs, so the library artifact is not added as an unused dependency. Patcher 2.9.0 is the dependency actually compiled against.
 
