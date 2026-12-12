@@ -1,10 +1,10 @@
 {
   "NOTE": "Do NOT manually edit this file. This file is automatically updated when semantic release (release.yml) runs. Manually editing this file can break your releases and break third party tools that use this file.",
-  "version": "1.19.0",
+  "version": "1.17.0",
   "patches": [
     {
       "name": "Anti-delete messages",
-      "description": "Ignores incoming remote deletion updates while leaving the local delete action path intact.",
+      "description": "Prevents messages deleted by other users from being removed locally.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -19,12 +19,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -41,12 +41,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -59,9 +59,11 @@
     },
     {
       "name": "Anti-disappearing media",
-      "description": "Keeps secret media in local storage after viewing without disabling Telegram's media viewer or read-state setup.",
+      "description": "Keeps view-once photos, videos and voice messages viewable indefinitely without modifying SecretMediaViewer lifecycle callbacks.",
       "default": true,
-      "dependencies": [],
+      "dependencies": [
+        "BytecodePatch"
+      ],
       "compatiblePackages": [
         {
           "packageName": "org.telegram.messenger",
@@ -72,12 +74,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -94,12 +96,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -127,12 +129,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -149,12 +151,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -182,12 +184,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -204,12 +206,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -237,12 +239,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -259,12 +261,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -293,12 +295,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -315,12 +317,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -348,12 +350,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -370,12 +372,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -388,7 +390,7 @@
     },
     {
       "name": "Disable channel switching",
-      "description": "Currently a compatibility-safe no-op: the channel-switch gesture target still needs a verified implementation.",
+      "description": "Disables the pull-down gesture that switches to another unread channel.",
       "default": false,
       "dependencies": [],
       "compatiblePackages": [
@@ -401,12 +403,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -423,12 +425,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -456,12 +458,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -478,12 +480,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -511,12 +513,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -533,12 +535,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -574,12 +576,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -596,12 +598,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -614,7 +616,7 @@
     },
     {
       "name": "Hide typing indicator",
-      "description": "Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.2.2 and Plus 13.2.2.1 builds.",
+      "description": "Blocks Telegram's controller-level sendTyping dispatch on audited Telegram/Web 13.1.1 and Plus 13.1.1.0 builds.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -629,12 +631,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -651,12 +653,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -729,12 +731,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -751,12 +753,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -816,7 +818,7 @@
     },
     {
       "name": "Unlock Premium",
-      "description": "Unlocks the local Premium entitlement gates and supported legacy Premium conveniences.",
+      "description": "Unlocks Telegram Premium features for the current account.",
       "default": true,
       "dependencies": [
         "BytecodePatch"
@@ -831,12 +833,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -853,12 +855,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
@@ -886,12 +888,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73461,
-                "ARMEABI_V7A": 73461,
-                "X86_64": 73461,
-                "X86": 73461
+                "ARM64_V8A": 72371,
+                "ARMEABI_V7A": 72371,
+                "X86_64": 72371,
+                "X86": 72371
               },
               "isExperimental": false,
               "minSdk": null,
@@ -908,12 +910,12 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.3.1",
+              "version": "13.1.1",
               "versionCodes": {
-                "ARM64_V8A": 73469,
-                "ARMEABI_V7A": 73469,
-                "X86_64": 73469,
-                "X86": 73469
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
               },
               "isExperimental": false,
               "minSdk": null,
