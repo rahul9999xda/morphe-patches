@@ -305,6 +305,54 @@
               "isExperimental": false,
               "minSdk": null,
               "description": null
+            },
+            {
+              "version": "13.1.1",
+              "versionCodes": {
+                "ARM64_V8A": 72379,
+                "ARMEABI_V7A": 72379,
+                "X86_64": 72379,
+                "X86": 72379
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "13.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 73941,
+                "ARMEABI_V7A": 73941,
+                "X86_64": 73941,
+                "X86": 73941
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "13.4.3",
+              "versionCodes": {
+                "ARM64_V8A": 74031,
+                "ARMEABI_V7A": 74031,
+                "X86_64": 74031,
+                "X86": 74031
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "13.4.4",
+              "versionCodes": {
+                "ARM64_V8A": 74071,
+                "ARMEABI_V7A": 74071,
+                "X86_64": 74071,
+                "X86": 74071
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
             }
           ]
         },
@@ -317,12 +365,60 @@
           "signatures": null,
           "targets": [
             {
-              "version": "13.1.1",
+              "version": "13.4.0",
               "versionCodes": {
-                "ARM64_V8A": 72379,
-                "ARMEABI_V7A": 72379,
-                "X86_64": 72379,
-                "X86": 72379
+                "ARM64_V8A": 73719,
+                "ARMEABI_V7A": 73719,
+                "X86_64": 73719,
+                "X86": 73719
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "13.4.1",
+              "versionCodes": {
+                "ARM64_V8A": 73829,
+                "ARMEABI_V7A": 73829,
+                "X86_64": 73829,
+                "X86": 73829
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "13.4.2",
+              "versionCodes": {
+                "ARM64_V8A": 73949,
+                "ARMEABI_V7A": 73949,
+                "X86_64": 73949,
+                "X86": 73949
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "13.4.3",
+              "versionCodes": {
+                "ARM64_V8A": 74039,
+                "ARMEABI_V7A": 74039,
+                "X86_64": 74039,
+                "X86": 74039
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            },
+            {
+              "version": "13.4.4",
+              "versionCodes": {
+                "ARM64_V8A": 74079,
+                "ARMEABI_V7A": 74079,
+                "X86_64": 74079,
+                "X86": 74079
               },
               "isExperimental": false,
               "minSdk": null,
@@ -870,6 +966,78 @@
         }
       ],
       "options": []
+    },
+    {
+      "name": "Use registered Telegram API credentials",
+      "description": "Uses the API ID and API hash of an app registered at my.telegram.org instead of Telegram's bundled credentials. This can help when Telegram rejects the bundled API ID during sign-in. Telegram still chooses the available login-code delivery methods.",
+      "default": false,
+      "dependencies": [],
+      "compatiblePackages": [
+        {
+          "packageName": "org.telegram.messenger",
+          "name": "Telegram",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2CA5E0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "13.4.4",
+              "versionCodes": {
+                "ARM64_V8A": 74071,
+                "ARMEABI_V7A": 74071,
+                "X86_64": 74071,
+                "X86": 74071
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        },
+        {
+          "packageName": "org.telegram.messenger.web",
+          "name": "Telegram Web",
+          "description": null,
+          "apkFileType": "APK",
+          "appIconColor": "#2CA5E0",
+          "signatures": null,
+          "targets": [
+            {
+              "version": "13.4.4",
+              "versionCodes": {
+                "ARM64_V8A": 74079,
+                "ARMEABI_V7A": 74079,
+                "X86_64": 74079,
+                "X86": 74079
+              },
+              "isExperimental": false,
+              "minSdk": null,
+              "description": null
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "key": "apiId",
+          "title": "API ID",
+          "description": "App api_id from https://my.telegram.org/apps. Leave both fields empty to keep Telegram's bundled credentials.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        },
+        {
+          "key": "apiHash",
+          "title": "API hash",
+          "description": "App api_hash from https://my.telegram.org/apps. Keep this value private.",
+          "required": false,
+          "type": "kotlin.String",
+          "default": null,
+          "values": null
+        }
+      ]
     },
     {
       "name": "Voice to music",

@@ -11,7 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/rahul9999xda/morphe-patches/stargazers"><img src="https://img.shields.io/github/stars/rahul9999xda/morphe-patches?label=STARS&style=flat-square&color=D4A72C" alt="Stars"></a>
-  <img src="https://img.shields.io/badge/PATCHES-16-D05A9B?style=flat-square" alt="Patches">
+  <img src="https://img.shields.io/badge/PATCHES-19-D05A9B?style=flat-square" alt="Patches">
 </p>
 
 <p align="center">
@@ -80,7 +80,7 @@ Releases and test builds are produced through the repository's configured build 
 </details>
 
 <details>
-<summary><strong>Telegram Plus</strong> · 15 patches</summary>
+<summary><strong>Telegram Web</strong> · 19 patches</summary>
 
 🎯 **Supported versions:**
 
