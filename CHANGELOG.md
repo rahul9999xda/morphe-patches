@@ -1,3 +1,8 @@
+## [1.21.0-dev1](https://github.com/rahul9999xda/morphe-patches/compare/v1.20.0...v1.21.0-dev1) (2026-12-12)
+### ✨ New Features
+
+* **telegram:** squash current test snapshot into dev ([a7cc0b5](https://github.com/rahul9999xda/morphe-patches/commit/a7cc0b572c44b82a94b38aac50d12423ae4a3b74))
+
 ## [1.20.0-dev2](https://github.com/rahul9999xda/morphe-patches/compare/v1.20.0-dev1...v1.20.0-dev2) (2026-12-10)
 ### 🐛 Bug Fixes
 
