@@ -4,11 +4,12 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         google()
-        // Morphe Patcher 2.8.2 is built against this Smali fork revision.
+        // Retained for the repository's pinned Smali fork dependency.
         maven { url = uri("https://jitpack.io") }
     }
 }
 
 plugins {
+    // Morphe Patches Gradle Plugin 2.3.0 (renamed official plugin ID).
     id("software.morphe.patches") version "2.3.0"
 }

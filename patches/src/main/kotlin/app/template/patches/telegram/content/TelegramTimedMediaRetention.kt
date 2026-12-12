@@ -2,7 +2,6 @@ package app.template.patches.telegram.content
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.extensions.InstructionExtensions.addInstructionsWithLabels
 import app.morphe.patcher.extensions.InstructionExtensions.getInstruction
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
@@ -59,7 +58,7 @@ private fun injectEntry(m: MutableMethod, parameter: Int, helper: String, object
     // z3(MessageObject) immediately deletes the message row from messages_v2.
     // Returning only from these three side-effect methods leaves SecretMediaViewer's
     // actual open/render path untouched for retained messages.
-    m.addInstructionsWithLabels(
+    m.addInstructions(
         0,
         """
             move-object/from16 v0, ${paramRegister(m, parameter)}
