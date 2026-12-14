@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.DocumentsContract;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -374,6 +375,15 @@ public final class MorpheSettingsActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
         Uri uri = data.getData();
+        int requiredGrant = requestCode == REQUEST_EXPORT_RULES
+                ? Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                : Intent.FLAG_GRANT_READ_URI_PERMISSION;
+        if (!"content".equalsIgnoreCase(uri.getScheme())
+                || !DocumentsContract.isDocumentUri(this, uri)
+                || (data.getFlags() & requiredGrant) == 0) {
+            Toast.makeText(this, "Invalid document selection", Toast.LENGTH_LONG).show();
+            return;
+        }
         try {
             if (requestCode == REQUEST_EXPORT_RULES) {
                 String json = store.exportBackupJson();
