@@ -123,6 +123,15 @@ val telegramHideOnlineStatusPatch = patch(
             return-void
             :morphe_online_status_continue
         """.trimIndent())
+        val startup = requireNotNull(Telegram1346ApplicationOnCreateFingerprint.methodOrNull) {
+            "Telegram 13.4.6 Application.onCreate()V was not found"
+        }
+        val startupBody = startup.implementation?.instructions?.toList()
+            ?: throw PatchException("Telegram Application.onCreate()V has no implementation")
+        val returns = startupBody.indices.filter { startupBody[it].opcode == Opcode.RETURN_VOID }
+        if (returns.isEmpty()) throw PatchException("Telegram Application.onCreate()V has no return-void exit")
+        startup.addInstructions(returns.last(),
+            "invoke-static {}, $GHOST_RUNTIME->enableHideOnlineStatus()V")
     }
 }
 
