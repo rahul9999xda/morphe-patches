@@ -451,7 +451,7 @@ public final class MorpheProtectedForward {
 
     /** Notes why the group goes the download route: [count] for the hook report, [why] for the log. */
     private static void fellBack(List<Copy> group, String count, String why) {
-        HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media downloaded, " + count);
+        HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media download fallback started, " + count);
         Logger.printInfo(() -> "Protected forward downloads " + what(group) + ": " + why);
     }
 
