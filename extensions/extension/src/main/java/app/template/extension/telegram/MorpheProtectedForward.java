@@ -1328,7 +1328,20 @@ public final class MorpheProtectedForward {
     private static void invokeNativeSend(String name, Object[] args) throws Exception {
         Object helper = CURRENT_HELPER.get();
         if (helper == null) throw new IllegalStateException("Telegram SendMessagesHelper unavailable");
-        findMethod(helper.getClass(), name, args.length, true).invoke(null, args);
+        Method method = findMethod(helper.getClass(), name, args.length, true);
+        Class<?>[] types = method.getParameterTypes();
+        for (int i = 0; i < types.length; i++) {
+            if (args[i] != null || !types[i].isPrimitive()) continue;
+            if (types[i] == boolean.class) args[i] = Boolean.FALSE;
+            else if (types[i] == long.class) args[i] = 0L;
+            else if (types[i] == int.class) args[i] = 0;
+            else if (types[i] == float.class) args[i] = 0f;
+            else if (types[i] == double.class) args[i] = 0d;
+            else if (types[i] == short.class) args[i] = (short) 0;
+            else if (types[i] == byte.class) args[i] = (byte) 0;
+            else if (types[i] == char.class) args[i] = (char) 0;
+        }
+        method.invoke(null, args);
     }
 
     private static final String TAG = "MorpheProtectedForward";
