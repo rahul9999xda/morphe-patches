@@ -68,7 +68,7 @@ public final class MorpheProtectedForward {
     /** What a send by reference answers when the server hasn't answered in time. Nothing goes again then. */
     static final String UNANSWERED = "HUSH_UNANSWERED";
 
-    /** Telegram's side, swapped out by tests. The real one calls the stubs the patch writes. */
+    /** Telegram's side; the real implementation calls Telegram's native methods, while tests can swap it. */
     interface Telegram {
         /** Whether the chat is a secret chat. */
         boolean secret(long dialog);
@@ -1111,7 +1111,7 @@ public final class MorpheProtectedForward {
             String name = documentName(message);
             if (name == null || name.isEmpty()) return false;
             Object loader = fileLoader(account(message));
-            return invokeBoolean(loader, "U", name) || invokeBoolean(loader, "l", name);
+            return invokeBoolean(loader, "U", name);
         } catch (Throwable ignored) {
             return false;
         }
