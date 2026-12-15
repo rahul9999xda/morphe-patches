@@ -1097,7 +1097,7 @@ public final class MorpheProtectedForward {
             if (size == null) return false;
             Class<?> imageLocation = Class.forName(androidVariant ? "sj5" : "vj5");
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
-            findMethod(loader.getClass(), "X", 5, false).invoke(loader, location, message, "", 0, 0);
+            findMethod(loader.getClass(), "X", 5, false).invoke(loader, location, message, "jpg", 0, 0);
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected media download", failure);
@@ -1105,7 +1105,13 @@ public final class MorpheProtectedForward {
         }
     }
 
-    /** FileLoader tracks photos by their PhotoSize key, not by a document filename. */
+    /**
+     * FileLoader's photo loader must receive the same extension used by its cache-key builder.
+     * Telegram's FileLoader.X(..., extension, ...) treats null as "jpg", but an empty string as
+     * a real empty extension. Passing "" creates a trailing-dot download key, while N()/t() and
+     * the normal message cache path look for the ".jpg" key. The request can therefore download
+     * a file that this forwarding queue never recognizes as complete.
+     */
     private static String loadingFileName(Object message) {
         Object messageOwner = owner(message);
         Object media = field(messageOwner, "media");
@@ -1171,17 +1177,31 @@ public final class MorpheProtectedForward {
                 }
             }
 
-            Method enqueue = findMethod(helper.getClass(), "q0", 1, false);
-            Class<?> paramsClass = enqueue.getParameterTypes()[0];
-            Method factory = findTextParamsFactory(paramsClass, message.getClass());
-            Object params = factory.invoke(null, body, dialog, null, null, webpage, forceWebPage,
-                    entities, null, null, false, 0, 0, null, false);
-            if (params == null || !paramsClass.isInstance(params)) {
-                throw new IllegalStateException("Telegram SendMessageParams factory returned null or an unexpected type");
+            // Mirror Morphe's working COPY composer. Messages carrying Telegram TL entities or a
+            // stored WebPage go through SendMessageParams -> q0 so offsets/entities survive. Plain
+            // messages use MessageObject.text (a CharSequence which may contain Telegram spans)
+            // and Telegram's native Z composer instead of flattening it to owner.message (String).
+            if (webpage != null || !entities.isEmpty()) {
+                Method enqueue = findMethod(helper.getClass(), "q0", 1, false);
+                Class<?> paramsClass = enqueue.getParameterTypes()[0];
+                Method factory = findTextParamsFactory(paramsClass, message.getClass());
+                Object params = factory.invoke(null, body, dialog, null, null, webpage, forceWebPage,
+                        entities, null, null, false, 0, 0, null, false);
+                if (params == null || !paramsClass.isInstance(params)) {
+                    throw new IllegalStateException("Telegram SendMessageParams factory returned null or an unexpected type");
+                }
+                invokeOnMainThread(() -> enqueue.invoke(helper, params));
+            } else {
+                Object richTextValue = field(message, "v");
+                CharSequence richText = richTextValue instanceof CharSequence
+                        ? (CharSequence) richTextValue : body;
+                if (richText.length() == 0) return false;
+                Object account = accountInstance();
+                Method composer = findNativeRichTextComposer(helper.getClass(), account.getClass());
+                invokeOnMainThread(() -> composer.invoke(null, account, richText, dialog, 0L, false, 0, 0));
             }
-            invokeOnMainThread(() -> enqueue.invoke(helper, params));
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS,
-                    "protected text queued with native composer on main thread; webpage=" + (webpage != null)
+                    "protected text queued with native rich-text composer on main thread; webpage=" + (webpage != null)
                             + "; entities=" + entities.size());
             return true;
         } catch (Throwable failure) {
@@ -1422,6 +1442,24 @@ public final class MorpheProtectedForward {
 
     private static boolean invokeBoolean(Object receiver, String name, String value) throws Exception {
         return Boolean.TRUE.equals(findMethod(receiver.getClass(), name, 1, false).invoke(receiver, value));
+    }
+
+    /** Resolve Telegram's verified Z(AccountInstance, CharSequence, long, long, boolean, int, int) composer. */
+    private static Method findNativeRichTextComposer(Class<?> helperClass, Class<?> accountClass) throws Exception {
+        for (Class<?> current = helperClass; current != null; current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                Class<?>[] p = method.getParameterTypes();
+                if (method.getName().equals("Z") && Modifier.isStatic(method.getModifiers())
+                        && method.getReturnType() == void.class && p.length == 7
+                        && p[0] == accountClass && p[1] == CharSequence.class
+                        && p[2] == long.class && p[3] == long.class
+                        && p[4] == boolean.class && p[5] == int.class && p[6] == int.class) {
+                    method.setAccessible(true);
+                    return method;
+                }
+            }
+        }
+        throw new NoSuchMethodException("Telegram native rich-text composer Z(AccountInstance, CharSequence, long, long, boolean, int, int)");
     }
 
     private static Method findTextParamsFactory(Class<?> paramsClass, Class<?> messageClass) throws Exception {
