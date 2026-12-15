@@ -194,6 +194,7 @@ private fun BytecodePatchContext.installChatListButton(entryPoint: String) {
                     }
             } ?: continue
 
+            val setterReference = (body[setterAt] as? ReferenceInstruction)?.reference as? MethodReference
             val call = body[setterAt] as? FiveRegisterInstruction
             val receiver = when {
                 call != null && call.registerCount >= 1 -> call.registerC
