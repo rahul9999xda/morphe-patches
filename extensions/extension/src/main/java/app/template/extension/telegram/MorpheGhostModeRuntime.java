@@ -44,6 +44,7 @@ public final class MorpheGhostModeRuntime {
     private static final Map<Integer, LinkedHashMap<String, HeldRequest>> HELD = new LinkedHashMap<>();
     private static final Set<Object> RELEASED = Collections.newSetFromMap(new IdentityHashMap<>());
     private static volatile Context appContext;
+    private static volatile boolean hideOnlineStatusInstalled;
 
     private MorpheGhostModeRuntime() { }
 
@@ -66,6 +67,7 @@ public final class MorpheGhostModeRuntime {
             }
             Context context = ((Context) application).getApplicationContext();
             appContext = context != null ? context : (Context) application;
+            if (hideOnlineStatusInstalled && isGhostModeEnabled()) sendStatusUpdate(true);
         } catch (Throwable error) {
             Log.w(TAG, "Could not initialize Ghost Mode storage", error);
         }
@@ -89,10 +91,51 @@ public final class MorpheGhostModeRuntime {
         if (context == null) return false;
         try {
             SharedPreferences preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
-            return preferences.edit().putBoolean(KEY_ENABLED, enabled).commit();
+            boolean saved = preferences.edit().putBoolean(KEY_ENABLED, enabled).commit();
+            if (saved && hideOnlineStatusInstalled) sendStatusUpdate(enabled);
+            return saved;
         } catch (Throwable error) {
             Log.w(TAG, "Could not save Ghost Mode state", error);
             return false;
+        }
+    }
+
+    /** Called only by the Hide Online Status patch during Application.onCreate. */
+    public static void enableHideOnlineStatus() {
+        hideOnlineStatusInstalled = true;
+        if (isGhostModeEnabled()) sendStatusUpdate(true);
+    }
+
+    /**
+     * Telegram does not necessarily issue another status update when Ghost Mode is switched on.
+     * Send the offline transition immediately, and restore the normal online transition when the
+     * user switches Ghost Mode off. This path exists only when Hide Online Status was selected.
+     */
+    private static void sendStatusUpdate(boolean offline) {
+        try {
+            int account = selectedAccount();
+            Class<?> requestClass = Class.forName(UPDATE_STATUS);
+            Object request = requestClass.getDeclaredConstructor().newInstance();
+            findField(requestClass, "offline").setBoolean(request, offline);
+
+            Class<?> managerClass = Class.forName("org.telegram.tgnet.ConnectionsManager");
+            Method getInstance = managerClass.getDeclaredMethod("getInstance", int.class);
+            getInstance.setAccessible(true);
+            Object manager = getInstance.invoke(null, account);
+            Method sendRequest = null;
+            for (Method candidate : managerClass.getDeclaredMethods()) {
+                Class<?>[] parameters = candidate.getParameterTypes();
+                if ("sendRequest".equals(candidate.getName()) && parameters.length == 3 &&
+                        parameters[0].isAssignableFrom(requestClass) && parameters[2] == int.class) {
+                    sendRequest = candidate;
+                    break;
+                }
+            }
+            if (sendRequest == null) throw new NoSuchMethodException("ConnectionsManager.sendRequest");
+            sendRequest.setAccessible(true);
+            sendRequest.invoke(manager, request, null, 0);
+        } catch (Throwable error) {
+            Log.w(TAG, "Could not update Telegram online status for Ghost Mode", error);
         }
     }
 
