@@ -164,8 +164,11 @@ val telegramReadReceiptsButtonPatch = patch(
 }
 
 /**
- * Finds the one chat-list createView that turns telegram_logo_2 into the action-bar title, then
- * attaches the optional button to that exact action bar. This deliberately aprivate fun installChatListButton(entryPoint: String) {
+ * Locates Telegram's chat-list fragment through the inlined telegram_logo_2 resource ID,
+ * then attaches the optional control to its ActionBar after createView has completed.
+ * Morphe Settings and its startup/UI implementation are not modified.
+ */
+private fun installChatListButton(entryPoint: String) {
     // R8 inlines R.drawable.telegram_logo_2 into a const resource ID.
     // Telegram 13.4.6 uses different IDs in the Android and Web APKs.
     val logoResourceIds = setOf(0x7f080827, 0x7f08082d)
