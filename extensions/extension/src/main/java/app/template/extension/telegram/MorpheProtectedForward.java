@@ -1163,8 +1163,9 @@ public final class MorpheProtectedForward {
             // Blockquote/ExpandableBlockquote (and any future entity it does not know).
             // Build the same SendMessageParams that b0 builds, but pass the complete original
             // TL entity list unchanged so offsets, lengths, quote styles and formatting survive.
-            Method enqueue = findMethod(helper.getClass(), "q0", 1, false);
+            Method enqueue = findParamsEnqueue(helper.getClass(), null);
             Class<?> paramsClass = enqueue.getParameterTypes()[0];
+            enqueue = findParamsEnqueue(helper.getClass(), paramsClass);
             Method factory = findTextParamsFactory(paramsClass, message.getClass());
 
             // b0 passes MessageObject.C as the first message context, null as the second,
@@ -1482,6 +1483,21 @@ public final class MorpheProtectedForward {
             }
         }
         throw new NoSuchMethodException("Telegram native rich-text composer Z(AccountInstance, CharSequence, long, long, boolean, int, int)");
+    }
+
+    private static Method findParamsEnqueue(Class<?> helperClass, Class<?> paramsClass) throws Exception {
+        for (Class<?> current = helperClass; current != null; current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                Class<?>[] p = method.getParameterTypes();
+                if (method.getName().equals("q0") && !Modifier.isStatic(method.getModifiers())
+                        && method.getReturnType() == void.class && p.length == 1
+                        && (paramsClass == null || p[0] == paramsClass)) {
+                    method.setAccessible(true);
+                    return method;
+                }
+            }
+        }
+        throw new NoSuchMethodException("Telegram SendMessagesHelper.q0(SendMessageParams)");
     }
 
     private static Method findTextParamsFactory(Class<?> paramsClass, Class<?> messageClass) throws Exception {
