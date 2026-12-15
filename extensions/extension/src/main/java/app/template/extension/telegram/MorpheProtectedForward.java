@@ -1143,25 +1143,49 @@ public final class MorpheProtectedForward {
             Object helper = CURRENT_HELPER.get();
             if (helper == null || message == null) return false;
             Object messageOwner = owner(message);
+            if (messageOwner == null) return false;
             String body = text(message);
+            if (body == null || body.trim().isEmpty()) return false;
+
             Object media = field(messageOwner, "media");
-            Object webpage = media != null && media.getClass().getName().endsWith("$TL_messageMediaWebPage")
-                    ? field(media, "webpage") : null;
-            Object entities = field(messageOwner, "entities");
+            Object webpage = media != null ? field(media, "webpage") : null;
+            Object rawEntities = field(messageOwner, "entities");
+            ArrayList<?> entities = rawEntities instanceof ArrayList
+                    ? (ArrayList<?>) rawEntities
+                    : (rawEntities instanceof List
+                        ? new ArrayList<>((List<?>) rawEntities) : new ArrayList<>());
+
+            // Match Telegram 13.4.6's own SendMessageParams -> q0 path used by the
+            // working Morphe COPY composer. The force-webpage flag is conditional:
+            // true for an attached TL_webPage or URL-like entities, false otherwise.
+            // The old implementation forced both composer booleans to true and injected
+            // a default options object, which changed Telegram's normal send semantics.
+            boolean forceWebPage = webpage != null;
+            if (!forceWebPage) {
+                for (Object entity : entities) {
+                    if (entity == null) continue;
+                    String entityName = entity.getClass().getName().toLowerCase(java.util.Locale.ROOT);
+                    if (entityName.contains("messageentityurl")
+                            || entityName.contains("messageentitytexturl")
+                            || entityName.contains("messageentityemail")) {
+                        forceWebPage = true;
+                        break;
+                    }
+                }
+            }
+
             Method enqueue = findMethod(helper.getClass(), "q0", 1, false);
             Class<?> paramsClass = enqueue.getParameterTypes()[0];
             Method factory = findTextParamsFactory(paramsClass, message.getClass());
-            Object params = factory.invoke(null, body, dialog, null, null, webpage, true, entities,
-                    null, null, true, 0, 0, null, false);
-            setField(params, "Q", 0L);
-            setField(params, "R", 0L);
-            Field optionsField = findField(params.getClass(), "T");
-            if (optionsField == null) throw new NoSuchFieldException("T");
-            optionsField.setAccessible(true);
-            Class<?> optionsClass = optionsField.getType();
-            optionsField.set(params, findMethod(optionsClass, "a", 0, true).invoke(null));
+            Object params = factory.invoke(null, body, dialog, null, null, webpage, forceWebPage,
+                    entities, null, null, false, 0, 0, null, false);
+            if (params == null || !paramsClass.isInstance(params)) {
+                throw new IllegalStateException("Telegram SendMessageParams factory returned null or an unexpected type");
+            }
             enqueue.invoke(helper, params);
-            HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected text queued with native composer");
+            HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS,
+                    "protected text queued with native composer; webpage=" + (webpage != null)
+                            + "; entities=" + entities.size());
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected text send", failure);
