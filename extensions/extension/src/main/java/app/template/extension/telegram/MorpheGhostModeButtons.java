@@ -9,6 +9,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewTreeObserver;
+import android.view.ViewTreeObserver;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -62,6 +63,7 @@ public final class MorpheGhostModeButtons {
             button.setTag(tag);
             menu.addView(button, index,
                     new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT));
+            watchVisibility(button, menu, ghost);
         } catch (Throwable ignored) {
             // Fail closed: keep Telegram's toolbar intact if its internal hierarchy changes.
         }
@@ -138,8 +140,29 @@ public final class MorpheGhostModeButtons {
                     Toast.LENGTH_SHORT).show();
             return true;
         });
-        button.setVisibility(isSearching((ViewGroup) button.getParent()) ? View.GONE : View.VISIBLE);
         return button;
+    }
+
+    private static void watchVisibility(TextView button, LinearLayout menu, boolean ghost) {
+        final ViewTreeObserver.OnPreDrawListener listener = () -> {
+            boolean shown = !isSearching(menu) &&
+                    (ghost || MorpheGhostModeRuntime.isGhostModeEnabled());
+            int visibility = shown ? View.VISIBLE : View.GONE;
+            if (button.getVisibility() != visibility) button.setVisibility(visibility);
+            return true;
+        };
+        button.getViewTreeObserver().addOnPreDrawListener(listener);
+        button.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override public void onViewAttachedToWindow(View view) {
+                ViewTreeObserver observer = button.getViewTreeObserver();
+                if (observer.isAlive()) observer.addOnPreDrawListener(listener);
+            }
+
+            @Override public void onViewDetachedFromWindow(View view) {
+                ViewTreeObserver observer = button.getViewTreeObserver();
+                if (observer.isAlive()) observer.removeOnPreDrawListener(listener);
+            }
+        });
     }
 
     private static boolean isSearching(ViewGroup menu) {
