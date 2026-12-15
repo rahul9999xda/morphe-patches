@@ -1196,9 +1196,9 @@ public final class MorpheProtectedForward {
                 CharSequence richText = richTextValue instanceof CharSequence
                         ? (CharSequence) richTextValue : body;
                 if (richText.length() == 0) return false;
-                Object account = accountInstance();
-                Method composer = findNativeRichTextComposer(helper.getClass(), account.getClass());
-                invokeOnMainThread(() -> composer.invoke(null, account, richText, dialog, 0L, false, 0, 0));
+                Object accountObject = accountInstance();
+                Method composer = findNativeRichTextComposer(helper.getClass(), accountObject.getClass());
+                invokeOnMainThread(() -> composer.invoke(null, accountObject, richText, dialog, 0L, false, 0, 0));
             }
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS,
                     "protected text queued with native rich-text composer on main thread; webpage=" + (webpage != null)
