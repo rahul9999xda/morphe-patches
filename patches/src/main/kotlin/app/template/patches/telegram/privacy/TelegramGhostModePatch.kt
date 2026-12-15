@@ -13,6 +13,7 @@ import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -164,13 +165,11 @@ val telegramReadReceiptsButtonPatch = patch(
 
 /**
  * Finds the one chat-list createView that turns telegram_logo_2 into the action-bar title, then
- * attaches the optional button to that exact action bar. This deliberately avoids Morphe Settings
- * and does not alter its startup or UI implementation.
- */
-private fun installChatListButton(entryPoint: String) {
-    val logoOwner = "Lorg/telegram/messenger/R\$drawable;"
-    val logoField = "telegram_logo_2"
-    val candidates = mutableListOf<Triple<String, Int, Int>>()
+ * attaches the optional button to that exact action bar. This deliberately aprivate fun installChatListButton(entryPoint: String) {
+    // R8 inlines R.drawable.telegram_logo_2 into a const resource ID.
+    // Telegram 13.4.6 uses different IDs in the Android and Web APKs.
+    val logoResourceIds = setOf(0x7f080827, 0x7f08082d)
+    val candidates = mutableListOf<Method>()
 
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/template/extension/")) return@classDefForEach
@@ -179,60 +178,38 @@ private fun installChatListButton(entryPoint: String) {
                 method.returnType.toString() != "Landroid/view/View;") continue
             val body = method.implementation?.instructions?.toList() ?: continue
             val logoReads = body.indices.filter { index ->
-                val field = (body[index] as? ReferenceInstruction)?.reference as? FieldReference
-                field?.definingClass == logoOwner && field.name == logoField && field.type == "I"
+                val instruction = body[index]
+                instruction.opcode == Opcode.CONST &&
+                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral in logoResourceIds
             }
             if (logoReads.size != 1) continue
-            val logoAt = logoReads.single()
-            val setterAt = (logoAt + 1 until body.size).firstOrNull { index ->
-                val reference = (body[index] as? ReferenceInstruction)?.reference as? MethodReference
-                body[index].opcode == Opcode.INVOKE_VIRTUAL &&
-                    reference?.returnType?.toString() == "V" &&
-                    reference.parameterTypes.map { it.toString() }.let {
-                        it.size == 2 && it[0] == "Ljava/lang/CharSequence;"
-                    }
-            } ?: continue
-
-            val setterReference = (body[setterAt] as? ReferenceInstruction)?.reference as? MethodReference
-            val call = body[setterAt] as? FiveRegisterInstruction
-            val receiver = when {
-                call != null && call.registerCount >= 1 -> call.registerC
-                body[setterAt] is RegisterRangeInstruction ->
-                    (body[setterAt] as RegisterRangeInstruction).startRegister
-                else -> -1
-            }
-            if (receiver < 0) continue
-
-            // The receiver must be the ActionBar field, not an unrelated view receiving a title.
-            val actionBarLoad = (logoAt until setterAt).lastOrNull { index ->
-                val instruction = body[index]
-                val registers = instruction as? TwoRegisterInstruction
+            val hasActionBar = body.any { instruction ->
                 val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
                 instruction.opcode == Opcode.IGET_OBJECT &&
-                    registers?.registerA == receiver && field?.name == "actionBar"
-            } ?: continue
-
-            val after = setterAt + 1
-            if (after >= body.size || actionBarLoad >= setterAt) continue
-            candidates.add(Triple(classDef.type, after, receiver))
+                    field?.definingClass == "Lorg/telegram/ui/ActionBar/e;" &&
+                    field.name == "actionBar" &&
+                    field.type == "Lorg/telegram/ui/ActionBar/a;"
+            }
+            if (!hasActionBar) continue
+            if (body.count { it.opcode == Opcode.RETURN_OBJECT } != 1) continue
+            candidates.add(method)
         }
     }
 
     if (candidates.size != 1) {
         throw PatchException(
-            "Expected one Telegram chat-list action-bar title site for $entryPoint, found ${candidates.size}"
+            "Expected one Telegram 13.4.6 chat-list createView resource/action-bar site for $entryPoint, found ${candidates.size}"
         )
     }
 
-    val (owner, after, barRegister) = candidates.single()
-    val method = mutableClassDefBy(owner).methods.single {
-        it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/content/Context;") &&
-            it.returnType == "Landroid/view/View;" &&
-            it.implementation?.instructions?.any { instruction ->
-                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-                field?.definingClass == logoOwner && field.name == logoField
-            } == true
+    val method = candidates.single()
+    val exit = method.implementation!!.instructions.toList().indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
+    if (method.accessFlags and 0x8 != 0 || method.implementation!!.registerCount <= method.parameterTypes.size) {
+        throw PatchException("Telegram chat-list createView has no local register for $entryPoint")
     }
-    method.addInstructions(after,
-        "invoke-static/range { v$barRegister .. v$barRegister }, $GHOST_BUTTONS->$entryPoint(Landroid/view/View;)V")
+    method.addInstructions(exit, """
+        move-object/from16 v0, p0
+        iget-object v0, v0, Lorg/telegram/ui/ActionBar/e;->actionBar:Lorg/telegram/ui/ActionBar/a;
+        invoke-static/range { v0 .. v0 }, $GHOST_BUTTONS->$entryPoint(Landroid/view/View;)V
+    """.trimIndent())
 }
