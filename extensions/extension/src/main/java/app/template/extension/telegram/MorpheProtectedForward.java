@@ -1107,9 +1107,29 @@ public final class MorpheProtectedForward {
         }
     }
 
+    /** FileLoader tracks photos by their PhotoSize key, not by a document filename. */
+    private static String loadingFileName(Object message) {
+        Object messageOwner = owner(message);
+        Object media = field(messageOwner, "media");
+        Object target = field(media, "document");
+        if (target == null) {
+            Object photo = field(media, "photo");
+            Object sizes = field(photo, "sizes");
+            if (sizes instanceof List) target = largestPhotoSize((List<?>) sizes);
+        }
+        if (target == null) return null;
+        try {
+            Method name = findMethod(Class.forName(fileLoaderClassName()), "t", 1, true);
+            Object value = name.invoke(null, target);
+            return value == null ? null : String.valueOf(value);
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
     public static boolean loading(Object message) {
         try {
-            String name = documentName(message);
+            String name = loadingFileName(message);
             if (name == null || name.isEmpty()) return false;
             Object loader = fileLoader(account(message));
             return invokeBoolean(loader, "U", name);
