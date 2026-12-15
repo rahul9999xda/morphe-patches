@@ -2,7 +2,6 @@ package app.template.patches.telegram.privacy
 
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
-import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
 import app.morphe.patcher.patch.mutableClassDefBy
@@ -168,7 +167,7 @@ val telegramReadReceiptsButtonPatch = patch(
  * attaches the optional button to that exact action bar. This deliberately avoids Morphe Settings
  * and does not alter its startup or UI implementation.
  */
-private fun BytecodePatchContext.installChatListButton(entryPoint: String) {
+private fun installChatListButton(entryPoint: String) {
     val logoOwner = "Lorg/telegram/messenger/R\$drawable;"
     val logoField = "telegram_logo_2"
     val candidates = mutableListOf<Triple<String, Int, Int>>()
