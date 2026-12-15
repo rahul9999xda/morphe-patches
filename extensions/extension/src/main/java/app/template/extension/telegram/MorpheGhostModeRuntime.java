@@ -126,7 +126,9 @@ public final class MorpheGhostModeRuntime {
             for (Method candidate : managerClass.getDeclaredMethods()) {
                 Class<?>[] parameters = candidate.getParameterTypes();
                 if ("sendRequest".equals(candidate.getName()) && parameters.length == 3 &&
-                        parameters[0].isAssignableFrom(requestClass) && parameters[2] == int.class) {
+                        parameters[0].isAssignableFrom(requestClass) &&
+                        "org.telegram.tgnet.RequestDelegate".equals(parameters[1].getName()) &&
+                        parameters[2] == int.class) {
                     sendRequest = candidate;
                     break;
                 }
@@ -244,6 +246,7 @@ public final class MorpheGhostModeRuntime {
                 Class<?>[] parameters = candidate.getParameterTypes();
                 if ("sendRequest".equals(candidate.getName()) && parameters.length == 3 &&
                         parameters[0].isAssignableFrom(held.request.getClass()) &&
+                        "org.telegram.tgnet.RequestDelegate".equals(parameters[1].getName()) &&
                         (held.callback == null || parameters[1].isInstance(held.callback)) &&
                         parameters[2] == int.class) {
                     sendRequest = candidate;
