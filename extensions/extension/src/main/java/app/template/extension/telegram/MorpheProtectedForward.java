@@ -958,6 +958,13 @@ public final class MorpheProtectedForward {
 
     /** Whether the chat is a secret chat. True until patched, which leaves every forward to Telegram. */
 
+    private static final ThreadLocal<Boolean> STOCK_ANSWERS = new ThreadLocal<>();
+    public static void stockAnswers(boolean enabled) {
+        if (enabled) STOCK_ANSWERS.set(Boolean.TRUE);
+        else STOCK_ANSWERS.remove();
+    }
+    public static boolean isStockQuery() { return STOCK_ANSWERS.get() != null; }
+
     private static volatile Context applicationContext;
     private static volatile boolean androidVariant;
     private static final ThreadLocal<Object> CURRENT_HELPER = new ThreadLocal<>();
