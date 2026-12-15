@@ -1158,39 +1158,18 @@ public final class MorpheProtectedForward {
                     : (rawEntities instanceof List
                         ? new ArrayList<>((List<?>) rawEntities) : new ArrayList<>());
 
-            // Match Telegram 13.4.6's own SendMessageParams -> q0 path used by the
-            // working Morphe COPY composer. The force-webpage flag is conditional:
-            // true for an attached TL_webPage or URL-like entities, false otherwise.
-            // The old implementation forced both composer booleans to true and injected
-            // a default options object, which changed Telegram's normal send semantics.
-            boolean forceWebPage = webpage != null;
-            if (!forceWebPage) {
-                for (Object entity : entities) {
-                    if (entity == null) continue;
-                    String entityName = entity.getClass().getName().toLowerCase(java.util.Locale.ROOT);
-                    if (entityName.contains("messageentityurl")
-                            || entityName.contains("messageentitytexturl")
-                            || entityName.contains("messageentityemail")) {
-                        forceWebPage = true;
-                        break;
-                    }
-                }
-            }
-
-            // Mirror Morphe's working COPY composer. Messages carrying Telegram TL entities or a
-            // stored WebPage go through SendMessageParams -> q0 so offsets/entities survive. Plain
-            // messages use MessageObject.text (a CharSequence which may contain Telegram spans)
-            // and Telegram's native Z composer instead of flattening it to owner.message (String).
+            // Telegram 13.4.6's native MessageObject composer b0 has a dedicated text path
+            // for TL_messageMediaEmpty and TL_messageMediaWebPage. It filters the source
+            // MessageEntity list using Telegram's own supported-format rules and builds a
+            // fresh SendMessageParams before q0. Use it for rich text and previews instead
+            // of reconstructing params ourselves (which was flattening formatting).
+            // This branch is reached only for Kind.TEXT; photo/document messages continue
+            // through the protected-media download/send path and are never copied by b0.
             if (webpage != null || !entities.isEmpty()) {
-                Method enqueue = findMethod(helper.getClass(), "q0", 1, false);
-                Class<?> paramsClass = enqueue.getParameterTypes()[0];
-                Method factory = findTextParamsFactory(paramsClass, message.getClass());
-                Object params = factory.invoke(null, body, dialog, null, null, webpage, forceWebPage,
-                        entities, null, null, false, 0, 0, null, false);
-                if (params == null || !paramsClass.isInstance(params)) {
-                    throw new IllegalStateException("Telegram SendMessageParams factory returned null or an unexpected type");
-                }
-                invokeOnMainThread(() -> enqueue.invoke(helper, params));
+                Object options = defaultNativeSendOptions();
+                Method composer = findNativeMessageCopyComposer(
+                        helper.getClass(), message.getClass(), options.getClass());
+                invokeOnMainThread(() -> composer.invoke(helper, message, dialog, 0L, 0L, options));
             } else {
                 Object richTextValue = field(message, "v");
                 CharSequence richText = richTextValue instanceof CharSequence
@@ -1442,6 +1421,40 @@ public final class MorpheProtectedForward {
 
     private static boolean invokeBoolean(Object receiver, String name, String value) throws Exception {
         return Boolean.TRUE.equals(findMethod(receiver.getClass(), name, 1, false).invoke(receiver, value));
+    }
+
+    /** Telegram 13.4.6 native MessageObject text-copy composer: b0(MessageObject, long, long, long, options). */
+    private static Method findNativeMessageCopyComposer(Class<?> helperClass, Class<?> messageClass,
+                                                          Class<?> optionsClass) throws Exception {
+        for (Class<?> current = helperClass; current != null; current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                Class<?>[] p = method.getParameterTypes();
+                if (method.getName().equals("b0") && !Modifier.isStatic(method.getModifiers())
+                        && method.getReturnType() == void.class && p.length == 5
+                        && p[0] == messageClass && p[1] == long.class
+                        && p[2] == long.class && p[3] == long.class && p[4] == optionsClass) {
+                    method.setAccessible(true);
+                    return method;
+                }
+            }
+        }
+        throw new NoSuchMethodException("Telegram native MessageObject composer b0(MessageObject, long, long, long, options)");
+    }
+
+    /** Resolve the variant-specific Telegram 13.4.6 default options object used by native b0. */
+    private static Object defaultNativeSendOptions() throws Exception {
+        Class<?> optionsClass = Class.forName(androidVariant ? "d37" : "i37");
+        Method factory = optionsClass.getDeclaredMethod("a");
+        if (!Modifier.isStatic(factory.getModifiers()) || factory.getParameterTypes().length != 0
+                || factory.getReturnType() != optionsClass) {
+            throw new NoSuchMethodException("Telegram default send-options factory has an unexpected signature");
+        }
+        factory.setAccessible(true);
+        Object options = factory.invoke(null);
+        if (options == null || !optionsClass.isInstance(options)) {
+            throw new IllegalStateException("Telegram default send-options factory returned null or an unexpected type");
+        }
+        return options;
     }
 
     /** Resolve Telegram's verified Z(AccountInstance, CharSequence, long, long, boolean, int, int) composer. */
