@@ -179,8 +179,9 @@ val telegramReadReceiptsButtonPatch = patch(
             val body = method.implementation?.instructions?.toList() ?: continue
             val logoReads = body.indices.filter { index ->
                 val instruction = body[index]
+                val literal = instruction as? NarrowLiteralInstruction
                 instruction.opcode == Opcode.CONST &&
-                    (instruction as? NarrowLiteralInstruction)?.narrowLiteral in logoResourceIds
+                    literal != null && literal.narrowLiteral in logoResourceIds
             }
             if (logoReads.size != 1) continue
             val hasActionBar = body.any { instruction ->
