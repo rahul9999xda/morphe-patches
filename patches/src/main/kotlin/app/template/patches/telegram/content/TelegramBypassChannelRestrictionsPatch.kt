@@ -42,7 +42,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             "Telegram Application.onCreate()V is not an instance method"
         }
         startup.addInstructions(0,
-            "invoke-static/range {p0 .. p0}, $PROTECTED_FORWARD->install(Ljava/lang/Object;)V")
+            "invoke-static/range {p0 .. p0}, Lapp/template/extension/telegram/MorpheProtectedForward;->install(Ljava/lang/Object;)V")
 
         requireNotNull(android ?: web).addInstructions(0, """
             const/4 v0, 0x0
@@ -84,7 +84,21 @@ val telegramBypassChannelRestrictionsPatch = patch(
             "Expected exactly one Telegram 13.4.6 Android/Web SendMessagesHelper.p0 forward method; Android=${androidForward != null}, Web=${webForward != null}"
         }
         val forward = requireNotNull(androidForward ?: webForward)
-        val site = resolveProtectedForward(forward)
-        applyProtectedForward(site, isAndroid)
+        require(forward.accessFlags and 0x8 == 0) { "Telegram SendMessagesHelper.p0 must be an instance method" }
+        require((forward.implementation?.registerCount ?: 0) >= 20) {
+            "Telegram SendMessagesHelper.p0 does not have enough local registers for protected-forward interception"
+        }
+        forward.addInstructions(0, """
+            move-object/from16 v0, p0
+            move-object/from16 v1, p1
+            move-wide/from16 v2, p2
+            invoke-static {v0, v1, v2, v3}, Lapp/template/extension/telegram/MorpheProtectedForward;->held(Ljava/lang/Object;Ljava/util/ArrayList;J)Ljava/util/ArrayList;
+            move-result-object v0
+            if-nez v0, :morphe_protected_forward_keep
+            const/4 v0, 0x0
+            return v0
+            :morphe_protected_forward_keep
+            move-object/16 p1, v0
+        """)
     }
 }
