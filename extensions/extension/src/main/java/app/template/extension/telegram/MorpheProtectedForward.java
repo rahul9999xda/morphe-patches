@@ -1187,7 +1187,8 @@ public final class MorpheProtectedForward {
             setField(params, "Q", 0L);
             setField(params, "R", 0L);
             setField(params, "T", defaultNativeSendOptions());
-            invokeOnMainThread(() -> enqueue.invoke(helper, params));
+            final Method resolvedEnqueue = enqueue;
+            invokeOnMainThread(() -> resolvedEnqueue.invoke(helper, params));
 
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS,
                     "protected text queued with complete native TL entities; webpage=" + (webpage != null)
