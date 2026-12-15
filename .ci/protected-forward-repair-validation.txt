@@ -1,0 +1,1 @@
+Temporary CI validation marker. The actual protected-forward and Ghost Mode source repairs are already present in the parent commits on test. This marker exists only to trigger the Patcher 2.9.0 pull-request validation workflow and must not be merged.
