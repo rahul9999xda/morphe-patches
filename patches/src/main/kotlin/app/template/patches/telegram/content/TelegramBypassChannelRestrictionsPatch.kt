@@ -14,12 +14,15 @@ import app.template.patches.telegram.Telegram1346MessageObjectSensitiveAndroidFi
 import app.template.patches.telegram.Telegram1346MessageObjectSensitiveWebFingerprint
 import app.template.patches.telegram.Telegram1346ShowCantOpenAlertAndroidFingerprint
 import app.template.patches.telegram.Telegram1346ShowCantOpenAlertWebFingerprint
+import app.template.patches.telegram.Telegram1346SendHelperAndroidForwardFingerprint
+import app.template.patches.telegram.Telegram1346SendHelperWebForwardFingerprint
+import app.template.patches.telegram.Telegram1346ApplicationOnCreateFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 @Suppress("unused")
 val telegramBypassChannelRestrictionsPatch = patch(
     name = "Bypass channel restrictions",
-    description = "Bypasses Telegram 13.4.6 sensitive-content and restricted-channel access gates.",
+    description = "Bypasses restricted-channel access gates and re-sends protected forwards as new messages, preserving text entities, webpage previews, captions and media.",
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(telegramSpoofDependency())
@@ -31,6 +34,15 @@ val telegramBypassChannelRestrictionsPatch = patch(
             "Expected exactly one Telegram 13.4.6 Android/Web restriction-reason method; Android=${android != null}, Web=${web != null}"
         }
         val isAndroid = android != null
+
+        val startup = requireNotNull(Telegram1346ApplicationOnCreateFingerprint.methodOrNull) {
+            "Telegram 13.4.6 Application.onCreate()V was not found"
+        }
+        require(startup.accessFlags and 0x8 == 0) {
+            "Telegram Application.onCreate()V is not an instance method"
+        }
+        startup.addInstructions(0,
+            "invoke-static/range {p0 .. p0}, $PROTECTED_FORWARD->install(Ljava/lang/Object;)V")
 
         requireNotNull(android ?: web).addInstructions(0, """
             const/4 v0, 0x0
@@ -65,5 +77,14 @@ val telegramBypassChannelRestrictionsPatch = patch(
             if (isAndroid) Telegram1346ShowCantOpenAlertAndroidFingerprint.methodOrNull
             else Telegram1346ShowCantOpenAlertWebFingerprint.methodOrNull,
         ) { "Missing Telegram 13.4.6 showCantOpenAlert handler" }.addInstructions(0, "return-void")
+
+        val androidForward = Telegram1346SendHelperAndroidForwardFingerprint.methodOrNull
+        val webForward = Telegram1346SendHelperWebForwardFingerprint.methodOrNull
+        require((androidForward != null) xor (webForward != null)) {
+            "Expected exactly one Telegram 13.4.6 Android/Web SendMessagesHelper.p0 forward method; Android=${androidForward != null}, Web=${webForward != null}"
+        }
+        val forward = requireNotNull(androidForward ?: webForward)
+        val site = resolveProtectedForward(forward)
+        applyProtectedForward(site, isAndroid)
     }
 }
