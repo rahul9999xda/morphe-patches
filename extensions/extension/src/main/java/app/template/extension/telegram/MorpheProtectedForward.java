@@ -319,6 +319,7 @@ public final class MorpheProtectedForward {
 
     private static void sendAll(Object helper, int account, long dialog, List<Copy> copies) {
         CURRENT_HELPER.set(helper);
+        try {
         Context context = context();
         Progress progress = new Progress(context);
         List<List<Copy>> groups = groups(copies);
@@ -349,7 +350,9 @@ public final class MorpheProtectedForward {
         else if (progress.nothingToLoad) feedback(context, "Open it first to download it");
         else if (progress.refused) feedback(context, "Can't forward there");
         else if (progress.tooFast) feedback(context, "Couldn't complete that action. Try again.");
-        CURRENT_HELPER.remove();
+        } finally {
+            CURRENT_HELPER.remove();
+        }
     }
 
     /**
