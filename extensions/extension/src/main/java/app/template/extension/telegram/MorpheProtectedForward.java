@@ -1042,7 +1042,7 @@ public final class MorpheProtectedForward {
         Object document = field(media, "document");
         if (document == null) return null;
         try {
-            Method name = findMethod(Class.forName(androidVariant ? "z74" : "b84"), "t", 1, true);
+            Method name = findMethod(Class.forName(fileLoaderClassName()), "t", 1, true);
             Object value = name.invoke(null, document);
             if (value != null && !String.valueOf(value).isEmpty()) return String.valueOf(value);
         } catch (Throwable ignored) {}
@@ -1067,7 +1067,7 @@ public final class MorpheProtectedForward {
         Object messageOwner = owner(message);
         if (messageOwner == null) return null;
         try {
-            Class<?> loader = Class.forName("z74");
+            Class<?> loader = Class.forName(fileLoaderClassName());
             Method path = findMethod(loader, androidVariant ? "N" : "K", 1, true);
             Object value = path.invoke(null, messageOwner);
             if (value instanceof File && ((File) value).isFile()) return (File) value;
@@ -1250,8 +1250,13 @@ public final class MorpheProtectedForward {
         return findMethod(type, "s1", 1, true).invoke(null, account);
     }
 
+    /** Telegram 13.4.6 keeps the obfuscated FileLoader owner different in Android and Web. */
+    private static String fileLoaderClassName() {
+        return androidVariant ? "z74" : "b84";
+    }
+
     private static Object fileLoader(int account) throws Exception {
-        return findMethod(Class.forName("z74"), "H", 1, true).invoke(null, account);
+        return findMethod(Class.forName(fileLoaderClassName()), "H", 1, true).invoke(null, account);
     }
 
     private static Object accountInstance() throws Exception {
