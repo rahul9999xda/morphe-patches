@@ -251,6 +251,7 @@ public final class MorpheProtectedForward {
      * Telegram to forward: the same list when nothing was taken out, null when nothing is left.
      */
     public static ArrayList<?> held(Object helper, ArrayList<?> messages, long dialog) {
+        if (helper != null) androidVariant = helper.getClass().getName().equals("h4a");
         if (helper == null || messages == null || messages.isEmpty() || context() == null) return messages;
         CURRENT_HELPER.set(helper);
         try {
@@ -953,67 +954,371 @@ public final class MorpheProtectedForward {
     }
 
     /** Whether the chat is a secret chat. True until patched, which leaves every forward to Telegram. */
-    public static boolean secret(long dialog) { return true; }
-
-    /** Whether the message's chat or the message itself doesn't allow forwarding, by the hooks' answer. Replaced when patching. */
-    public static boolean restricted(Object message) { return false; }
-
-    /** The message's type. Replaced when patching. */
-    public static int type(Object message) { return -1; }
-
-    /** The message's account. Replaced when patching. */
-    public static int account(Object message) { return 0; }
-
-    /** The message's text, or its caption. Replaced when patching. */
-    public static String text(Object message) { return null; }
-
-    /** The document's own name, null for a photo. Replaced when patching. */
-    public static String documentName(Object message) { return null; }
-
-    /** The path the message was sent from on this phone, if it was. Replaced when patching. */
-    public static String attachPath(Object message) { return null; }
-
-    /** Where Telegram keeps the message's photo or file once downloaded. Replaced when patching. */
-    public static File messageFile(Object message) { return null; }
-
-    /** Starts downloading the message's photo or document; false when it has neither. Replaced when patching. */
-    public static boolean load(Object message) { return false; }
-
-    /** Whether Telegram is downloading the message's photo or document. Replaced when patching. */
-    public static boolean loading(Object message) { return false; }
-
-    /** Sends the text to the chat as a new message. Replaced when patching. */
-    public static boolean sendText(int account, long dialog, Object message) { return false; }
-
-    /** Sends the photo at the path to the chat, with the caption. Replaced when patching. */
-    public static boolean sendPhoto(int account, long dialog, String path, String caption) { return false; }
-
-    /** Sends the video at the path to the chat, with the caption. Replaced when patching. */
-    public static boolean sendVideo(int account, long dialog, String path, String caption) { return false; }
-
-    /** Sends the file at the path to the chat as a document, with the caption. Replaced when patching. */
-    public static boolean sendFile(int account, long dialog, String path, String mime, String caption) { return false; }
-
-    /** Whether this build has everything a send by reference needs. False until patched, which sends every file the download route. */
-    public static boolean byReference() { return false; }
-
-    /** The message's TLRPC.Message. Replaced when patching. */
-    public static Object owner(Object message) { return null; }
-
-    /** The chat as Telegram's InputPeer, null when Telegram doesn't know it. Replaced when patching. */
-    public static Object inputPeer(int account, long dialog) { return null; }
-
-    /** Hands Telegram the server's answer to a send, as its own send does. Replaced when patching. */
-    public static void processUpdates(int account, Object updates) {}
 
     private static volatile Context applicationContext;
+    private static volatile boolean androidVariant;
     private static final ThreadLocal<Object> CURRENT_HELPER = new ThreadLocal<>();
+
     public static void install(Object application) {
-        if (application instanceof Context) {
-            applicationContext = ((Context) application).getApplicationContext();
-        }
+        if (application instanceof Context) applicationContext = ((Context) application).getApplicationContext();
     }
     private static Context context() { return applicationContext; }
+
+    public static boolean secret(long dialog) { return dialog != 0 && (int) dialog == 0; }
+
+    public static boolean restricted(Object message) {
+        try {
+            Object messageOwner = owner(message);
+            if (messageOwner == null) return false;
+            if (Boolean.TRUE.equals(field(messageOwner, "noforwards"))) return true;
+            long source = sourceDialog(messageOwner);
+            if (source == 0) return false;
+            Object controller = controller(account(message));
+            Method check = findMethod(controller.getClass(), "E2", 1, false);
+            return Boolean.TRUE.equals(check.invoke(controller, source));
+        } catch (Throwable failure) {
+            Log.e(TAG, "Protected restriction check", failure);
+            return false;
+        }
+    }
+
+    public static int type(Object message) {
+        Object messageOwner = owner(message);
+        if (messageOwner == null || field(messageOwner, "action") != null) return -1;
+        Object media = field(messageOwner, "media");
+        if (media == null) {
+            Object body = field(messageOwner, "message");
+            return body == null || String.valueOf(body).isEmpty() ? -1 : 0;
+        }
+        String mediaName = media.getClass().getName();
+        if (mediaName.endsWith("$TL_messageMediaPhoto")) return 1;
+        if (mediaName.endsWith("$TL_messageMediaWebPage")) return 0;
+        if (mediaName.endsWith("$TL_messageMediaEmpty")) {
+            Object body = field(messageOwner, "message");
+            return body == null || String.valueOf(body).isEmpty() ? -1 : 0;
+        }
+        if (!mediaName.endsWith("$TL_messageMediaDocument")) return -1;
+        Object document = field(media, "document");
+        Object attributes = field(document, "attributes");
+        if (attributes instanceof List) {
+            for (Object attribute : (List<?>) attributes) {
+                String name = attribute.getClass().getName();
+                if (name.endsWith("$TL_documentAttributeAnimated")) return 8;
+                if (name.endsWith("$TL_documentAttributeVideo")) return 3;
+                if (name.endsWith("$TL_documentAttributeSticker")) return 13;
+                if (name.endsWith("$TL_documentAttributeAudio")) {
+                    return Boolean.TRUE.equals(field(attribute, "voice")) ? 2 : 14;
+                }
+            }
+        }
+        return 9;
+    }
+
+    public static int account(Object message) {
+        Object helper = CURRENT_HELPER.get();
+        Object value = field(helper, "currentAccount");
+        return value instanceof Number ? ((Number) value).intValue() : 0;
+    }
+
+    public static String text(Object message) {
+        Object value = field(owner(message), "message");
+        return value == null ? "" : String.valueOf(value);
+    }
+
+    public static String documentName(Object message) {
+        Object messageOwner = owner(message);
+        Object media = field(messageOwner, "media");
+        Object document = field(media, "document");
+        if (document == null) return null;
+        try {
+            Method name = findMethod(Class.forName("z74"), "t", 1, true);
+            Object value = name.invoke(null, document);
+            if (value != null && !String.valueOf(value).isEmpty()) return String.valueOf(value);
+        } catch (Throwable ignored) {}
+        Object attributes = field(document, "attributes");
+        if (attributes instanceof List) {
+            for (Object attribute : (List<?>) attributes) {
+                if (attribute.getClass().getName().endsWith("$TL_documentAttributeFilename")) {
+                    Object value = field(attribute, "file_name");
+                    if (value != null) return String.valueOf(value);
+                }
+            }
+        }
+        return null;
+    }
+
+    public static String attachPath(Object message) {
+        Object value = field(owner(message), "attachPath");
+        return value == null ? null : String.valueOf(value);
+    }
+
+    public static File messageFile(Object message) {
+        Object messageOwner = owner(message);
+        if (messageOwner == null) return null;
+        try {
+            Class<?> loader = Class.forName("z74");
+            Method path = findMethod(loader, "N", 1, true);
+            Object value = path.invoke(null, messageOwner);
+            if (value instanceof File && ((File) value).isFile()) return (File) value;
+            Object media = field(messageOwner, "media");
+            Object attach = field(media, "document");
+            if (attach == null) attach = field(media, "photo");
+            Method attachPath = findMethod(loader, "M", 2, true);
+            value = attachPath.invoke(null, attach == null ? messageOwner : attach, false);
+            return value instanceof File && ((File) value).isFile() ? (File) value : null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    public static boolean load(Object message) {
+        try {
+            Object messageOwner = owner(message);
+            Object media = field(messageOwner, "media");
+            Object document = field(media, "document");
+            Object loader = fileLoader(account(message));
+            if (document != null) {
+                findMethod(loader.getClass(), "Z", 4, false).invoke(loader, document, message, 0, 0);
+                return true;
+            }
+            Object photo = field(media, "photo");
+            Object sizes = field(photo, "sizes");
+            if (!(sizes instanceof List) || ((List<?>) sizes).isEmpty()) return false;
+            Object size = largestPhotoSize((List<?>) sizes);
+            if (size == null) return false;
+            Class<?> imageLocation = Class.forName("sj5");
+            Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
+            findMethod(loader.getClass(), "X", 5, false).invoke(loader, location, message, "", 0, 0);
+            return true;
+        } catch (Throwable failure) {
+            Log.e(TAG, "Protected media download", failure);
+            return false;
+        }
+    }
+
+    public static boolean loading(Object message) {
+        try {
+            String name = documentName(message);
+            if (name == null || name.isEmpty()) return false;
+            Object loader = fileLoader(account(message));
+            return invokeBoolean(loader, "U", name) || invokeBoolean(loader, "l", name);
+        } catch (Throwable ignored) {
+            return false;
+        }
+    }
+
+    public static boolean sendText(int account, long dialog, Object message) {
+        try {
+            Object helper = CURRENT_HELPER.get();
+            if (helper == null || message == null) return false;
+            Object messageOwner = owner(message);
+            String body = text(message);
+            Object media = field(messageOwner, "media");
+            Object webpage = media != null && media.getClass().getName().endsWith("$TL_messageMediaWebPage")
+                    ? field(media, "webpage") : null;
+            Object entities = field(messageOwner, "entities");
+            Method enqueue = findMethod(helper.getClass(), "q0", 1, false);
+            Class<?> paramsClass = enqueue.getParameterTypes()[0];
+            Method factory = findTextParamsFactory(paramsClass, message.getClass());
+            Object params = factory.invoke(null, body, dialog, null, null, webpage, true, entities,
+                    null, null, true, 0, 0, null, false);
+            setField(params, "Q", 0L);
+            setField(params, "R", 0L);
+            Field optionsField = findField(params.getClass(), "T");
+            if (optionsField == null) throw new NoSuchFieldException("T");
+            optionsField.setAccessible(true);
+            Class<?> optionsClass = optionsField.getType();
+            optionsField.set(params, findMethod(optionsClass, "a", 0, true).invoke(null));
+            enqueue.invoke(helper, params);
+            return true;
+        } catch (Throwable failure) {
+            Log.e(TAG, "Protected text send", failure);
+            return false;
+        }
+    }
+
+    public static boolean sendPhoto(int account, long dialog, String path, String caption) {
+        try {
+            Object[] args = new Object[23];
+            args[0] = accountInstance(); args[1] = path; args[2] = path; args[4] = dialog;
+            args[14] = true; args[17] = caption;
+            args[19] = 0L; args[20] = 0L; args[21] = 0L;
+            invokeNativeSend("Y", args);
+            return true;
+        } catch (Throwable failure) {
+            Log.e(TAG, "Protected photo send", failure);
+            return false;
+        }
+    }
+
+    public static boolean sendVideo(int account, long dialog, String path, String caption) {
+        try {
+            Object[] args = new Object[23];
+            args[2] = dialog; args[6] = accountInstance(); args[14] = caption; args[15] = path; args[20] = true;
+            invokeNativeSend("a0", args);
+            return true;
+        } catch (Throwable failure) {
+            Log.e(TAG, "Protected video send", failure);
+            return false;
+        }
+    }
+
+    public static boolean sendFile(int account, long dialog, String path, String mime, String caption) {
+        try {
+            Object[] args = new Object[14];
+            args[0] = accountInstance(); args[1] = path; args[2] = path; args[4] = mime;
+            args[5] = caption; args[6] = dialog; args[11] = true;
+            invokeNativeSend("S", args);
+            return true;
+        } catch (Throwable failure) {
+            Log.e(TAG, "Protected file send", failure);
+            return false;
+        }
+    }
+
+    public static Object owner(Object message) { return field(message, "k"); }
+
+    public static Object inputPeer(int account, long dialog) {
+        try { return findMethod(controller(account).getClass(), "j1", 1, false).invoke(controller(account), dialog); }
+        catch (Throwable failure) { Log.e(TAG, "Protected forward input peer", failure); return null; }
+    }
+
+    public static void processUpdates(int account, Object updates) {
+        try { findMethod(controller(account).getClass(), "Z3", 2, false).invoke(controller(account), updates, true); }
+        catch (Throwable failure) { Log.e(TAG, "Protected forward updates", failure); }
+    }
+
+    public static boolean byReference() {
+        try {
+            Class.forName("org.telegram.tgnet.ConnectionsManager");
+            Class.forName("org.telegram.tgnet.TLRPC$TL_messages_sendMedia");
+            Class.forName("org.telegram.tgnet.TLRPC$TL_messages_sendMultiMedia");
+            return true;
+        } catch (Throwable ignored) { return false; }
+    }
+
+    private static Object field(Object object, String name) {
+        if (object == null) return null;
+        try {
+            Field field = findField(object.getClass(), name);
+            if (field == null) return null;
+            field.setAccessible(true);
+            return field.get(object);
+        } catch (Throwable ignored) { return null; }
+    }
+
+    private static void setField(Object object, String name, Object value) throws Exception {
+        Field field = findField(object.getClass(), name);
+        if (field == null) throw new NoSuchFieldException(name);
+        field.setAccessible(true);
+        field.set(object, value);
+    }
+
+    private static Field findField(Class<?> type, String name) {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            try { return current.getDeclaredField(name); } catch (NoSuchFieldException ignored) {}
+        }
+        return null;
+    }
+
+    private static Method findMethod(Class<?> type, String name, int parameterCount, boolean isStatic) throws Exception {
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                if (method.getName().equals(name) && method.getParameterTypes().length == parameterCount &&
+                        Modifier.isStatic(method.getModifiers()) == isStatic) {
+                    method.setAccessible(true);
+                    return method;
+                }
+            }
+        }
+        throw new NoSuchMethodException(type.getName() + "." + name + "/" + parameterCount);
+    }
+
+    private static Object controller(int account) throws Exception {
+        Class<?> type = Class.forName(androidVariant ? "x87" : "d97");
+        return findMethod(type, "s1", 1, true).invoke(null, account);
+    }
+
+    private static Object fileLoader(int account) throws Exception {
+        return findMethod(Class.forName("z74"), "H", 1, true).invoke(null, account);
+    }
+
+    private static Object accountInstance() throws Exception {
+        Object value = field(CURRENT_HELPER.get(), "parentAccountInstance");
+        if (value == null) throw new IllegalStateException("Telegram AccountInstance unavailable");
+        return value;
+    }
+
+    private static long sourceDialog(Object messageOwner) {
+        Object peer = field(messageOwner, "peer_id");
+        if (peer == null) return 0;
+        String name = peer.getClass().getName();
+        Object id;
+        if (name.endsWith("$TL_peerUser")) {
+            id = field(peer, "user_id");
+            return id instanceof Number ? ((Number) id).longValue() : 0;
+        }
+        if (name.endsWith("$TL_peerChat")) {
+            id = field(peer, "chat_id");
+            return id instanceof Number ? -((Number) id).longValue() : 0;
+        }
+        if (name.endsWith("$TL_peerChannel")) {
+            id = field(peer, "channel_id");
+            return id instanceof Number ? -((Number) id).longValue() : 0;
+        }
+        return 0;
+    }
+
+    private static Object largestPhotoSize(List<?> sizes) {
+        Object best = null;
+        long bestArea = -1;
+        for (Object size : sizes) {
+            if (size == null || size.getClass().getName().endsWith("$TL_photoSizeEmpty")) continue;
+            Object w = field(size, "w"), h = field(size, "h");
+            long area = w instanceof Number && h instanceof Number
+                    ? ((Number) w).longValue() * ((Number) h).longValue() : 0;
+            if (area >= bestArea) { best = size; bestArea = area; }
+        }
+        return best;
+    }
+
+    private static Method findImageLocation(Class<?> type, Class<?> size, Class<?> photo) throws Exception {
+        for (Method method : type.getDeclaredMethods()) {
+            Class<?>[] p = method.getParameterTypes();
+            if (method.getName().equals("i") && Modifier.isStatic(method.getModifiers()) &&
+                    p.length == 2 && p[0].isAssignableFrom(size) && p[1].isAssignableFrom(photo)) {
+                method.setAccessible(true);
+                return method;
+            }
+        }
+        throw new NoSuchMethodException("ImageLocation.getForPhoto");
+    }
+
+    private static boolean invokeBoolean(Object receiver, String name, String value) throws Exception {
+        return Boolean.TRUE.equals(findMethod(receiver.getClass(), name, 1, false).invoke(receiver, value));
+    }
+
+    private static Method findTextParamsFactory(Class<?> paramsClass, Class<?> messageClass) throws Exception {
+        for (Method method : paramsClass.getDeclaredMethods()) {
+            Class<?>[] p = method.getParameterTypes();
+            if (method.getName().equals("b") && Modifier.isStatic(method.getModifiers()) &&
+                    method.getReturnType() == paramsClass && p.length == 14 &&
+                    p[0] == String.class && p[1] == long.class && p[2] == messageClass && p[3] == messageClass &&
+                    p[4].getName().endsWith("$WebPage") && p[5] == boolean.class && p[6] == ArrayList.class &&
+                    p[7].getName().endsWith("$ReplyMarkup") && p[8] == HashMap.class &&
+                    p[9] == boolean.class && p[10] == int.class && p[11] == int.class && p[13] == boolean.class) {
+                method.setAccessible(true);
+                return method;
+            }
+        }
+        throw new NoSuchMethodException("SendMessageParams text factory");
+    }
+
+    private static void invokeNativeSend(String name, Object[] args) throws Exception {
+        Object helper = CURRENT_HELPER.get();
+        if (helper == null) throw new IllegalStateException("Telegram SendMessagesHelper unavailable");
+        findMethod(helper.getClass(), name, args.length, true).invoke(null, args);
+    }
 
     private static final String TAG = "MorpheProtectedForward";
     private static final ThreadLocal<Boolean> STOCK = new ThreadLocal<>();
