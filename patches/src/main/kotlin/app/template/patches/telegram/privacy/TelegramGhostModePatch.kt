@@ -156,7 +156,7 @@ val telegramReadReceiptsButtonPatch = patch(
     description = "Adds a toolbar button that sends the read receipts held by Ghost Mode.",
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
-    dependsOn(telegramNoReadReceiptsPatch)
+    dependsOn(telegramNoReadReceiptsPatch, telegramGhostModeButtonPatch)
 
     execute {
         installChatListButton("attachReads")
