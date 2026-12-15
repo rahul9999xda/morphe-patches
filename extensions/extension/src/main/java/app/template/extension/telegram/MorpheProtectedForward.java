@@ -16,6 +16,9 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.net.URLConnection;
 import java.lang.reflect.Proxy;
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+import java.lang.reflect.Modifier;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -222,7 +225,6 @@ public final class MorpheProtectedForward {
         "USER_BANNED_IN_CHANNEL", "CHANNEL_PRIVATE", "CHANNEL_INVALID", "PEER_ID_INVALID", "INPUT_USER_DEACTIVATED",
         "USER_IS_BLOCKED", "YOU_BLOCKED_USER", "USER_IS_BOT", "ALLOW_PAYMENT_REQUIRED", "PREMIUM_ACCOUNT_REQUIRED",
         "PRIVACY_PREMIUM_REQUIRED", "TOPIC_CLOSED", "TOPIC_DELETED", "VOICE_MESSAGES_FORBIDDEN",
-        AccountGuard.POWERED_OFF_TEXT, AccountGuard.RECEIVE_ONLY_TEXT,
     };
 
     /** Errors that ask to wait before sending again, each ending in the seconds to wait. */
@@ -248,8 +250,9 @@ public final class MorpheProtectedForward {
      * Telegram's servers would refuse as new messages, on {@link #work}, and answers the rest for
      * Telegram to forward: the same list when nothing was taken out, null when nothing is left.
      */
-    public static ArrayList<?> held(ArrayList<?> messages, long dialog) {
-        if (messages == null || messages.isEmpty() || context() == null) return messages;
+    public static ArrayList<?> held(Object helper, ArrayList<?> messages, long dialog) {
+        if (helper == null || messages == null || messages.isEmpty() || context() == null) return messages;
+        CURRENT_HELPER.set(helper);
         try {
             // The Manager-selected patch is the enable switch.
             if (telegram.secret(dialog)) return messages;
@@ -262,12 +265,14 @@ public final class MorpheProtectedForward {
             }
             if (copies.isEmpty()) return messages;
             int account = telegram.account(copies.get(0).message);
-            work.execute(() -> sendAll(account, dialog, copies));
+            work.execute(() -> sendAll(helper, account, dialog, copies));
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward sent as new messages");
             return rest.isEmpty() ? null : rest;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward", failure);
             return messages;
+        } finally {
+            CURRENT_HELPER.remove();
         }
     }
 
@@ -311,7 +316,8 @@ public final class MorpheProtectedForward {
         }
     }
 
-    private static void sendAll(int account, long dialog, List<Copy> copies) {
+    private static void sendAll(Object helper, int account, long dialog, List<Copy> copies) {
+        CURRENT_HELPER.set(helper);
         Context context = context();
         Progress progress = new Progress(context);
         List<List<Copy>> groups = groups(copies);
@@ -342,6 +348,7 @@ public final class MorpheProtectedForward {
         else if (progress.nothingToLoad) feedback(context, "Open it first to download it");
         else if (progress.refused) feedback(context, "Can't forward there");
         else if (progress.tooFast) feedback(context, "Couldn't complete that action. Try again.");
+        CURRENT_HELPER.remove();
     }
 
     /**
@@ -1000,6 +1007,7 @@ public final class MorpheProtectedForward {
     public static void processUpdates(int account, Object updates) {}
 
     private static volatile Context applicationContext;
+    private static final ThreadLocal<Object> CURRENT_HELPER = new ThreadLocal<>();
     public static void install(Object application) {
         if (application instanceof Context) {
             applicationContext = ((Context) application).getApplicationContext();
