@@ -1041,7 +1041,7 @@ public final class MorpheProtectedForward {
         Object document = field(media, "document");
         if (document == null) return null;
         try {
-            Method name = findMethod(Class.forName("z74"), "t", 1, true);
+            Method name = findMethod(Class.forName(androidVariant ? "z74" : "b84"), "t", 1, true);
             Object value = name.invoke(null, document);
             if (value != null && !String.valueOf(value).isEmpty()) return String.valueOf(value);
         } catch (Throwable ignored) {}
@@ -1067,7 +1067,7 @@ public final class MorpheProtectedForward {
         if (messageOwner == null) return null;
         try {
             Class<?> loader = Class.forName("z74");
-            Method path = findMethod(loader, "N", 1, true);
+            Method path = findMethod(loader, androidVariant ? "N" : "K", 1, true);
             Object value = path.invoke(null, messageOwner);
             if (value instanceof File && ((File) value).isFile()) return (File) value;
             Object media = field(messageOwner, "media");
@@ -1096,7 +1096,7 @@ public final class MorpheProtectedForward {
             if (!(sizes instanceof List) || ((List<?>) sizes).isEmpty()) return false;
             Object size = largestPhotoSize((List<?>) sizes);
             if (size == null) return false;
-            Class<?> imageLocation = Class.forName("sj5");
+            Class<?> imageLocation = Class.forName(androidVariant ? "sj5" : "vj5");
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
             findMethod(loader.getClass(), "X", 5, false).invoke(loader, location, message, "", 0, 0);
             return true;
