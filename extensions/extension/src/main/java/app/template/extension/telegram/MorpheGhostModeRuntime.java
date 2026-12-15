@@ -214,7 +214,7 @@ public final class MorpheGhostModeRuntime {
                 RELEASED.add(held.request);
                 marked = true;
             }
-            sendRequest.invoke(manager, held.request, 0);
+            sendRequest.invoke(manager, held.request, held.callback, 0);
             queued = true;
             return true;
         } catch (InvocationTargetException error) {
