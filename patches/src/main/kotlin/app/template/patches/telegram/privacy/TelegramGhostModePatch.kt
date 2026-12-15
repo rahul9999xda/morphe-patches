@@ -4,13 +4,13 @@ import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefForEach
+import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1346ApplicationOnCreateFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
@@ -167,7 +167,7 @@ private fun installChatListButton(entryPoint: String) {
     // R8 inlines R.drawable.telegram_logo_2 into a const resource ID.
     // Telegram 13.4.6 uses different IDs in the Android and Web APKs.
     val logoResourceIds = setOf(0x7f080827, 0x7f08082d)
-    val candidates = mutableListOf<Method>()
+    val candidates = mutableListOf<Pair<String, String>>()
 
     classDefForEach { classDef ->
         if (classDef.type.startsWith("Lapp/template/extension/")) return@classDefForEach
@@ -191,7 +191,7 @@ private fun installChatListButton(entryPoint: String) {
             }
             if (!hasActionBar) continue
             if (body.count { it.opcode == Opcode.RETURN_OBJECT } != 1) continue
-            candidates.add(method)
+            candidates.add(classDef.type to method.name)
         }
     }
 
@@ -201,9 +201,14 @@ private fun installChatListButton(entryPoint: String) {
         )
     }
 
-    val method = candidates.single()
+    val (owner, methodName) = candidates.single()
+    val method = mutableClassDefBy(owner).methods.single {
+        it.name == methodName &&
+            it.parameterTypes.map { type -> type.toString() } == listOf("Landroid/content/Context;") &&
+            it.returnType == "Landroid/view/View;"
+    }
     val exit = method.implementation!!.instructions.toList().indexOfLast { it.opcode == Opcode.RETURN_OBJECT }
-    if (method.accessFlags and 0x8 != 0 || method.implementation!!.registerCount <= method.parameterTypes.size) {
+    if (method.accessFlags and 0x8 != 0 || method.implementation!!.registerCount <= method.parameterTypes.size + 1) {
         throw PatchException("Telegram chat-list createView has no local register for $entryPoint")
     }
     method.addInstructions(exit, """
