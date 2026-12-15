@@ -1112,7 +1112,7 @@ public final class MorpheProtectedForward {
         Object target = field(media, "document");
         if (target == null) {
             Object photo = field(media, "photo");
-            target = selectedPhotoSize(photo);
+            target = selectedPhotoSizeQuietly(photo);
         }
         if (target == null) return null;
         try {
