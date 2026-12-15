@@ -268,7 +268,7 @@ public final class MorpheProtectedForward {
             if (copies.isEmpty()) return messages;
             int account = telegram.account(copies.get(0).message);
             work.execute(() -> sendAll(helper, account, dialog, copies));
-            HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward sent as new messages");
+            HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward queued for re-send");
             return rest.isEmpty() ? null : rest;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward", failure);
@@ -553,7 +553,7 @@ public final class MorpheProtectedForward {
             default:
                 sent = telegram.sendFile(account, dialog, path, mimeOf(name), text);
         }
-        if (sent) HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media sent as new message");
+        if (sent) HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media queued with native composer");
         else progress.refused = true;
     }
 
@@ -1161,6 +1161,7 @@ public final class MorpheProtectedForward {
             Class<?> optionsClass = optionsField.getType();
             optionsField.set(params, findMethod(optionsClass, "a", 0, true).invoke(null));
             enqueue.invoke(helper, params);
+            HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected text queued with native composer");
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected text send", failure);
