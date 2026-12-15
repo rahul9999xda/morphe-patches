@@ -1331,9 +1331,6 @@ public final class MorpheProtectedForward {
     }
 
     private static final String TAG = "MorpheProtectedForward";
-    private static final ThreadLocal<Boolean> STOCK = new ThreadLocal<>();
-    public static void stockAnswers(boolean on) { if (on) STOCK.set(Boolean.TRUE); else STOCK.remove(); }
-    public static boolean isStockQuery() { return STOCK.get() != null; }
     private static void feedback(Context c, String message) { if (c != null) new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, message, Toast.LENGTH_SHORT).show()); }
     private static String displayName(String preferred, String fallback) { return preferred == null || preferred.trim().isEmpty() ? fallback : preferred; }
     private static File renamed(Context c, File source, String name) throws Exception {
