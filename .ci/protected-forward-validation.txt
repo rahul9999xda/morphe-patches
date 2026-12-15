@@ -1,0 +1,2 @@
+Temporary trigger for Telegram 13.4.6 protected-forward build verification.
+This file is not part of the test branch implementation.
