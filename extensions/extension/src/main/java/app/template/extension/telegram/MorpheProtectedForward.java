@@ -1068,7 +1068,7 @@ public final class MorpheProtectedForward {
         if (messageOwner == null) return null;
         try {
             Class<?> loader = Class.forName(fileLoaderClassName());
-            Method path = findMethod(loader, androidVariant ? "N" : "K", 1, true);
+            Method path = findMethod(loader, "N", 1, true);
             Object value = path.invoke(null, messageOwner);
             if (value instanceof File && ((File) value).isFile()) return (File) value;
             Object media = field(messageOwner, "media");
