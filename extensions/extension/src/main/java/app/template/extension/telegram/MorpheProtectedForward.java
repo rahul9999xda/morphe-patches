@@ -1158,30 +1158,39 @@ public final class MorpheProtectedForward {
                     : (rawEntities instanceof List
                         ? new ArrayList<>((List<?>) rawEntities) : new ArrayList<>());
 
-            // Telegram 13.4.6's native MessageObject composer b0 has a dedicated text path
-            // for TL_messageMediaEmpty and TL_messageMediaWebPage. It filters the source
-            // MessageEntity list using Telegram's own supported-format rules and builds a
-            // fresh SendMessageParams before q0. Use it for rich text and previews instead
-            // of reconstructing params ourselves (which was flattening formatting).
-            // This branch is reached only for Kind.TEXT; photo/document messages continue
-            // through the protected-media download/send path and are never copied by b0.
-            if (webpage != null || !entities.isEmpty()) {
-                Object options = defaultNativeSendOptions();
-                Method composer = findNativeMessageCopyComposer(
-                        helper.getClass(), message.getClass(), options.getClass());
-                invokeOnMainThread(() -> composer.invoke(helper, message, dialog, 0L, 0L, options));
-            } else {
-                Object richTextValue = field(message, "v");
-                CharSequence richText = richTextValue instanceof CharSequence
-                        ? (CharSequence) richTextValue : body;
-                if (richText.length() == 0) return false;
-                Object accountObject = accountInstance();
-                Method composer = findNativeRichTextComposer(helper.getClass(), accountObject.getClass());
-                invokeOnMainThread(() -> composer.invoke(null, accountObject, richText, dialog, 0L, false, 0, 0));
+            // Do not call Telegram's b0(MessageObject, ...) copy helper here. Its text path
+            // explicitly whitelists a subset of MessageEntity subclasses and silently drops
+            // Blockquote/ExpandableBlockquote (and any future entity it does not know).
+            // Build the same SendMessageParams that b0 builds, but pass the complete original
+            // TL entity list unchanged so offsets, lengths, quote styles and formatting survive.
+            Method enqueue = findMethod(helper.getClass(), "q0", 1, false);
+            Class<?> paramsClass = enqueue.getParameterTypes()[0];
+            Method factory = findTextParamsFactory(paramsClass, message.getClass());
+
+            // b0 passes MessageObject.C as the first message context, null as the second,
+            // the original WebPage, and true for both native text-send flags. Preserve those
+            // semantics exactly; the previous hand-built call used null contexts and false
+            // for the second flag, which diverged from Telegram's own composer.
+            Object messageContext = field(message, "C");
+            if (messageContext != null && !message.getClass().isInstance(messageContext)) {
+                throw new IllegalStateException("Telegram MessageObject.C has an unexpected type");
             }
+            ArrayList<?> preservedEntities = entities.isEmpty() ? null : new ArrayList<>(entities);
+            Object params = factory.invoke(null, body, dialog, messageContext, null, webpage, true,
+                    preservedEntities, null, null, true, 0, 0, null, false);
+            if (params == null || !paramsClass.isInstance(params)) {
+                throw new IllegalStateException("Telegram SendMessageParams factory returned null or an unexpected type");
+            }
+
+            // Match b0's trailing option fields (p4, p6, p8) before handing the params to q0.
+            setField(params, "Q", 0L);
+            setField(params, "R", 0L);
+            setField(params, "T", defaultNativeSendOptions());
+            invokeOnMainThread(() -> enqueue.invoke(helper, params));
+
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS,
-                    "protected text queued with native rich-text composer on main thread; webpage=" + (webpage != null)
-                            + "; entities=" + entities.size());
+                    "protected text queued with complete native TL entities; webpage=" + (webpage != null)
+                            + "; entities=" + entities.size() + "; context=" + (messageContext != null));
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected text send", failure);
@@ -1480,15 +1489,18 @@ public final class MorpheProtectedForward {
             Class<?>[] p = method.getParameterTypes();
             if (method.getName().equals("b") && Modifier.isStatic(method.getModifiers()) &&
                     method.getReturnType() == paramsClass && p.length == 14 &&
-                    p[0] == String.class && p[1] == long.class && p[2] == messageClass && p[3] == messageClass &&
-                    p[4].getName().endsWith("$WebPage") && p[5] == boolean.class && p[6] == ArrayList.class &&
-                    p[7].getName().endsWith("$ReplyMarkup") && p[8] == HashMap.class &&
-                    p[9] == boolean.class && p[10] == int.class && p[11] == int.class && p[13] == boolean.class) {
+                    p[0] == String.class && p[1] == long.class &&
+                    p[2] == messageClass && p[3] == messageClass &&
+                    p[4].getName().endsWith("$WebPage") && p[5] == boolean.class &&
+                    p[6] == ArrayList.class && p[7].getName().endsWith("$ReplyMarkup") &&
+                    p[8] == HashMap.class && p[9] == boolean.class &&
+                    p[10] == int.class && p[11] == int.class &&
+                    !p[12].isPrimitive() && p[13] == boolean.class) {
                 method.setAccessible(true);
                 return method;
             }
         }
-        throw new NoSuchMethodException("SendMessageParams text factory");
+        throw new NoSuchMethodException("Telegram SendMessageParams.b(String, long, MessageObject, MessageObject, WebPage, boolean, ArrayList, ReplyMarkup, HashMap, boolean, int, int, options, boolean)");
     }
 
     private static void invokeNativeSend(String name, Object[] args) throws Exception {
