@@ -148,10 +148,10 @@ public final class MorpheProtectedForward {
             String sent = attachPath(message);
             if (sent != null && !sent.isEmpty()) {
                 File original = new File(sent);
-                if (original.isFile()) return original;
+                if (isCompleteMediaFile(original, message)) return original;
             }
             File cached = messageFile(message);
-            return cached != null && cached.isFile() ? cached : null;
+            return isCompleteMediaFile(cached, message) ? cached : null;
         }
 
         @Override public boolean load(Object message) { return MorpheProtectedForward.load(message); }
@@ -1070,13 +1070,13 @@ public final class MorpheProtectedForward {
             Class<?> loader = Class.forName(fileLoaderClassName());
             Method path = findMethod(loader, "N", 1, true);
             Object value = path.invoke(null, messageOwner);
-            if (value instanceof File && ((File) value).isFile()) return (File) value;
+            if (value instanceof File && isCompleteMediaFile((File) value, message)) return (File) value;
             Object media = field(messageOwner, "media");
             Object attach = field(media, "document");
             if (attach == null) attach = field(media, "photo");
             Method attachPath = findMethod(loader, "M", 2, true);
             value = attachPath.invoke(null, attach == null ? messageOwner : attach, false);
-            return value instanceof File && ((File) value).isFile() ? (File) value : null;
+            return value instanceof File && isCompleteMediaFile((File) value, message) ? (File) value : null;
         } catch (Throwable ignored) {
             return null;
         }
@@ -1093,9 +1093,7 @@ public final class MorpheProtectedForward {
                 return true;
             }
             Object photo = field(media, "photo");
-            Object sizes = field(photo, "sizes");
-            if (!(sizes instanceof List) || ((List<?>) sizes).isEmpty()) return false;
-            Object size = largestPhotoSize((List<?>) sizes);
+            Object size = selectedPhotoSize(photo);
             if (size == null) return false;
             Class<?> imageLocation = Class.forName(androidVariant ? "sj5" : "vj5");
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
@@ -1114,8 +1112,7 @@ public final class MorpheProtectedForward {
         Object target = field(media, "document");
         if (target == null) {
             Object photo = field(media, "photo");
-            Object sizes = field(photo, "sizes");
-            if (sizes instanceof List) target = largestPhotoSize((List<?>) sizes);
+            target = selectedPhotoSize(photo);
         }
         if (target == null) return null;
         try {
@@ -1182,9 +1179,9 @@ public final class MorpheProtectedForward {
             if (params == null || !paramsClass.isInstance(params)) {
                 throw new IllegalStateException("Telegram SendMessageParams factory returned null or an unexpected type");
             }
-            enqueue.invoke(helper, params);
+            invokeOnMainThread(() -> enqueue.invoke(helper, params));
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS,
-                    "protected text queued with native composer; webpage=" + (webpage != null)
+                    "protected text queued with native composer on main thread; webpage=" + (webpage != null)
                             + "; entities=" + entities.size());
             return true;
         } catch (Throwable failure) {
@@ -1304,6 +1301,42 @@ public final class MorpheProtectedForward {
         return findMethod(Class.forName(fileLoaderClassName()), "H", 1, true).invoke(null, account);
     }
 
+    /** Telegram's q0 composer updates chat UI; invoke it on the main thread, never on the worker. */
+    private static void invokeOnMainThread(ThrowingRunnable action) throws Exception {
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            action.run();
+            return;
+        }
+        CountDownLatch completed = new CountDownLatch(1);
+        Throwable[] failure = new Throwable[1];
+        boolean posted = new Handler(Looper.getMainLooper()).post(() -> {
+            try {
+                action.run();
+            } catch (Throwable error) {
+                failure[0] = error;
+            } finally {
+                completed.countDown();
+            }
+        });
+        if (!posted) throw new IllegalStateException("Unable to post Telegram composer to main thread");
+        if (!completed.await(15, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("Timed out waiting for Telegram main-thread composer");
+        }
+        if (failure[0] != null) {
+            Throwable error = failure[0];
+            if (error instanceof java.lang.reflect.InvocationTargetException && error.getCause() != null) {
+                error = error.getCause();
+            }
+            if (error instanceof Exception) throw (Exception) error;
+            if (error instanceof Error) throw (Error) error;
+            throw new RuntimeException(error);
+        }
+    }
+
+    private interface ThrowingRunnable {
+        void run() throws Exception;
+    }
+
     private static Object accountInstance() throws Exception {
         Object value = field(CURRENT_HELPER.get(), "parentAccountInstance");
         if (value == null) throw new IllegalStateException("Telegram AccountInstance unavailable");
@@ -1330,17 +1363,49 @@ public final class MorpheProtectedForward {
         return 0;
     }
 
-    private static Object largestPhotoSize(List<?> sizes) {
-        Object best = null;
-        long bestArea = -1;
-        for (Object size : sizes) {
-            if (size == null || size.getClass().getName().endsWith("$TL_photoSizeEmpty")) continue;
-            Object w = field(size, "w"), h = field(size, "h");
-            long area = w instanceof Number && h instanceof Number
-                    ? ((Number) w).longValue() * ((Number) h).longValue() : 0;
-            if (area >= bestArea) { best = size; bestArea = area; }
+    /**
+     * Select the exact PhotoSize Telegram uses for MessageObject.getFile() / FileLoader.N().
+     * Using the largest size is incorrect: N() chooses by Telegram's target-size policy, so the
+     * download key and the cache path can otherwise refer to different PhotoSize objects.
+     */
+    private static Object selectedPhotoSize(Object photo) throws Exception {
+        Object rawSizes = field(photo, "sizes");
+        if (!(rawSizes instanceof ArrayList) || ((ArrayList<?>) rawSizes).isEmpty()) return null;
+        Class<?> loaderClass = Class.forName(fileLoaderClassName());
+        Class<?> sizeClass = Class.forName("org.telegram.tgnet.TLRPC$PhotoSize");
+        Class<?> selectorClass = Class.forName(androidVariant ? "ml" : "nl");
+        Object targetValue = findMethod(selectorClass, "Z0", 1, true).invoke(null, true);
+        if (!(targetValue instanceof Number)) throw new IllegalStateException("Telegram photo target size unavailable");
+        Method selector = findMethod(loaderClass, "x", 5, true);
+        Object selected = selector.invoke(null, rawSizes, ((Number) targetValue).intValue(), false, null, true);
+        if (selected != null && !sizeClass.isInstance(selected)) {
+            throw new IllegalStateException("Telegram selected an unexpected photo-size type");
         }
-        return best;
+        return selected;
+    }
+
+    /** A FileLoader path can exist as a zero-length/partial placeholder while its download is pending. */
+    private static boolean isCompleteMediaFile(File file, Object message) {
+        if (file == null || !file.isFile() || file.length() <= 0) return false;
+        Object media = field(owner(message), "media");
+        Object document = field(media, "document");
+        Object expectedValue;
+        if (document != null) {
+            expectedValue = field(document, "size");
+        } else {
+            Object size = selectedPhotoSizeQuietly(field(media, "photo"));
+            expectedValue = field(size, "size");
+        }
+        if (expectedValue instanceof Number) {
+            long expected = ((Number) expectedValue).longValue();
+            if (expected > 0 && file.length() < expected) return false;
+        }
+        return true;
+    }
+
+    private static Object selectedPhotoSizeQuietly(Object photo) {
+        try { return selectedPhotoSize(photo); }
+        catch (Throwable ignored) { return null; }
     }
 
     private static Method findImageLocation(Class<?> type, Class<?> size, Class<?> photo) throws Exception {
