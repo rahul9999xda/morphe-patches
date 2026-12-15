@@ -188,6 +188,7 @@ public final class MorpheGhostModeRuntime {
 
     private static boolean send(int account, HeldRequest held) {
         boolean marked = false;
+        boolean queued = false;
         try {
             Class<?> managerClass = Class.forName("org.telegram.tgnet.ConnectionsManager");
             Method getInstance = managerClass.getDeclaredMethod("getInstance", int.class);
@@ -200,6 +201,7 @@ public final class MorpheGhostModeRuntime {
                 Class<?>[] parameters = candidate.getParameterTypes();
                 if ("sendRequest".equals(candidate.getName()) && parameters.length == 3 &&
                         parameters[0].isAssignableFrom(held.request.getClass()) &&
+                        (held.callback == null || parameters[1].isInstance(held.callback)) &&
                         parameters[2] == int.class) {
                     sendRequest = candidate;
                     break;
@@ -212,18 +214,17 @@ public final class MorpheGhostModeRuntime {
                 RELEASED.add(held.request);
                 marked = true;
             }
-            sendRequest.invoke(manager, held.request, held.callback, 0);
+            sendRequest.invoke(manager, held.request, 0);
+            queued = true;
             return true;
         } catch (InvocationTargetException error) {
             Log.w(TAG, "Telegram rejected a held read receipt", error.getCause());
         } catch (Throwable error) {
             Log.w(TAG, "Could not send a held read receipt", error);
         } finally {
-            if (marked) {
+            if (marked && !queued) {
                 synchronized (LOCK) {
-                    // If Telegram never reached the request gate, do not retain a stale bypass.
-                    // A successfully queued request removes itself from RELEASED at the gate.
-                    if (RELEASED.contains(held.request)) RELEASED.remove(held.request);
+                    RELEASED.remove(held.request);
                 }
             }
         }
