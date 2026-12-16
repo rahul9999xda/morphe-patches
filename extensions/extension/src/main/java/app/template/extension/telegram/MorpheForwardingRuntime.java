@@ -700,9 +700,17 @@ public final class MorpheForwardingRuntime {
                         // a() factory result creates an explicit empty SuggestedPost and
                         // changes the outgoing forward payload; ordinary automation forwards
                         // must match Telegram's native UI path when no suggestion is selected.
-                        Object nativeResult = method.invoke(helper, messages, destinationChatId,
-                                dropAuthor, false, true,
-                                0, 0, null, -1, 0L, 0L, null);
+                        MorpheProtectedForward.beginAutomationForward(callback);
+                        Object nativeResult;
+                        boolean protectedIntercepted;
+                        try {
+                            nativeResult = method.invoke(helper, messages, destinationChatId,
+                                    dropAuthor, false, true,
+                                    0, 0, null, -1, 0L, 0L, null);
+                            protectedIntercepted = MorpheProtectedForward.wasAutomationForwardIntercepted();
+                        } finally {
+                            MorpheProtectedForward.endAutomationForward();
+                        }
                         // HushTelegram's current auto-forward adapter invokes this exact
                         // SendMessagesHelper.sendMessage(ArrayList, long, Z, Z, Z, ...): 0
                         // means Telegram accepted the forward; nonzero means it refused it.
@@ -715,8 +723,11 @@ public final class MorpheForwardingRuntime {
                         }
                         Log.i(TAG, "FORWARD native send accepted result=" + sendResult + " account=" + accountId
                                 + " destination=" + destinationChatId + " method=" + mapping.forwardMethod);
-                        if (callback != null) callback.onQueued();
+                        // A protected message was removed by the p0 hook and its worker now
+                        // owns the callback. Do not report a second queue event here.
+                        if (!protectedIntercepted && callback != null) callback.onQueued();
                     } catch (Throwable error) {
+                        MorpheProtectedForward.endAutomationForward();
                         Log.e(TAG, "FORWARD invocation failed account=" + accountId + " destination="
                                 + destinationChatId + " source=" + (source == null ? 0L : source.getSourceChatId())
                                 + " message=" + (source == null ? 0 : source.getMessageId()), unwrap(error));
