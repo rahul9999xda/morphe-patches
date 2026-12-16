@@ -1204,32 +1204,96 @@ public final class MorpheProtectedForward {
     public static boolean sendText(int account, long dialog, Object message) {
         try {
             Object helper = CURRENT_HELPER.get();
-            if (helper == null || message == null) return false;
-
-            // Use Telegram's actual MessageObject copy composer, not a hand-built
-            // SendMessageParams instance. The native composer supplies its own
-            // MessageObject context, WebPage flags, entity list and q0 semantics.
-            // The companion bytecode repair extends only its entity whitelist to
-            // retain TL_messageEntityBlockquote alongside Telegram's native types.
-            Object options = defaultNativeSendOptions();
-            Method composer = findNativeMessageCopyComposer(
-                    helper.getClass(), message.getClass(), options.getClass());
-            final Method resolvedComposer = composer;
-            final Object nativeOptions = options;
-            invokeOnMainThread(() -> resolvedComposer.invoke(
-                    helper, message, dialog, 0L, 0L, nativeOptions));
-
             Object messageOwner = owner(message);
+            if (helper == null || message == null || messageOwner == null) return false;
+
+            String body = text(message);
+            if (body == null || body.isEmpty()) return false;
+
+            Object media = field(messageOwner, "media");
+            Object webpage = media == null ? null : field(media, "webpage");
             Object rawEntities = field(messageOwner, "entities");
-            int entityCount = rawEntities instanceof List ? ((List<?>) rawEntities).size() : 0;
+            ArrayList<Object> entities = new ArrayList<>();
+            if (rawEntities instanceof List) entities.addAll((List<?>) rawEntities);
+
+            // Telegram's b0(MessageObject, ...) composer filters MessageEntity subclasses
+            // through a hard-coded whitelist. That loses some legitimate link entities
+            // (including URL/email/mention variants) and quote variants. Build the exact
+            // SendMessageParams shape used by b0, but pass the original TL entity objects
+            // unchanged. Passing the original WebPage object also retains its photo preview,
+            // site/title/description and cached page metadata without treating it as an
+            // attached photo that should be downloaded and re-uploaded.
+            Method enqueue = findParamsEnqueue(helper.getClass());
+            Class<?> paramsClass = enqueue.getParameterTypes()[0];
+            Method factory = findTextParamsFactory(paramsClass, message.getClass());
+            Object messageContext = field(message, "C");
+            if (messageContext != null && !message.getClass().isInstance(messageContext)) {
+                throw new IllegalStateException("Telegram MessageObject.C has an unexpected type");
+            }
+
+            Object params = factory.invoke(null, body, dialog, messageContext, null, webpage, true,
+                    entities.isEmpty() ? null : new ArrayList<>(entities),
+                    null, null, true, 0, 0, null, false);
+            if (params == null || !paramsClass.isInstance(params)) {
+                throw new IllegalStateException("Telegram SendMessageParams factory returned null or an unexpected type");
+            }
+
+            // Match Telegram b0's post-factory fields before the native q0 enqueue.
+            setField(params, "Q", 0L);
+            setField(params, "R", 0L);
+            setField(params, "T", defaultNativeSendOptions());
+            invokeOnMainThread(() -> enqueue.invoke(helper, params));
+
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS,
-                    "protected text queued through native b0 composer; entities=" + entityCount
-                            + "; webpage=" + (field(field(messageOwner, "media"), "webpage") != null));
+                    "protected text queued with complete TL entities; webpage=" + (webpage != null)
+                            + "; webpagePhoto=" + (field(webpage, "photo") != null)
+                            + "; entities=" + entities.size());
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected text send", failure);
             return false;
         }
+    }
+
+    /** Resolve the exact Telegram 13.4.6 q0(SendMessageParams)V enqueue method. */
+    private static Method findParamsEnqueue(Class<?> helperClass) throws Exception {
+        Class<?> paramsClass = Class.forName(androidVariant ? "f4a" : "f5a", false,
+                helperClass.getClassLoader());
+        for (Class<?> current = helperClass; current != null; current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                Class<?>[] p = method.getParameterTypes();
+                if (method.getName().equals("q0") && !Modifier.isStatic(method.getModifiers())
+                        && method.getReturnType() == void.class && p.length == 1
+                        && p[0] == paramsClass) {
+                    method.setAccessible(true);
+                    return method;
+                }
+            }
+        }
+        throw new NoSuchMethodException("Telegram q0(" + paramsClass.getName() + ")V");
+    }
+
+    /** Resolve Telegram 13.4.6's exact 14-argument SendMessageParams factory. */
+    private static Method findTextParamsFactory(Class<?> paramsClass, Class<?> messageClass) throws Exception {
+        ClassLoader loader = paramsClass.getClassLoader();
+        Class<?> webPageClass = Class.forName("org.telegram.tgnet.TLRPC$WebPage", false, loader);
+        Class<?> replyMarkupClass = Class.forName("org.telegram.tgnet.TLRPC$ReplyMarkup", false, loader);
+        Class<?> optionsClass = Class.forName(androidVariant ? "o07" : "s07", false, loader);
+        Class<?>[] expected = {
+                String.class, long.class, messageClass, messageClass, webPageClass,
+                boolean.class, ArrayList.class, replyMarkupClass, HashMap.class,
+                boolean.class, int.class, int.class, optionsClass, boolean.class
+        };
+        for (Method method : paramsClass.getDeclaredMethods()) {
+            if (!method.getName().equals("b") || !Modifier.isStatic(method.getModifiers())
+                    || method.getReturnType() != paramsClass
+                    || !java.util.Arrays.equals(method.getParameterTypes(), expected)) continue;
+            method.setAccessible(true);
+            return method;
+        }
+        throw new NoSuchMethodException("Telegram SendMessageParams.b(String, long, MessageObject, "
+                + "MessageObject, WebPage, boolean, ArrayList, ReplyMarkup, HashMap, boolean, "
+                + "int, int, variantOptions, boolean)");
     }
 
     public static boolean sendPhoto(int account, long dialog, String path, String caption) {
