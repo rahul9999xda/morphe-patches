@@ -81,11 +81,20 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
                         || (r.has("caseSensitive") && !isBoolean(r, "caseSensitive"))
                         || (r.has("showSenderName") && !isBoolean(r, "showSenderName")))
                     throw new IllegalArgumentException("Invalid rule boolean setting");
+                if (r.has("accountId")) {
+                    Object account = r.opt("accountId");
+                    if (!(account instanceof Number)
+                            || ((Number) account).intValue() != ((Number) account).doubleValue()
+                            || ((Number) account).intValue() < 0
+                            || ((Number) account).intValue() >= 4)
+                        throw new IllegalArgumentException("Invalid Telegram account slot");
+                }
                 JSONArray include = r.optJSONArray("include");
                 JSONArray exclude = r.optJSONArray("exclude");
                 if ((include != null && include.length() > 200) || (exclude != null && exclude.length() > 200))
                     throw new IllegalArgumentException("Too many keyword filters");
                 new ForwardingRule(id, r.optString("name"), r.optBoolean("enabled", true),
+                        r.has("accountId") ? r.optInt("accountId", 0) : 0,
                         sourceIds, destinationIds, readStrings(include), readStrings(exclude),
                         "ALL".equals(match) ? ForwardingRule.MatchMode.ALL : ForwardingRule.MatchMode.ANY,
                         r.optBoolean("caseSensitive", false),
@@ -165,9 +174,12 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
             for (int i = 0; i < array.length(); i++) {
                 JSONObject item = array.optJSONObject(i);
                 if (item == null) continue;
+                int accountId = item.has("accountId") ? item.optInt("accountId", -1) : 0;
+                if (accountId < 0 || accountId >= 4) accountId = 0;
                 result.add(new ForwardingRule(
                         item.optString("id"), item.optString("name", "Forwarding rule"),
-                        item.optBoolean("enabled", true), readLongs(item.optJSONArray("sources")),
+                        item.optBoolean("enabled", true), accountId,
+                        readLongs(item.optJSONArray("sources")),
                         readLongs(item.optJSONArray("destinations")), readStrings(item.optJSONArray("include")),
                         readStrings(item.optJSONArray("exclude")),
                         "ALL".equals(item.optString("match")) ? ForwardingRule.MatchMode.ALL : ForwardingRule.MatchMode.ANY,
@@ -188,6 +200,7 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
                 item.put("id", rule.getId());
                 item.put("name", rule.getName());
                 item.put("enabled", rule.isEnabled());
+                item.put("accountId", rule.getAccountId());
                 item.put("sources", writeLongs(rule.getSourceChatIds()));
                 item.put("destinations", writeLongs(rule.getDestinationChatIds()));
                 item.put("include", writeStrings(rule.getIncludeKeywords()));

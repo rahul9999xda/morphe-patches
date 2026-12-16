@@ -9,6 +9,7 @@ public final class ForwardingRuleMatcher {
 
     public static boolean matches(ForwardingRule rule, ForwardingMessage message) {
         if (rule == null || message == null || !rule.isEnabled()) return false;
+        if (rule.getAccountId() != message.getAccountId()) return false;
         if (!rule.getSourceChatIds().contains(message.getSourceChatId())) return false;
         if (message.isOutgoing() || message.isSecretChat() || message.isServiceMessage()) return false;
         // Media-only messages have no searchable text, but must still reach COPY when

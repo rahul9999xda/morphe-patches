@@ -59,6 +59,7 @@ public final class MorpheSettingsActivity extends Activity {
     private EditText nameInput;
     private EditText sourceInput;
     private EditText destinationInput;
+    private int selectedAccountId = -1;
     private EditText includeInput;
     private EditText excludeInput;
     private Spinner matchSpinner;
@@ -605,6 +606,7 @@ public final class MorpheSettingsActivity extends Activity {
         if (account < 0 || account >= 4) {
             throw new IllegalStateException("Selected Telegram account slot is out of range: " + account);
         }
+        selectedAccountId = account;
 
         Class<?> controllerClass = Class.forName(messagesControllerName, false, cl);
         java.lang.reflect.Method getInstance = findMethod(controllerClass, "s1", int.class);
@@ -712,8 +714,11 @@ public final class MorpheSettingsActivity extends Activity {
             }
             List<ForwardingRule> rules = new ArrayList<>(store.loadAllRules());
             String id = editingRuleId == null ? UUID.randomUUID().toString() : editingRuleId;
+            int accountId = selectedAccountId;
+            if (accountId < 0 && editingRuleId != null) accountId = findRuleAccount(editingRuleId);
+            if (accountId < 0) accountId = 0;
             ForwardingRule rule = new ForwardingRule(id, name,
-                    editingRuleId == null || findRuleEnabled(editingRuleId), sources, destinations,
+                    editingRuleId == null || findRuleEnabled(editingRuleId), accountId, sources, destinations,
                     parseWords(text(includeInput)), parseWords(text(excludeInput)),
                     matchSpinner.getSelectedItemPosition() == 1 ? ForwardingRule.MatchMode.ALL : ForwardingRule.MatchMode.ANY,
                     caseSensitiveSwitch.isChecked(), deliverySpinner.getSelectedItemPosition() == 1
@@ -863,11 +868,16 @@ public final class MorpheSettingsActivity extends Activity {
         return true;
     }
 
+    private int findRuleAccount(String id) {
+        for (ForwardingRule r : store.loadAllRules()) if (r.getId().equals(id)) return r.getAccountId();
+        return -1;
+    }
+
     private void setRuleEnabled(ForwardingRule target, boolean enabled) {
         ArrayList<ForwardingRule> updated = new ArrayList<>();
         for (ForwardingRule r : store.loadAllRules()) {
             if (!r.getId().equals(target.getId())) { updated.add(r); continue; }
-            updated.add(new ForwardingRule(r.getId(), r.getName(), enabled, r.getSourceChatIds(),
+            updated.add(new ForwardingRule(r.getId(), r.getName(), enabled, r.getAccountId(), r.getSourceChatIds(),
                     r.getDestinationChatIds(), r.getIncludeKeywords(), r.getExcludeKeywords(),
                     r.getMatchMode(), r.isCaseSensitive(), r.getDeliveryMode(), r.isShowSenderName()));
         }
@@ -881,7 +891,8 @@ public final class MorpheSettingsActivity extends Activity {
                 ? "Forward queued: " + store.getCount(rule.getId(), "forwardQueued")
                 : "Copy queued: " + store.getCount(rule.getId(), "copyQueued")
                     + " · Skipped media-only: " + store.getCount(rule.getId(), "copySkipped");
-        return "Sources: " + rule.getSourceChatIds() + "\nDestinations: " + rule.getDestinationChatIds()
+        return "Account: " + rule.getAccountId() + "\nSources: " + rule.getSourceChatIds()
+                + "\nDestinations: " + rule.getDestinationChatIds()
                 + "\nAutomation: " + store.getCount(rule.getId(), "automation") + " · " + deliveryCount
                 + " · Failed: " + store.getCount(rule.getId(), "failed");
     }
@@ -897,6 +908,7 @@ public final class MorpheSettingsActivity extends Activity {
 
     private void loadRuleForEdit(ForwardingRule rule) {
         editingRuleId = rule.getId();
+        selectedAccountId = rule.getAccountId();
         if (saveRuleButton != null) saveRuleButton.setText("Update forwarding rule");
         if (cancelEditButton != null) cancelEditButton.setVisibility(View.VISIBLE);
         nameInput.setText(rule.getName());

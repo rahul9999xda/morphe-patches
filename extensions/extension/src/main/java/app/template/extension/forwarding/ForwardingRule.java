@@ -14,6 +14,7 @@ public final class ForwardingRule {
     private final String id;
     private final String name;
     private final boolean enabled;
+    private final int accountId;
     private final Set<Long> sourceChatIds;
     private final Set<Long> destinationChatIds;
     private final List<String> includeKeywords;
@@ -34,18 +35,38 @@ public final class ForwardingRule {
             MatchMode matchMode,
             boolean caseSensitive,
             DeliveryMode deliveryMode) {
-        this(id, name, enabled, sourceChatIds, destinationChatIds, includeKeywords, excludeKeywords, matchMode, caseSensitive, deliveryMode, false);
+        this(id, name, enabled, 0, sourceChatIds, destinationChatIds, includeKeywords, excludeKeywords, matchMode, caseSensitive, deliveryMode, false);
     }
 
     public ForwardingRule(
             String id, String name, boolean enabled, Set<Long> sourceChatIds, Set<Long> destinationChatIds,
             List<String> includeKeywords, List<String> excludeKeywords, MatchMode matchMode,
             boolean caseSensitive, DeliveryMode deliveryMode, boolean showSenderName) {
+        this(id, name, enabled, 0, sourceChatIds, destinationChatIds, includeKeywords, excludeKeywords,
+                matchMode, caseSensitive, deliveryMode, showSenderName);
+    }
+
+    public ForwardingRule(
+            String id, String name, boolean enabled, int accountId,
+            Set<Long> sourceChatIds, Set<Long> destinationChatIds,
+            List<String> includeKeywords, List<String> excludeKeywords, MatchMode matchMode,
+            boolean caseSensitive, DeliveryMode deliveryMode) {
+        this(id, name, enabled, accountId, sourceChatIds, destinationChatIds, includeKeywords,
+                excludeKeywords, matchMode, caseSensitive, deliveryMode, false);
+    }
+
+    public ForwardingRule(
+            String id, String name, boolean enabled, int accountId,
+            Set<Long> sourceChatIds, Set<Long> destinationChatIds,
+            List<String> includeKeywords, List<String> excludeKeywords, MatchMode matchMode,
+            boolean caseSensitive, DeliveryMode deliveryMode, boolean showSenderName) {
         if (id == null || id.trim().isEmpty()) throw new IllegalArgumentException("Rule id is required");
         if (name == null || name.trim().isEmpty()) throw new IllegalArgumentException("Rule name is required");
+        if (accountId < 0 || accountId >= 4) throw new IllegalArgumentException("Telegram account slot must be between 0 and 3");
         this.id = id;
         this.name = name;
         this.enabled = enabled;
+        this.accountId = accountId;
         this.sourceChatIds = immutableSet(sourceChatIds);
         this.destinationChatIds = immutableSet(destinationChatIds);
         this.includeKeywords = immutableList(includeKeywords);
@@ -76,6 +97,7 @@ public final class ForwardingRule {
     public String getId() { return id; }
     public String getName() { return name; }
     public boolean isEnabled() { return enabled; }
+    public int getAccountId() { return accountId; }
     public Set<Long> getSourceChatIds() { return sourceChatIds; }
     public Set<Long> getDestinationChatIds() { return destinationChatIds; }
     public List<String> getIncludeKeywords() { return includeKeywords; }
