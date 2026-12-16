@@ -290,8 +290,10 @@ public final class MorpheProtectedForward {
             int account = telegram.account(copies.get(0).message);
             app.template.extension.forwarding.TelegramMessageGateway.ResultCallback callback =
                     AUTOMATION_CALLBACK.get();
-            if (callback != null) AUTOMATION_INTERCEPTED.set(Boolean.TRUE);
             work.execute(() -> sendAll(helper, account, dialog, copies, callback));
+            // Mark consumed only after the worker accepted the task. If scheduling is
+            // rejected, let Telegram's original p0 path continue and report its result.
+            if (callback != null) AUTOMATION_INTERCEPTED.set(Boolean.TRUE);
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward queued for re-send");
             return rest.isEmpty() ? null : rest;
         } catch (Throwable failure) {
