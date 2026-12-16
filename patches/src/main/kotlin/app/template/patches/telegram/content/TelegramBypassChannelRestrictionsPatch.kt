@@ -147,3 +147,4 @@ val telegramBypassChannelRestrictionsPatch = patch(
             move-object/16 p1, v0
         """)
     }
+}
