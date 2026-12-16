@@ -144,26 +144,3 @@ val telegramBypassChannelRestrictionsPatch = patch(
         """)
     }
 }
-}TL_messageEntityBlockquote;
-            if-nez v${customEmojiInstruction.registerA}, :cond_1e9
-        """)
-
-        val forward = requireNotNull(androidForward ?: webForward)
-        require(forward.accessFlags and 0x8 == 0) { "Telegram SendMessagesHelper.p0 must be an instance method" }
-        require((forward.implementation?.registerCount ?: 0) >= 20) {
-            "Telegram SendMessagesHelper.p0 does not have enough local registers for protected-forward interception"
-        }
-        forward.addInstructions(0, """
-            move-object/from16 v0, p0
-            move-object/from16 v1, p1
-            move-wide/from16 v2, p2
-            invoke-static {v0, v1, v2, v3}, Lapp/template/extension/telegram/MorpheProtectedForward;->held(Ljava/lang/Object;Ljava/util/ArrayList;J)Ljava/util/ArrayList;
-            move-result-object v0
-            if-nez v0, :morphe_protected_forward_keep
-            const/4 v0, 0x0
-            return v0
-            :morphe_protected_forward_keep
-            move-object/16 p1, v0
-        """)
-    }
-}
