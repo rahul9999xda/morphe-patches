@@ -122,9 +122,10 @@ val telegramBypassChannelRestrictionsPatch = patch(
         }
         // Combine the existing CustomEmoji result with a Blockquote check.
         // Keep the native IF_EQZ rejection branch and define the jump label locally.
+        val blockquoteEntityType = "Lorg/telegram/tgnet/TLRPC\$TL_messageEntityBlockquote;"
         copyComposer.addInstructions(customEmojiIndex + 1, """
             if-nez v${customEmojiInstruction.registerA}, :morphe_entity_is_supported
-            instance-of v${customEmojiInstruction.registerA}, v${customEmojiInstruction.registerB}, Lorg/telegram/tgnet/TLRPC${'
+            instance-of v${customEmojiInstruction.registerA}, v${customEmojiInstruction.registerB}, $blockquoteEntityType
             :morphe_entity_is_supported
         """)
 
@@ -146,27 +147,3 @@ val telegramBypassChannelRestrictionsPatch = patch(
             move-object/16 p1, v0
         """)
     }
-}
-}TL_messageEntityBlockquote;
-            :morphe_entity_is_supported
-        """)
-
-        val forward = requireNotNull(androidForward ?: webForward)
-        require(forward.accessFlags and 0x8 == 0) { "Telegram SendMessagesHelper.p0 must be an instance method" }
-        require((forward.implementation?.registerCount ?: 0) >= 20) {
-            "Telegram SendMessagesHelper.p0 does not have enough local registers for protected-forward interception"
-        }
-        forward.addInstructions(0, """
-            move-object/from16 v0, p0
-            move-object/from16 v1, p1
-            move-wide/from16 v2, p2
-            invoke-static {v0, v1, v2, v3}, Lapp/template/extension/telegram/MorpheProtectedForward;->held(Ljava/lang/Object;Ljava/util/ArrayList;J)Ljava/util/ArrayList;
-            move-result-object v0
-            if-nez v0, :morphe_protected_forward_keep
-            const/4 v0, 0x0
-            return v0
-            :morphe_protected_forward_keep
-            move-object/16 p1, v0
-        """)
-    }
-}
