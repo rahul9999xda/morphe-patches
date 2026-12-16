@@ -15,6 +15,12 @@ import app.template.patches.telegram.Telegram1346MessageObjectSensitiveWebFinger
 import app.template.patches.telegram.Telegram1346ShowCantOpenAlertAndroidFingerprint
 import app.template.patches.telegram.Telegram1346ShowCantOpenAlertWebFingerprint
 import app.template.patches.telegram.Telegram1346SendHelperAndroidForwardFingerprint
+import app.template.patches.telegram.Telegram1346SendHelperAndroidCopyFingerprint
+import app.template.patches.telegram.Telegram1346SendHelperWebCopyFingerprint
+import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 import app.template.patches.telegram.Telegram1346SendHelperWebForwardFingerprint
 import app.template.patches.telegram.Telegram1346ApplicationOnCreateFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
@@ -83,6 +89,42 @@ val telegramBypassChannelRestrictionsPatch = patch(
         require((androidForward != null) xor (webForward != null)) {
             "Expected exactly one Telegram 13.4.6 Android/Web SendMessagesHelper.p0 forward method; Android=${androidForward != null}, Web=${webForward != null}"
         }
+        // Telegram 13.4.6's native b0(MessageObject, ...) copy composer filters
+        // MessageEntity subclasses before creating SendMessageParams. Its stock
+        // whitelist omits TL_messageEntityBlockquote, which is why protected text
+        // loses quote styling even when the source entity list is passed intact.
+        // Extend only that exact Android/Web composer whitelist; keep the native
+        // composer, entity offsets, webpage handling, context and q0 send path.
+        val androidCopy = Telegram1346SendHelperAndroidCopyFingerprint.methodOrNull
+        val webCopy = Telegram1346SendHelperWebCopyFingerprint.methodOrNull
+        require((androidCopy != null) xor (webCopy != null)) {
+            "Expected exactly one Telegram 13.4.6 Android/Web native text-copy composer; Android=${androidCopy != null}, Web=${webCopy != null}"
+        }
+        val copyComposer = requireNotNull(androidCopy ?: webCopy)
+        val instructions = copyComposer.implementation?.instructions?.toList()
+            ?: error("Telegram native text-copy composer has no implementation")
+        val customEmojiChecks = instructions.indices.filter { index ->
+            val reference = (instructions[index] as? ReferenceInstruction)?.reference as? TypeReference
+            reference?.type == "Lorg/telegram/tgnet/TLRPC\$TL_messageEntityCustomEmoji;"
+        }
+        require(customEmojiChecks.size == 1) {
+            "Expected exactly one custom-emoji whitelist check in Telegram native text-copy composer; found ${customEmojiChecks.size}"
+        }
+        val customEmojiIndex = customEmojiChecks.single()
+        val customEmojiInstruction = instructions[customEmojiIndex] as? TwoRegisterInstruction
+            ?: error("Telegram custom-emoji whitelist check is not an instance-of instruction")
+        require(instructions[customEmojiIndex].opcode == Opcode.INSTANCE_OF &&
+                customEmojiInstruction.registerA == 10 && customEmojiInstruction.registerB == 3) {
+            "Telegram native text-copy entity whitelist register layout changed"
+        }
+        require(instructions.getOrNull(customEmojiIndex + 1)?.opcode == Opcode.IF_EQZ) {
+            "Telegram native text-copy custom-emoji whitelist branch changed"
+        }
+        copyComposer.addInstructions(customEmojiIndex, """
+            instance-of v${customEmojiInstruction.registerA}, v${customEmojiInstruction.registerB}, Lorg/telegram/tgnet/TLRPC\$TL_messageEntityBlockquote;
+            if-nez v${customEmojiInstruction.registerA}, :cond_1e9
+        """)
+
         val forward = requireNotNull(androidForward ?: webForward)
         require(forward.accessFlags and 0x8 == 0) { "Telegram SendMessagesHelper.p0 must be an instance method" }
         require((forward.implementation?.registerCount ?: 0) >= 20) {
