@@ -52,6 +52,27 @@ import java.util.concurrent.TimeUnit;
 public final class MorpheProtectedForward {
     private MorpheProtectedForward() {}
 
+    /** Optional callback installed only around a Morphe Settings native forward invocation. */
+    private static final ThreadLocal<app.template.extension.forwarding.TelegramMessageGateway.ResultCallback>
+            AUTOMATION_CALLBACK = new ThreadLocal<>();
+    private static final ThreadLocal<Boolean> AUTOMATION_INTERCEPTED = new ThreadLocal<>();
+
+    public static void beginAutomationForward(
+            app.template.extension.forwarding.TelegramMessageGateway.ResultCallback callback) {
+        if (callback == null) AUTOMATION_CALLBACK.remove();
+        else AUTOMATION_CALLBACK.set(callback);
+        AUTOMATION_INTERCEPTED.set(Boolean.FALSE);
+    }
+
+    public static boolean wasAutomationForwardIntercepted() {
+        return Boolean.TRUE.equals(AUTOMATION_INTERCEPTED.get());
+    }
+
+    public static void endAutomationForward() {
+        AUTOMATION_CALLBACK.remove();
+        AUTOMATION_INTERCEPTED.remove();
+    }
+
     /** How a message is sent again: as text, a photo, a video, or a file (voice, music, stickers and documents). */
     enum Kind { TEXT, PHOTO, VIDEO, FILE }
 
@@ -267,7 +288,10 @@ public final class MorpheProtectedForward {
             }
             if (copies.isEmpty()) return messages;
             int account = telegram.account(copies.get(0).message);
-            work.execute(() -> sendAll(helper, account, dialog, copies));
+            app.template.extension.forwarding.TelegramMessageGateway.ResultCallback callback =
+                    AUTOMATION_CALLBACK.get();
+            if (callback != null) AUTOMATION_INTERCEPTED.set(Boolean.TRUE);
+            work.execute(() -> sendAll(helper, account, dialog, copies, callback));
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward queued for re-send");
             return rest.isEmpty() ? null : rest;
         } catch (Throwable failure) {
@@ -303,6 +327,9 @@ public final class MorpheProtectedForward {
     /** What one forward has run into, for the one message it ends with. */
     private static final class Progress {
         final Context context;
+        boolean acknowledged;
+        boolean unanswered;
+        boolean queued;
         boolean toldWaiting;
         boolean nothingToLoad;
         boolean loadFailed;
@@ -318,7 +345,8 @@ public final class MorpheProtectedForward {
         }
     }
 
-    private static void sendAll(Object helper, int account, long dialog, List<Copy> copies) {
+    private static void sendAll(Object helper, int account, long dialog, List<Copy> copies,
+                                 app.template.extension.forwarding.TelegramMessageGateway.ResultCallback callback) {
         CURRENT_HELPER.set(helper);
         try {
         Context context = context();
@@ -327,7 +355,10 @@ public final class MorpheProtectedForward {
         for (int index = 0; index < groups.size() && !progress.stopped; index++) {
             List<Copy> group = groups.get(index);
             try {
-                if (sentByReference(progress, account, dialog, groups, index)) continue;
+                if (sentByReference(progress, account, dialog, groups, index)) {
+                    if (progress.acknowledged || progress.unanswered) progress.queued = true;
+                    continue;
+                }
             } catch (InterruptedException stopped) {
                 Thread.currentThread().interrupt();
                 return;
@@ -337,7 +368,7 @@ public final class MorpheProtectedForward {
             }
             for (Copy copy : group) {
                 try {
-                    send(progress, account, dialog, copy);
+                    if (send(progress, account, dialog, copy)) progress.queued = true;
                 } catch (InterruptedException stopped) {
                     Thread.currentThread().interrupt();
                     return;
@@ -351,6 +382,24 @@ public final class MorpheProtectedForward {
         else if (progress.nothingToLoad) feedback(context, "Open it first to download it");
         else if (progress.refused) feedback(context, "Can't forward there");
         else if (progress.tooFast) feedback(context, "Couldn't complete that action. Try again.");
+
+        // The reference RPC has a server acknowledgement. The native q0/media composer
+        // fallbacks expose only local queue acceptance, so report queued without inventing
+        // a delivery acknowledgement. This callback is absent for manual Telegram forwards.
+        if (callback != null) {
+            if (progress.acknowledged) {
+                callback.onQueued();
+                callback.onSuccess();
+            } else if (progress.queued || progress.unanswered) {
+                callback.onQueued();
+            } else {
+                callback.onFailure(new IllegalStateException(
+                        progress.loadFailed ? "Protected forward media download failed"
+                        : progress.nothingToLoad ? "Protected forward media is not available locally"
+                        : progress.tooFast ? "Protected forward stopped by Telegram flood wait"
+                        : "Telegram refused the protected forward"));
+            }
+        }
         } finally {
             CURRENT_HELPER.remove();
         }
@@ -404,11 +453,13 @@ public final class MorpheProtectedForward {
                 return false;
             }
             if (answer.isEmpty()) {
+                progress.acknowledged = true;
                 HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media sent by reference");
                 return true;
             }
             if (answer.equals(UNANSWERED)) {
                 // It may still arrive, so it isn't sent a second time.
+                progress.unanswered = true;
                 HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media send unanswered");
                 return true;
             }
@@ -530,14 +581,16 @@ public final class MorpheProtectedForward {
     }
 
     /** Sends the copy, noting on [progress] what kept it from going out. */
-    private static void send(Progress progress, int account, long dialog, Copy copy) throws Exception {
+    private static boolean send(Progress progress, int account, long dialog, Copy copy) throws Exception {
         String text = telegram.text(copy.message);
         if (copy.kind == Kind.TEXT) {
-            if (text == null || text.isEmpty() || !telegram.sendText(account, dialog, copy.message)) progress.refused = true;
-            return;
+            boolean sent = text != null && !text.isEmpty()
+                    && telegram.sendText(account, dialog, copy.message);
+            if (!sent) progress.refused = true;
+            return sent;
         }
         File file = fetch(progress, copy.message);
-        if (file == null) return;
+        if (file == null) return false;
         Context context = progress.context;
         String name = displayName(telegram.documentName(copy.message), file.getName());
         // Sent from a copy in the cache under the document's own name, the way Forward as copy does.
@@ -555,6 +608,7 @@ public final class MorpheProtectedForward {
         }
         if (sent) HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media queued with native composer");
         else progress.refused = true;
+        return sent;
     }
 
     /**
@@ -995,7 +1049,11 @@ public final class MorpheProtectedForward {
 
     public static int type(Object message) {
         Object messageOwner = owner(message);
-        if (messageOwner == null || field(messageOwner, "action") != null) return -1;
+        if (messageOwner == null) return -1;
+        Object action = field(messageOwner, "action");
+        // Match the automation adapter: TL_messageActionEmpty is a protocol placeholder
+        // on ordinary posts, not a service message. All other action subclasses stay out.
+        if (action != null && !action.getClass().getName().endsWith("$TL_messageActionEmpty")) return -1;
         Object media = field(messageOwner, "media");
         if (media == null) {
             Object body = field(messageOwner, "message");
