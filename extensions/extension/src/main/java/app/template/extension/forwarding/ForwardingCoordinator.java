@@ -184,6 +184,23 @@ public final class ForwardingCoordinator {
         }
     }
 
+    private boolean isDeliveryAuthorized(ForwardingRule rule, long destination) {
+        try {
+            if (!store.isEnabled()) return false;
+            List<ForwardingRule> rules = store.loadRules();
+            if (rules == null) return false;
+            for (ForwardingRule current : rules) {
+                if (current != null && rule.getId().equals(current.getId()) && current.isEnabled()) {
+                    Set<Long> destinations = current.getDestinationChatIds();
+                    return destinations != null && destinations.contains(destination);
+                }
+            }
+        } catch (Throwable ignored) {
+            return false;
+        }
+        return false;
+    }
+
     private void reportFailure(String ruleId, String message, Throwable error) {
         String detail = message;
         if (error != null) detail += " (" + error.getClass().getSimpleName() + ")";
@@ -290,6 +307,14 @@ public final class ForwardingCoordinator {
             deliveryQueue.execute(new Runnable() {
                 @Override public void run() {
                     try {
+                        if (!running) {
+                            callback.onSkipped("Automation stopped");
+                            return;
+                        }
+                        if (!isDeliveryAuthorized(rule, destination)) {
+                            callback.onSkipped("Automatic forwarding is paused");
+                            return;
+                        }
                         if (rule.getDeliveryMode() == ForwardingRule.DeliveryMode.COPY) {
                             gateway.copy(message.getAccountId(), message, destination, rule.isShowSenderName(), callback);
                         } else {

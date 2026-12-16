@@ -25,7 +25,7 @@ public final class SharedPreferencesForwardingRuleStore implements ForwardingRul
         preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
-    public boolean isEnabled() { return preferences.getBoolean(KEY_ENABLED, false); }
+    @Override public boolean isEnabled() { return preferences.getBoolean(KEY_ENABLED, false); }
     public void setEnabled(boolean enabled) { preferences.edit().putBoolean(KEY_ENABLED, enabled).apply(); }
 
     /** Portable versioned backup containing all rules, global switches and per-rule counters. */
