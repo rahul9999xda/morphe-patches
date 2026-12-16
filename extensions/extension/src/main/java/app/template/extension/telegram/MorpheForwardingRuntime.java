@@ -429,7 +429,6 @@ public final class MorpheForwardingRuntime {
             Log.i(TAG, "ADAPTER accepted profile=" + mapping.sendHelperClass
                     + " account=" + accountId + " source=" + sourceChatId + " eventDialog=" + dialogId + " peerDialog=" + peerDialogId + " message=" + messageId
                     + " media=" + mediaType + " searchableChars=" + text.length()
-                    + " attachmentNames=" + (attachmentNames.isEmpty() ? "none" : attachmentNames)
                     + " entities=" + entityCount + " canForward=" + canForward
                     + " protected=" + protectedContent);
             return new ForwardingMessage(accountId, sourceChatId, messageId, text,
