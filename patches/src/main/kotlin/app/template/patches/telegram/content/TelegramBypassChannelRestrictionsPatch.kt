@@ -121,7 +121,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             "Telegram native text-copy custom-emoji whitelist branch changed"
         }
         copyComposer.addInstructions(customEmojiIndex, """
-            instance-of v${customEmojiInstruction.registerA}, v${customEmojiInstruction.registerB}, Lorg/telegram/tgnet/TLRPC${'
+            instance-of v${customEmojiInstruction.registerA}, v${customEmojiInstruction.registerB}, Lorg/telegram/tgnet/TLRPC${'$'}TL_messageEntityBlockquote;
             if-nez v${customEmojiInstruction.registerA}, :cond_1e9
         """)
 
