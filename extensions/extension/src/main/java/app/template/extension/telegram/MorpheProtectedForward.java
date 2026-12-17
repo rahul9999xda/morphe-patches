@@ -98,7 +98,7 @@ public final class MorpheProtectedForward {
 
         boolean sendText(int account, long dialog, Object message);
 
-        boolean sendPhoto(int account, long dialog, String path, String caption);
+        boolean sendPhoto(int account, long dialog, String path, String caption, Object sourceMessage);
 
         boolean sendVideo(int account, long dialog, String path, String caption);
 
@@ -162,8 +162,8 @@ public final class MorpheProtectedForward {
             return MorpheProtectedForward.sendText(account, dialog, text);
         }
 
-        @Override public boolean sendPhoto(int account, long dialog, String path, String caption) {
-            return MorpheProtectedForward.sendPhoto(account, dialog, path, caption);
+        @Override public boolean sendPhoto(int account, long dialog, String path, String caption, Object sourceMessage) {
+            return MorpheProtectedForward.sendPhoto(account, dialog, path, caption, sourceMessage);
         }
 
         @Override public boolean sendVideo(int account, long dialog, String path, String caption) {
@@ -545,7 +545,7 @@ public final class MorpheProtectedForward {
         boolean sent;
         switch (copy.kind) {
             case PHOTO:
-                sent = telegram.sendPhoto(account, dialog, path, text);
+                sent = telegram.sendPhoto(account, dialog, path, text, copy.message);
                 break;
             case VIDEO:
                 sent = telegram.sendVideo(account, dialog, path, text);
@@ -1210,10 +1210,22 @@ public final class MorpheProtectedForward {
         }
     }
 
-    public static boolean sendPhoto(int account, long dialog, String path, String caption) {
+    public static boolean sendPhoto(int account, long dialog, String path, String caption, Object sourceMessage) {
         try {
             Object[] args = new Object[23];
             args[0] = accountInstance(); args[1] = path; args[2] = path; args[4] = dialog;
+
+            // Telegram 13.4.6 SendMessagesHelper.Y accepts the caption's original
+            // MessageEntity list as its first ArrayList argument (argument 8).
+            // Omitting it makes the uploaded photo caption plain text, even though
+            // the by-reference request preserves entities. Pass a defensive copy so
+            // Telegram's native media composer serializes the exact source entities.
+            Object sourceOwner = owner(sourceMessage);
+            Object rawCaptionEntities = field(sourceOwner, "entities");
+            if (rawCaptionEntities instanceof List && !((List<?>) rawCaptionEntities).isEmpty()) {
+                args[8] = new ArrayList<>((List<?>) rawCaptionEntities);
+            }
+
             args[14] = true; args[17] = caption;
             args[19] = 0L; args[20] = 0L; args[21] = 0L;
             invokeNativeSend("Y", args);
