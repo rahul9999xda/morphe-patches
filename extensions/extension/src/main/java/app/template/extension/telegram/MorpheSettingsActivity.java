@@ -145,7 +145,6 @@ public final class MorpheSettingsActivity extends Activity {
         super.onCreate(state);
         applyMorpheActionBarIcon();
         store = new SharedPreferencesForwardingRuleStore(this);
-        MorpheRulesBackup.schedule(this);
         buildScreen();
         refreshRules();
     }
@@ -271,7 +270,7 @@ public final class MorpheSettingsActivity extends Activity {
         LinearLayout.LayoutParams importParams = params(-1, dp(44)); importParams.topMargin = dp(6);
         preferencesCard.addView(importRules, importParams);
         importRules.setOnClickListener(v -> importRules());
-        TextView backupNote = label("Automatic private backup: every 24 hours, retaining the 7 most recent snapshots. Manual export creates a portable JSON file.", secondary);
+        TextView backupNote = label("Manual export creates a portable JSON backup that can be restored later.", secondary);
         backupNote.setTextSize(12);
         LinearLayout.LayoutParams noteParams = params(-1, -2); noteParams.topMargin = dp(6);
         preferencesCard.addView(backupNote, noteParams);
