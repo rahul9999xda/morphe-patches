@@ -1,6 +1,6 @@
 package app.template.patches.telegram.auth
 
-import app.morphe.patcher.PatchException
+import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
