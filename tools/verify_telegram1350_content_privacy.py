@@ -32,7 +32,7 @@ for app,p in profiles.items():
 
  controller=(base/"classes/ra7.smali").read_text()
  assert f".method public final q2({p['chat']})Z" in controller
- chat_file=base/("classes2/nib.smali" if app=="android" else "classes2/kjb.smali")
+ chat_file=next(base.rglob(p["chat"][1:-1]+".smali"))
  assert ".field public noforwards:Z" in chat_file.read_text()
  raw=(base/"classes/org/telegram/tgnet/TLRPC$Message.smali").read_text()
  assert ".field public noforwards:Z" in raw
