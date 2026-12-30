@@ -13,6 +13,52 @@ import app.template.patches.telegram.TelegramShowCantOpenAlertFingerprint
 import app.template.patches.telegram.TelegramAndroidSendHelperForwardFingerprint
 import app.template.patches.telegram.TelegramWebSendHelperForwardFingerprint
 import app.template.patches.telegram.TelegramApplicationOnCreateFingerprint
+import app.template.patches.telegram.TelegramMessagesControllerGetInstanceFingerprint
+import app.template.patches.telegram.TelegramAndroidMessagesControllerGetChatFingerprint
+import app.template.patches.telegram.TelegramWebMessagesControllerGetChatFingerprint
+import app.template.patches.telegram.TelegramAndroidMessagesControllerProcessUpdatesFingerprint
+import app.template.patches.telegram.TelegramWebMessagesControllerProcessUpdatesFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectOwnerFieldFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectOwnerFieldFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectTextFieldFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectTextFieldFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderGetInstanceFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderGetInstanceFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderGetMessagePathFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderGetMessagePathFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderGetAttachPathFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderGetAttachPathFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderGetAttachFileNameFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderGetAttachFileNameFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderIsLoadingFileFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderIsLoadingFileFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderLoadDocumentFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderLoadDocumentFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderLoadPhotoFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderLoadPhotoFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderSelectPhotoSizeFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderSelectPhotoSizeFingerprint
+import app.template.patches.telegram.TelegramAndroidImageLocationPhotoFingerprint
+import app.template.patches.telegram.TelegramWebImageLocationPhotoFingerprint
+import app.template.patches.telegram.TelegramAndroidSendMessageParamsTextFactoryFingerprint
+import app.template.patches.telegram.TelegramWebSendMessageParamsTextFactoryFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperCopySendFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperCopySendFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperTextCopyFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperTextCopyFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperPhotoFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperPhotoFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperDocumentFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperDocumentFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperStoryFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperStoryFingerprint
+import app.template.patches.telegram.TelegramAndroidAccountInstanceFactoryFingerprint
+import app.template.patches.telegram.TelegramWebAccountInstanceFactoryFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperInstanceFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperInstanceFingerprint
+import app.template.patches.telegram.TelegramForwardOptionsDefaultFingerprint
+import app.template.patches.telegram.TelegramAndroidChatNoForwardsFingerprint
+import app.template.patches.telegram.TelegramWebChatNoForwardsFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 @Suppress("unused")
@@ -31,6 +77,64 @@ val telegramBypassChannelRestrictionsPatch = patch(
         }
         val isAndroid = androidForward != null
         val forward = requireNotNull(androidForward ?: webForward)
+
+        // Validate every obfuscated API used by MorpheProtectedForward before installing its
+        // reflection bridge. The same fingerprint is reused for Android/Web when the descriptor
+        // is genuinely identical; variant-specific owners and argument types remain separate.
+        val protectedForwardRuntimeMethods = if (isAndroid) listOfNotNull(
+            TelegramMessagesControllerGetInstanceFingerprint.methodOrNull,
+            TelegramAndroidMessagesControllerGetChatFingerprint.methodOrNull,
+            TelegramAndroidMessagesControllerProcessUpdatesFingerprint.methodOrNull,
+            TelegramAndroidAccountInstanceFactoryFingerprint.methodOrNull,
+            TelegramAndroidSendHelperInstanceFingerprint.methodOrNull,
+            TelegramAndroidSendHelperCopySendFingerprint.methodOrNull,
+            TelegramAndroidSendHelperTextCopyFingerprint.methodOrNull,
+            TelegramForwardOptionsDefaultFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderGetInstanceFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderGetMessagePathFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderGetAttachPathFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderGetAttachFileNameFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderIsLoadingFileFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderLoadDocumentFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderLoadPhotoFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderSelectPhotoSizeFingerprint.methodOrNull,
+            TelegramAndroidImageLocationPhotoFingerprint.methodOrNull,
+            TelegramAndroidSendMessageParamsTextFactoryFingerprint.methodOrNull,
+            TelegramAndroidSendHelperPhotoFingerprint.methodOrNull,
+            TelegramAndroidSendHelperDocumentFingerprint.methodOrNull,
+            TelegramAndroidSendHelperStoryFingerprint.methodOrNull,
+            TelegramAndroidMessageObjectOwnerFieldFingerprint.methodOrNull,
+            TelegramAndroidMessageObjectTextFieldFingerprint.methodOrNull,
+            TelegramAndroidChatNoForwardsFingerprint.methodOrNull,
+        ) else listOfNotNull(
+            TelegramMessagesControllerGetInstanceFingerprint.methodOrNull,
+            TelegramWebMessagesControllerGetChatFingerprint.methodOrNull,
+            TelegramWebMessagesControllerProcessUpdatesFingerprint.methodOrNull,
+            TelegramWebAccountInstanceFactoryFingerprint.methodOrNull,
+            TelegramWebSendHelperInstanceFingerprint.methodOrNull,
+            TelegramWebSendHelperCopySendFingerprint.methodOrNull,
+            TelegramWebSendHelperTextCopyFingerprint.methodOrNull,
+            TelegramForwardOptionsDefaultFingerprint.methodOrNull,
+            TelegramWebFileLoaderGetInstanceFingerprint.methodOrNull,
+            TelegramWebFileLoaderGetMessagePathFingerprint.methodOrNull,
+            TelegramWebFileLoaderGetAttachPathFingerprint.methodOrNull,
+            TelegramWebFileLoaderGetAttachFileNameFingerprint.methodOrNull,
+            TelegramWebFileLoaderIsLoadingFileFingerprint.methodOrNull,
+            TelegramWebFileLoaderLoadDocumentFingerprint.methodOrNull,
+            TelegramWebFileLoaderLoadPhotoFingerprint.methodOrNull,
+            TelegramWebFileLoaderSelectPhotoSizeFingerprint.methodOrNull,
+            TelegramWebImageLocationPhotoFingerprint.methodOrNull,
+            TelegramWebSendMessageParamsTextFactoryFingerprint.methodOrNull,
+            TelegramWebSendHelperPhotoFingerprint.methodOrNull,
+            TelegramWebSendHelperDocumentFingerprint.methodOrNull,
+            TelegramWebSendHelperStoryFingerprint.methodOrNull,
+            TelegramWebMessageObjectOwnerFieldFingerprint.methodOrNull,
+            TelegramWebMessageObjectTextFieldFingerprint.methodOrNull,
+            TelegramWebChatNoForwardsFingerprint.methodOrNull,
+        )
+        require(protectedForwardRuntimeMethods.size == 24) {
+            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}/24 required API fingerprints"
+        }
 
         val startup = requireNotNull(TelegramApplicationOnCreateFingerprint.methodOrNull) {
             "Telegram 13.5.0 Application.onCreate()V was not found"
