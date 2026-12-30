@@ -4,8 +4,6 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import org.w3c.dom.Element
 
 /**
@@ -66,7 +64,7 @@ val telegramDisableAnalyticsPatch = patch(
     description = "Writes Firebase Analytics and Crashlytics collection-disable metadata; Telegram 13.5.0 does not bundle either SDK.",
     default = false,
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(telegramPrivacyManifestPatch)
 
     execute {
