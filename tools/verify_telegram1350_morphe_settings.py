@@ -9,7 +9,7 @@ profiles={
 }
 def method(path,sig):
  text=path.read_text()
- match=re.search(r"(?ms)^\\.method [^\\n]* "+re.escape(sig)+r"\\n(.*?)^\\.end method",text)
+ match=re.search(r"(?ms)^\.method [^\n]* "+re.escape(sig)+r"\n(.*?)^\.end method",text)
  assert match,(path,sig)
  return match.group(1)
 
@@ -18,10 +18,10 @@ for app,p in profiles.items():
  profile=method(base/p["profile"],"createView(Landroid/content/Context;)Landroid/view/View;")
  assert f"getUserConfig(){p['config']}" in profile and f"{p['config']}->n:J" in profile,(app,"ProfileActivity UserConfig client id")
  builder=method(base/("classes2/j8a.smali" if app=="android" else "classes2/g9a.smali"),f"{p['builder']}(Ljava/util/ArrayList;)V")
- builder=re.sub(r"(?m)^\\s*\\.line .*$","",builder)
+ builder=re.sub(r"(?m)^\s*\.line .*$","",builder)
  assert builder.count(f"{p['factory']}->i(IIIILjava/lang/CharSequence;Ljava/lang/CharSequence;Ljava/lang/CharSequence;)")==24
  assert ".registers 26" in builder and "move-object/from16 v1, p1" in builder
- assert re.search(r"const/4 v13, 0x1\\s+const v14, -0xe35a13\\s+const v15, -0xeb771f\\s+const v16, 0x[0-9a-f]+\\s+invoke-static/range \\{v13 \\.\\. v19\\}",builder)
+ assert re.search(r"const/4 v13, 0x1\s+const v14, -0xe35a13\s+const v15, -0xeb771f\s+const v16, 0x[0-9a-f]+\s+invoke-static/range \{v13 \.\. v19\}",builder)
  click=method(base/("classes2/j8a.smali" if app=="android" else "classes2/g9a.smali"),f"q0({p['item']})V")
  assert ".registers 8" in click and f"{p['item']}->d:I" in click
  assert 'const-string v0, "settings"' in click and "packed-switch" in click
