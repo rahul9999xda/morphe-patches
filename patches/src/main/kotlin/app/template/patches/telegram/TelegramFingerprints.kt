@@ -752,3 +752,38 @@ val Telegram1350FileLoadOperationUpdateParamsWebFingerprint = Fingerprint(
         fieldAccess(definingClass = "Lb94;", name = "j0", type = "I", opcode = Opcode.IPUT),
     ),
 )
+
+
+// Telegram / Telegram Web 13.5.0 Stories read-receipt sender (builds 74941 / 74949).
+// X() updates local max_read_id and notification state, then sends stories.readStories.
+// Keep Android and Web peer-model descriptors separate.
+val Telegram1350StoriesReadReceiptAndroidFingerprint = Fingerprint(
+    definingClass = "Lb2b;", name = "X", returnType = "Z",
+    parameters = listOf(
+        "Li6c;",
+        "Lorg/telegram/tgnet/tl/TL_stories\\$StoryItem;",
+        "Z",
+    ),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
+val Telegram1350StoriesReadReceiptWebFingerprint = Fingerprint(
+    definingClass = "Lu2b;", name = "X", returnType = "Z",
+    parameters = listOf(
+        "Lf7c;",
+        "Lorg/telegram/tgnet/tl/TL_stories\\$StoryItem;",
+        "Z",
+    ),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
