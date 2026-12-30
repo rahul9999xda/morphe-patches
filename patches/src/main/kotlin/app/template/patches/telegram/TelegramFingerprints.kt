@@ -955,3 +955,32 @@ val Telegram1350ScreenshotWebFingerprint = Fingerprint(
         ),
     ),
 )
+
+
+// Telegram / Telegram Web 13.5.0 pull-to-switch completion handler.
+// M4() builds the navigation Bundle with "pulled", dialog_filter_id and
+// dialog_folder_id; its callers are the pull gesture completion paths.
+val Telegram1350ChannelSwitchCompletionAndroidFingerprint = Fingerprint(
+    definingClass = "Lori1;", name = "M4", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        string("pulled"),
+        string("dialog_filter_id"),
+        string("dialog_folder_id"),
+        methodCall(
+            definingClass = "Landroid/os/BaseBundle;", name = "putBoolean", returnType = "V",
+            parameters = listOf("Ljava/lang/String;", "Z"),
+        ),
+    ),
+)
+val Telegram1350ChannelSwitchCompletionWebFingerprint = Fingerprint(
+    definingClass = "Lpr1;", name = "M4", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        string("pulled"),
+        string("dialog_filter_id"),
+        string("dialog_folder_id"),
+        methodCall(
+            definingClass = "Landroid/os/BaseBundle;", name = "putBoolean", returnType = "V",
+            parameters = listOf("Ljava/lang/String;", "Z"),
+        ),
+    ),
+)
