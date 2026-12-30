@@ -879,3 +879,17 @@ val Telegram1350DocumentIsMusicWebFingerprint = Fingerprint(
         ),
     ),
 )
+
+
+// Telegram / Telegram Web 13.5.0 Chat no-forwards predicate.
+// Both R8 profiles use MessagesController.q2(Chat)Z; only the Chat descriptor differs.
+val Telegram1350ChatNoForwardsAndroidFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "q2", returnType = "Z",
+    parameters = listOf("Lnib;"),
+    filters = listOf(fieldAccess(definingClass = "Lnib;", name = "noforwards", type = "Z", opcode = Opcode.IGET_BOOLEAN)),
+)
+val Telegram1350ChatNoForwardsWebFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "q2", returnType = "Z",
+    parameters = listOf("Lkjb;"),
+    filters = listOf(fieldAccess(definingClass = "Lkjb;", name = "noforwards", type = "Z", opcode = Opcode.IGET_BOOLEAN)),
+)
