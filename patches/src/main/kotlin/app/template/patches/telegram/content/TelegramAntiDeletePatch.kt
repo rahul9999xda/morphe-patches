@@ -44,36 +44,25 @@ val telegramAntiDeletePatch = patch(
             "Expected exactly one Telegram 13.5.0 Android/Web delete-map profile; Android=${androidDeleteMapProfile != null}, Web=${webDeleteMapProfile != null}"
         }
         val isAndroidProfile = androidDeleteMapProfile != null
-        val current1350UpdateMethod = requireNotNull(TelegramProcessUpdateArrayFingerprint.methodOrNull) {
+        val currentUpdateMethod = requireNotNull(TelegramProcessUpdateArrayFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 shared MessagesController.e4 update-array dispatcher"
         }
-        require(current1350UpdateMethod.definingClass == "Lra7;") {
-            "Unexpected Telegram 13.5.0 update-array owner: ${current1350UpdateMethod.definingClass}"
+        require(currentUpdateMethod.definingClass == "Lra7;") {
+            "Unexpected Telegram 13.5.0 update-array owner: ${currentUpdateMethod.definingClass}"
         }
 
 
-            // In Telegram/Web 13.2.2 (Android build 73031 / Web build 73039), and,
-            // the old deleteMessagesByPush entry point is folded into the independently fingerprinted update-array
-            // dispatcher (N3 for Telegram/Web). Do not suppress the whole update
-            // (which would stall pts); suppress only the two message-id list appends
-            // for TL_updateDeleteMessages and TL_updateDeleteChannelMessages.
-            // Scheduled, ephemeral and group-call delete updates remain untouched.
-            // Locally initiated deletion uses separate callbacks: Android/Web
-            // MessagesController wp/sp.b0 -> MessagesStorage is/ds.P0. This hook only removes remote update IDs
-            // from N3/Bh and does not patch those callbacks.
-            // A deletion initiated on another device for an
-            // outgoing message is not distinguishable from a peer deletion in the
-            // TL_updateDelete* payload (IDs only), so author-aware filtering for that
-            // cross-device case is deliberately not claimed.
-            // Restore the independently proven Web 13.2.2 private-chat storage guard
-            // from telegram-web-antidelete-repair.zip. Keep this separate from push
-            // notification handling: do not replace or bypass the update-array logic.
-            // Keep the previously audited Web-only storage guard. Do not add a
-            // new Android P0 early-return hook based only on a matching signature:
-            // P0 is a shared storage method and its other callers have not been
-            // exhaustively proven. The Android remote-delete update-array and push
-            // suppression hooks below remain the targeted Anti-Delete implementation.
-            val instructions = requireNotNull(current1350UpdateMethod.implementation) {
+            // Telegram 13.5.0 routes cloud remote-delete updates through the shared
+            // MessagesController.e4 update-array dispatcher. Do not suppress the whole
+            // update, because that would stall pts processing. Remove only the message-ID
+            // appends for TL_updateDeleteMessages and TL_updateDeleteChannelMessages.
+            // Scheduled, ephemeral and group-call deletion updates remain untouched.
+            // Locally initiated deletion callbacks are separate and are intentionally not
+            // patched here; this patch is limited to peer-originated cloud/push delete paths.
+            // Push MESSAGE_DELETED payloads are handled separately below, and secret-chat
+            // remote deletes use their own pending-random-ID queue.
+
+            val instructions = requireNotNull(currentUpdateMethod.implementation) {
                 "R8 MessagesController update-array method has no implementation"
             }.instructions.toList()
             val expectedDeleteFields = if (isAndroidProfile) setOf("Ldic;", "Laic;") else setOf("Lbjc;", "Lyic;")
@@ -193,7 +182,7 @@ val telegramAntiDeletePatch = patch(
                         "Delete-map helper/remover class mismatch: expected ${expectedMapClass}, found ${removeMethod.definingClass}"
                     }
                 }
-                current1350UpdateMethod.addInstructions(
+                currentUpdateMethod.addInstructions(
                     removalIndex,
                     "invoke-virtual {${registers.joinToString(", ") { "v$it" }}}, ${removeMethod.definingClass}->${removeMethod.name}(J)V",
                 )
@@ -254,7 +243,7 @@ val telegramAntiDeletePatch = patch(
 
             val storageDeleteIndexes = pushInstructions.indices.filter { index ->
                 val reference = (pushInstructions[index] as? ReferenceInstruction)?.reference as? MethodReference
-                reference?.definingClass == current1350UpdateMethod.definingClass &&
+                reference?.definingClass == currentUpdateMethod.definingClass &&
                     reference.name == "a0" &&
                     reference.parameterTypes == listOf("J", "J", "Ljava/util/ArrayList;") &&
                     reference.returnType == "V"
@@ -293,7 +282,7 @@ val telegramAntiDeletePatch = patch(
             }
             require(verifiedStorageInstructions.none { instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                reference?.definingClass == current1350UpdateMethod.definingClass &&
+                reference?.definingClass == currentUpdateMethod.definingClass &&
                     reference.name == "a0" &&
                     reference.parameterTypes == listOf("J", "J", "Ljava/util/ArrayList;") &&
                     reference.returnType == "V"
