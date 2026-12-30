@@ -54,12 +54,19 @@ val telegramAntiDisappearingMediaPatch = patch(
                 is RegisterRangeInstruction -> instruction.startRegister.takeIf { instruction.registerCount > 0 }
                 else -> null
             }
+            val clearInstruction = instructions.getOrNull(index + 1)
+            val clearField = (clearInstruction as? ReferenceInstruction)?.reference as? FieldReference
+            val clearRegisters = clearInstruction as? TwoRegisterInstruction
             reference?.definingClass == "Ljava/lang/Runnable;" &&
                 reference.name == "run" && reference.parameterTypes.isEmpty() &&
-                reference.returnType == "V" && index > callbackRead && receiver == 1
+                reference.returnType == "V" && index > callbackRead && receiver == 1 &&
+                clearInstruction?.opcode == Opcode.IPUT_OBJECT &&
+                clearField?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
+                clearField.name == "q0" && clearField.type == "Ljava/lang/Runnable;" &&
+                clearRegisters?.registerB == 0
         }
         require(runIndexes.size == 1) {
-            "Expected exactly one Runnable.run() for SecretMediaViewer.q0, found ${runIndexes.size}"
+            "Expected exactly one Runnable.run() followed by q0 reset for SecretMediaViewer.q0, found ${runIndexes.size}"
         }
         closeMethod.replaceInstruction(
             runIndexes.single(),
