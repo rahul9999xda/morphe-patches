@@ -8,53 +8,14 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.telegram.Telegram1350BuildVarsAndroidStaticInitializerFingerprint
+import app.template.patches.telegram.Telegram1350BuildVarsWebStaticInitializerFingerprint
+import app.template.patches.telegram.Telegram1350BuildVarsApiIdReadAndroidFingerprint
+import app.template.patches.telegram.Telegram1350BuildVarsApiIdReadWebFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-
-private val Telegram1350BuildVarsAndroidStaticInitializerFingerprint = Fingerprint(
-    definingClass = "Lvy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
-    custom = { method, _ ->
-        val instructions = method.implementation?.instructions?.toList().orEmpty()
-        instructions.any { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lvy0;" &&
-                field.name == "d" && field.type == "B"
-        } && instructions.any { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lvy0;" &&
-                field.name == "e" && field.type == "Ljava/lang/String;"
-        } && instructions.any { instruction ->
-            val string = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
-            string?.string == "13.4.6"
-        }
-    },
-)
-private val Telegram1350BuildVarsWebStaticInitializerFingerprint = Fingerprint(
-    definingClass = "Luy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
-    custom = { method, _ ->
-        val instructions = method.implementation?.instructions?.toList().orEmpty()
-        instructions.any { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Luy0;" &&
-                field.name == "d" && field.type == "B"
-        } && instructions.any { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Luy0;" &&
-                field.name == "e" && field.type == "Ljava/lang/String;"
-        } && instructions.any { instruction ->
-            val string = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
-            string?.string == "13.4.6"
-        }
-    },
-)
-private val Telegram1350BuildVarsApiIdReadAndroidFingerprint = Fingerprint(
-    filters = listOf(fieldAccess(definingClass = "Lvy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
-)
-private val Telegram1350BuildVarsApiIdReadWebFingerprint = Fingerprint(
-    filters = listOf(fieldAccess(definingClass = "Luy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
-)
 
 @Suppress("unused")
 val telegramRegisteredApiCredentialsPatch = patch(
