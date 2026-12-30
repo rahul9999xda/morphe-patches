@@ -4,8 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1346DocumentIsMusicAndroidFingerprint
-import app.template.patches.telegram.Telegram1346DocumentIsMusicWebFingerprint
+import app.template.patches.telegram.Telegram1350DocumentIsMusicAndroidFingerprint
+import app.template.patches.telegram.Telegram1350DocumentIsMusicWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 /**
@@ -18,27 +18,29 @@ val telegramVoiceToMusicPatch = patch(
     description = "Plays voice notes through the music-player path while preserving Raise-to-Listen.",
     default = true,
 ) {
-    compatibleWith(
-        TELEGRAM_COMPATIBILITY,
-        TELEGRAM_WEB_COMPATIBILITY,
-    )
-
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val currentDocumentClassifier = requireNotNull(
-            Telegram1346DocumentIsMusicAndroidFingerprint.methodOrNull
-                ?: Telegram1346DocumentIsMusicWebFingerprint.methodOrNull
-        ) {
-            "Missing Telegram 13.4.6 Document.isMusic() classifier"
+        val methods = listOf(
+            Telegram1350DocumentIsMusicAndroidFingerprint.methodOrNull,
+            Telegram1350DocumentIsMusicWebFingerprint.methodOrNull,
+        ).filterNotNull().distinct()
+        require(methods.size == 1) {
+            "Expected exactly one Telegram 13.5.0 Document.isMusic(Document)Z classifier, found ${methods.size}"
         }
-        // Keep the original classifier as the fall-through; voice notes take the music path.
-        require(currentDocumentClassifier.implementation!!.registerCount >= 6) {
-            "Telegram 13.4.6 document classifier has insufficient scratch registers"
+        val method = methods.single()
+        requireNotNull(method.implementation) {
+            "Telegram 13.5.0 Document.isMusic classifier has no implementation"
         }
-        currentDocumentClassifier.addInstructions(0, """
+        require(method.implementation!!.registerCount >= 6) {
+            "Telegram 13.5.0 document classifier has insufficient scratch registers"
+        }
+        // Voice-note audio attributes take the music path. The stock classifier
+        // remains the fall-through for every other document and MIME type.
+        method.addInstructions(0, """
             if-eqz p0, :morphe_voice_music_original
-            iget-object v0, p0, Lorg/telegram/tgnet/TLRPC${'$'}Document;->attributes:Ljava/util/ArrayList;
+            iget-object v0, p0, Lorg/telegram/tgnet/TLRPC$Document;->attributes:Ljava/util/ArrayList;
             if-eqz v0, :morphe_voice_music_original
             const/4 v1, 0x0
             :morphe_voice_music_loop
@@ -47,9 +49,9 @@ val telegramVoiceToMusicPatch = patch(
             if-ge v1, v2, :morphe_voice_music_original
             invoke-virtual {v0, v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
             move-result-object v2
-            instance-of v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}TL_documentAttributeAudio;
+            instance-of v3, v2, Lorg/telegram/tgnet/TLRPC$TL_documentAttributeAudio;
             if-eqz v3, :morphe_voice_music_next
-            iget-boolean v3, v2, Lorg/telegram/tgnet/TLRPC${'$'}DocumentAttribute;->voice:Z
+            iget-boolean v3, v2, Lorg/telegram/tgnet/TLRPC$DocumentAttribute;->voice:Z
             if-eqz v3, :morphe_voice_music_original
             const/4 v0, 0x1
             return v0
@@ -58,6 +60,6 @@ val telegramVoiceToMusicPatch = patch(
             goto :morphe_voice_music_loop
             :morphe_voice_music_original
             nop
-        """)
+        """.trimIndent())
     }
 }

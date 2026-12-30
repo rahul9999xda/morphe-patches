@@ -854,3 +854,28 @@ val Telegram1350GetSponsoredMessagesFingerprint = Fingerprint(
         ),
     ),
 )
+
+
+// Telegram / Telegram Web 13.5.0 Document.isMusic(Document) classifier.
+// W3(Document) returns false for voice-note audio attributes and retains the
+// stock MIME/attribute classifier for all other documents.
+val Telegram1350DocumentIsMusicAndroidFingerprint = Fingerprint(
+    definingClass = "Lg27;", name = "W3", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\\$Document;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lorg/telegram/tgnet/TLRPC\\$DocumentAttribute;",
+            name = "voice", type = "Z", opcode = Opcode.IGET_BOOLEAN,
+        ),
+    ),
+)
+val Telegram1350DocumentIsMusicWebFingerprint = Fingerprint(
+    definingClass = "Lh27;", name = "W3", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC\\$Document;"),
+    filters = listOf(
+        fieldAccess(
+            definingClass = "Lorg/telegram/tgnet/TLRPC\\$DocumentAttribute;",
+            name = "voice", type = "Z", opcode = Opcode.IGET_BOOLEAN,
+        ),
+    ),
+)
