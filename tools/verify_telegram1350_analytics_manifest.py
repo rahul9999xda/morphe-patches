@@ -16,7 +16,7 @@ for key in required:
 for app in ("android", "web"):
     smali = root / app
     assert smali.is_dir(), ("missing disassembly", app)
-    text = "\n".join(p.read_text(errors="ignore") for p in smali.glob("classes*/*.smali"))
+    text = "\n".join(p.read_text(errors="ignore") for p in smali.rglob("*.smali"))
     for sdk in ("Lcom/google/firebase/analytics/", "Lcom/google/firebase/crashlytics/"):
         assert sdk not in text, (app, "unexpected bundled SDK class", sdk)
     print(f"PASS {app}: no bundled Firebase Analytics/Crashlytics classes; metadata patch remains manifest-only")
