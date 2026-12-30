@@ -5,7 +5,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350GetSponsoredMessagesFingerprint
+import app.template.patches.telegram.TelegramGetSponsoredMessagesFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -28,7 +28,7 @@ val telegramRemoveAdsPatch = patch(
 
     execute {
         val getSponsoredMessages = requireNotNull(
-            Telegram1350GetSponsoredMessagesFingerprint.methodOrNull,
+            TelegramGetSponsoredMessagesFingerprint.methodOrNull,
         ) { "Missing Telegram 13.5.0 MessagesController.getSponsoredMessages(J) cache loader" }
         val instructions = requireNotNull(getSponsoredMessages.implementation) {
             "Telegram 13.5.0 sponsored-message cache loader has no implementation"

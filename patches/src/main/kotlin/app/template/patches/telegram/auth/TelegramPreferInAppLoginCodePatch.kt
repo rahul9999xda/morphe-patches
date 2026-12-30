@@ -5,8 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350LoginCodeSettingsAndroidFingerprint
-import app.template.patches.telegram.Telegram1350LoginCodeSettingsWebFingerprint
+import app.template.patches.telegram.TelegramAndroidLoginCodeSettingsFingerprint
+import app.template.patches.telegram.TelegramWebLoginCodeSettingsFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -25,8 +25,8 @@ val telegramPreferInAppLoginCodePatch = patch(
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
 
     execute {
-        val androidMethod = Telegram1350LoginCodeSettingsAndroidFingerprint.methodOrNull
-        val webMethod = Telegram1350LoginCodeSettingsWebFingerprint.methodOrNull
+        val androidMethod = TelegramAndroidLoginCodeSettingsFingerprint.methodOrNull
+        val webMethod = TelegramWebLoginCodeSettingsFingerprint.methodOrNull
         val matched = listOfNotNull(androidMethod, webMethod)
         if (matched.size != 1) {
             throw PatchException(

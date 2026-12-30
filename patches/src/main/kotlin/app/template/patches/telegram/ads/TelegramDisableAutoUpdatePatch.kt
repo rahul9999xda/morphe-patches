@@ -6,9 +6,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350AppUpdateRequestAndroidFingerprint
-import app.template.patches.telegram.Telegram1350AppUpdateRequestWebFingerprint
-import app.template.patches.telegram.Telegram1350CheckPromoInfoInternalFingerprint
+import app.template.patches.telegram.TelegramAndroidAppUpdateRequestFingerprint
+import app.template.patches.telegram.TelegramWebAppUpdateRequestFingerprint
+import app.template.patches.telegram.TelegramCheckPromoInfoInternalFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -55,8 +55,8 @@ val telegramDisableAutoUpdatePatch = patch(
 
     execute {
         val requestMethods = listOf(
-            Telegram1350AppUpdateRequestAndroidFingerprint.methodOrNull,
-            Telegram1350AppUpdateRequestWebFingerprint.methodOrNull,
+            TelegramAndroidAppUpdateRequestFingerprint.methodOrNull,
+            TelegramWebAppUpdateRequestFingerprint.methodOrNull,
         ).filterNotNull().distinct()
         require(requestMethods.size == 1) {
             "Expected exactly one Telegram 13.5.0 app-update dispatcher, found ${requestMethods.size}"
@@ -79,7 +79,7 @@ val telegramDisableAutoUpdatePatch = patch(
             "Telegram 13.5.0 update request suppression changed instruction width"
         }
 
-        val promo = requireNotNull(Telegram1350CheckPromoInfoInternalFingerprint.methodOrNull) {
+        val promo = requireNotNull(TelegramCheckPromoInfoInternalFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 checkPromoInfoInternal(Z)V"
         }
         promo.addInstructions(0, "return-void")
