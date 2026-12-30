@@ -4,7 +4,7 @@ import re,sys
 root=Path(sys.argv[1])
 for app,rel in (("android","classes2/g27.smali"),("web","classes2/h27.smali")):
  s=(root/app/rel).read_text()
- m=re.search(r"(?ms)^\\.method public static W3\\(Lorg/telegram/tgnet/TLRPC\\$Document;\\)Z\\n(.*?)^\\.end method",s)
+ m=re.search(r"(?ms)^\.method public static W3\(Lorg/telegram/tgnet/TLRPC\$Document;\)Z\n(.*?)^\.end method",s)
  assert m,(app,"W3(Document)Z")
  b=m.group(1)
  assert "TL_documentAttributeAudio" in b and "DocumentAttribute;->voice:Z" in b
