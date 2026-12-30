@@ -5,6 +5,10 @@ import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.TelegramSecretMediaViewerCloseFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectTimedMediaClassifierFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectTimedMediaClassifierFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectDialogIdFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectDialogIdFingerprint
 import app.template.patches.telegram.TelegramAndroidTimedMediaStorageFingerprint
 import app.template.patches.telegram.TelegramWebTimedMediaStorageFingerprint
 import com.android.tools.smali.dexlib2.Opcode
@@ -78,6 +82,27 @@ val telegramAntiDisappearingMediaPatch = patch(
         require((androidStorage != null).xor(webStorage != null)) {
             "Expected exactly one Telegram 13.5.0 timed-media storage cleanup runnable; Android=${androidStorage != null}, Web=${webStorage != null}"
         }
+        val messageClassifier = if (androidStorage != null)
+            TelegramAndroidMessageObjectTimedMediaClassifierFingerprint.methodOrNull
+        else TelegramWebMessageObjectTimedMediaClassifierFingerprint.methodOrNull
+        val messageDialogId = if (androidStorage != null)
+            TelegramAndroidMessageObjectDialogIdFingerprint.methodOrNull
+        else TelegramWebMessageObjectDialogIdFingerprint.methodOrNull
+        requireNotNull(messageClassifier) {
+            "Missing Telegram 13.5.0 MessageObject.g6(Message) timed-media classifier"
+        }.also { method ->
+            require(method.accessFlags and 0x8 != 0) {
+                "Telegram 13.5.0 MessageObject.g6(Message) must be static"
+            }
+        }
+        requireNotNull(messageDialogId) {
+            "Missing Telegram 13.5.0 MessageObject.E0(Message) dialog-id resolver"
+        }.also { method ->
+            require(method.accessFlags and 0x8 != 0) {
+                "Telegram 13.5.0 MessageObject.E0(Message) must be static"
+            }
+        }
+
         installTelegramTimedMediaRetentionHooks(androidStorage != null)
     }
 }
