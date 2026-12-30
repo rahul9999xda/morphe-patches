@@ -988,8 +988,10 @@ public final class MorpheProtectedForward {
             if (source >= 0) return false;
             Object chat = findMethod(controller.getClass(), "y1", 1, false).invoke(controller, Math.abs(source));
             if (chat == null) return false;
-            Method check = findMethod(controller.getClass(), "q2", 1, false);
-            return Boolean.TRUE.equals(check.invoke(controller, chat));
+            // Read the source Chat's noforwards flag directly. The patch intentionally
+            // gates MessagesController.q2() behind isStockQuery(), so calling q2 here
+            // would always report false outside Telegram's own stock-forwardability query.
+            return Boolean.TRUE.equals(field(chat, "noforwards"));
         } catch (Throwable failure) {
             Log.e(TAG, "Protected restriction check", failure);
             return false;
