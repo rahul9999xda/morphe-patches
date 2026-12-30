@@ -2,8 +2,8 @@ package app.template.patches.telegram.content
 
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import app.template.patches.shared.Constants.TELEGRAM_1350_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1350_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1350FileLoadOperationUpdateParamsAndroidFingerprint
 import app.template.patches.telegram.Telegram1350FileLoadOperationUpdateParamsWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
@@ -16,7 +16,7 @@ val telegramDownloadBoostPatch = patch(
     name = "Download speed boost",
     description = "Raises eligible download chunk size to 1 MB and concurrent parts to 12 while preserving Telegram's small-chunk retry paths.",
 ) {
-    compatibleWith(TELEGRAM_1350_COMPATIBILITY, TELEGRAM_WEB_1350_COMPATIBILITY)
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(telegramSpoofDependency())
 
     execute {

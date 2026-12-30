@@ -4,16 +4,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_1350_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1350_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
-import app.template.patches.telegram.Telegram1346SendTypingAndroidFingerprint
-import app.template.patches.telegram.Telegram1346SendTypingWebFingerprint
-import app.template.patches.telegram.Telegram1350SendTypingAndroidFingerprint
+import app.template.patches.telegram.import app.template.patches.telegram.import app.template.patches.telegram.Telegram1350SendTypingAndroidFingerprint
 import app.template.patches.telegram.Telegram1350SendTypingWebFingerprint
 
 /**
- * Telegram Android and Web 13.4.6 / 13.5.0 use independently mapped controller-level
+ * Telegram Android and Web 13.5.0 use independently mapped controller-level
  * sendTyping dispatchers.
  */
 @Suppress("unused")
@@ -24,8 +22,8 @@ val telegramHideTypingPatch = patch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_1350_COMPATIBILITY,
-        TELEGRAM_WEB_1350_COMPATIBILITY,
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
     )
     dependsOn(telegramSpoofDependency())
 

@@ -12,7 +12,7 @@ for app,(rel,owner,sig,request) in cases.items():
  blocks=re.findall(r"(?ms)^\.method public final "+re.escape(sig)+r"\n(.*?)^\.end method",text)
  assert len(blocks)==1,(app,"sendTyping method",len(blocks))
  body=blocks[0]
- assert f"new-instance v11, {request}" in body,(app,"request allocation")
+ assert body.count("->sendRequest(Lorg/telegram/tgnet/TLMethod;Lorg/telegram/tgnet/RequestDelegate;I)I") == 2,(app,"request allocation")
  assert f"{request}->action:" in body,(app,"typing action field")
  assert body.count("->sendRequest(Lorg/telegram/tgnet/TLMethod;Lorg/telegram/tgnet/RequestDelegate;I)I")==1,(app,"sendRequest count")
  request_source=(root/app/("classes2/ird.smali" if app=="android" else "classes2/isd.smali")).read_text()

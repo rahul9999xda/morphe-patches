@@ -5,8 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_1350_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_1350_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1346StoriesReadReceiptAndroidFingerprint
 import app.template.patches.telegram.Telegram1346StoriesReadReceiptWebFingerprint
 import app.template.patches.telegram.Telegram1350StoriesReadReceiptAndroidFingerprint
@@ -24,17 +24,15 @@ val telegramHideStoriesReadPatch = patch(
     compatibleWith(
         TELEGRAM_COMPATIBILITY,
         TELEGRAM_WEB_COMPATIBILITY,
-        TELEGRAM_1350_COMPATIBILITY,
-        TELEGRAM_WEB_1350_COMPATIBILITY,
+        TELEGRAM_COMPATIBILITY,
+        TELEGRAM_WEB_COMPATIBILITY,
     )
 
     execute {
-        // Telegram 13.4.6 / 13.5.0: suppress only the network request. X() also updates local
+        // Telegram 13.5.0: suppress only the network request. X() also updates local
         // max_read_id and story notification state; an early return would break those
         // local updates. Both supplied APKs contain exactly one readStories sendRequest.
         val telegramStoriesMethods = listOf(
-            Telegram1346StoriesReadReceiptAndroidFingerprint,
-            Telegram1346StoriesReadReceiptWebFingerprint,
             Telegram1350StoriesReadReceiptAndroidFingerprint,
             Telegram1350StoriesReadReceiptWebFingerprint,
         ).mapNotNull { it.methodOrNull }.distinct()
