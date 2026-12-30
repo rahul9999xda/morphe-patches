@@ -77,6 +77,7 @@ val telegramAntiDeletePatch = patch(
             val instructions = requireNotNull(current1350UpdateMethod.implementation) {
                 "R8 MessagesController update-array method has no implementation"
             }.instructions.toList()
+            val expectedDeleteFields = if (isAndroidProfile) setOf("Ldic;", "Laic;") else setOf("Lbjc;", "Lyic;")
             val deleteAppendIndexes = instructions.indices.filter { index ->
                 if (index == 0) return@filter false
                 val invoke = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
@@ -87,10 +88,8 @@ val telegramAntiDeletePatch = patch(
                 ) return@filter false
                 val field = (instructions[index - 1] as? ReferenceInstruction)?.reference as? FieldReference
                 field?.name == "messages" && field.type == "Ljava/util/ArrayList;" &&
-                    (field.definingClass == "Lorg/telegram/tgnet/tl/TL_update\$TL_updateDeleteMessages;" ||
-                        field.definingClass == "Lorg/telegram/tgnet/tl/TL_update\$TL_updateDeleteChannelMessages;")
+                    field.definingClass in expectedDeleteFields
             }
-            val expectedDeleteFields = if (isAndroidProfile) setOf("Ldic;", "Laic;") else setOf("Lbjc;", "Lyic;")
             val matchedDeleteFields = deleteAppendIndexes.mapNotNull { index ->
                 ((instructions[index - 1] as? ReferenceInstruction)?.reference as? FieldReference)
                     ?.definingClass
@@ -368,7 +367,7 @@ val telegramAntiDeletePatch = patch(
             if (isAndroidProfile) Telegram1350SecretChatDeleteQueueAndroidFingerprint.methodOrNull
             else Telegram1350SecretChatDeleteQueueWebFingerprint.methodOrNull,
         )
-        require(secretDeleteQueueMethods.size <= 1) {
+        require(secretDeleteQueueMethods.size == 1) {
             "Multiple Telegram 13.5.0 SecretChatHelper delete queues matched; refusing an ambiguous Anti-Delete hook"
         }
         secretDeleteQueueMethods.singleOrNull()?.let { method ->
