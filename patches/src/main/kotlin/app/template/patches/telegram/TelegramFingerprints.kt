@@ -924,3 +924,34 @@ val Telegram1350CheckPromoInfoInternalFingerprint = Fingerprint(
     parameters = listOf("Z"),
     filters = listOf(string("nextPromoInfoCheckTime")),
 )
+
+
+// Telegram / Telegram Web 13.5.0 screenshot-notification sender.
+// j0 creates messages.sendScreenshotNotification and passes it to the per-profile
+// send helper. The helper invocation is isolated by its exact typed signature.
+val Telegram1350ScreenshotAndroidFingerprint = Fingerprint(
+    definingClass = "Li5a;", name = "j0", returnType = "Z",
+    parameters = listOf("J", "Lg27;", "Z"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Li5a;", name = "M", returnType = "V",
+            parameters = listOf(
+                "Lorg/telegram/tgnet/TLMethod;", "Lg27;", "Ljava/lang/String;",
+                "Lv4a;", "Ljava/lang/Object;", "Ljava/util/HashMap;", "Z",
+            ),
+        ),
+    ),
+)
+val Telegram1350ScreenshotWebFingerprint = Fingerprint(
+    definingClass = "Lh6a;", name = "j0", returnType = "Z",
+    parameters = listOf("J", "Lh27;", "Z"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lh6a;", name = "M", returnType = "V",
+            parameters = listOf(
+                "Lorg/telegram/tgnet/TLMethod;", "Lh27;", "Ljava/lang/String;",
+                "Ls5a;", "Ljava/lang/Object;", "Ljava/util/HashMap;", "Z",
+            ),
+        ),
+    ),
+)
