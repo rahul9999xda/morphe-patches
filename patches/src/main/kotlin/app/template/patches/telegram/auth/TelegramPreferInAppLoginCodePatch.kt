@@ -13,26 +13,26 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.NarrowLiteralInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
-private const val CODE_SETTINGS = "Lorg/telegram/tgnet/TLRPC\$TL_codeSettings;"
+private const val CODE_SETTINGS = ""
 private const val ALLOW_FIREBASE = "allow_firebase"
 private const val LOGOUT_TOKENS = "logout_tokens"
 
-private val Telegram1346LoginCodeSettingsAndroidFingerprint = Fingerprint(
+private val Telegram1350LoginCodeSettingsAndroidFingerprint = Fingerprint(
     definingClass = "Lmd6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
     custom = { method, _ ->
         val instructions = method.implementation?.instructions?.toList().orEmpty()
         val firebaseWrites = instructions.count { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
             instruction.opcode == Opcode.IPUT_BOOLEAN &&
-                field?.definingClass == CODE_SETTINGS && field.name == ALLOW_FIREBASE && field.type == "Z"
+                field?.name == ALLOW_FIREBASE && field.type == "Z"
         }
         firebaseWrites == 2 && instructions.any { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            field?.definingClass == CODE_SETTINGS && field.name == LOGOUT_TOKENS
+            field?.name == LOGOUT_TOKENS
         }
     },
 )
-private val Telegram1346LoginCodeSettingsWebFingerprint = Fingerprint(
+private val Telegram1350LoginCodeSettingsWebFingerprint = Fingerprint(
     definingClass = "Lrd6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
     custom = { method, _ ->
         val instructions = method.implementation?.instructions?.toList().orEmpty()
@@ -49,7 +49,7 @@ private val Telegram1346LoginCodeSettingsWebFingerprint = Fingerprint(
 )
 
 /**
- * Telegram 13.4.6: Lmd6;->h(String) / Lrd6;->h(String) builds the initial auth.sendCode CodeSettings.
+ * Telegram 13.5.0: Lmd6;->h(String) / Lrd6;->h(String) builds the initial auth.sendCode CodeSettings.
  * Its stock logic sets allow_firebase from Google Play Services availability and
  * may clear it for other conditions. We replace only the value register used by the
  * first allow_firebase write with a known zero register. The original hasServices()
@@ -66,13 +66,13 @@ val telegramPreferInAppLoginCodePatch = patch(
     )
 
     execute {
-        val android1346 = Telegram1346LoginCodeSettingsAndroidFingerprint.methodOrNull
-        val web1346 = Telegram1346LoginCodeSettingsWebFingerprint.methodOrNull
+        val android1346 = Telegram1350LoginCodeSettingsAndroidFingerprint.methodOrNull
+        val web1346 = Telegram1350LoginCodeSettingsWebFingerprint.methodOrNull
         val matched = listOfNotNull(android1346, web1346)
         if (matched.size != 1) {
-            throw PatchException("Expected exactly one Telegram 13.4.6 login CodeSettings fingerprint; found Android=${android1346 != null}, Web=${web1346 != null}.")
+            throw PatchException("Expected exactly one Telegram 13.5.0 login CodeSettings fingerprint; found Android=${android1346 != null}, Web=${web1346 != null}.")
         }
-        val target = if (android1346 != null) "Telegram 13.4.6" else "Telegram Web 13.4.6"
+        val target = if (android1346 != null) "Telegram 13.5.0" else "Telegram Web 13.4.6"
         val zeroRegister = 8
         val method = matched.single()
         val instructions = method.implementation?.instructions?.toList()
@@ -91,6 +91,7 @@ val telegramPreferInAppLoginCodePatch = patch(
         val firebaseInstruction = instructions[firstFirebaseWrite] as? TwoRegisterInstruction
             ?: throw PatchException("Unexpected $target allow_firebase instruction format.")
         val settingsRegister = firebaseInstruction.registerB
+        val settingsType = ((instructions[firstFirebaseWrite] as ReferenceInstruction).reference as FieldReference).definingClass
         val zeroInitialized = instructions.take(firstFirebaseWrite).any { instruction ->
             instruction.opcode == Opcode.CONST_4 &&
                 (instruction as? OneRegisterInstruction)?.registerA == zeroRegister &&
@@ -104,7 +105,7 @@ val telegramPreferInAppLoginCodePatch = patch(
         }
         method.replaceInstruction(
             firstFirebaseWrite,
-            "iput-boolean v$zeroRegister, v$settingsRegister, $CODE_SETTINGS->$ALLOW_FIREBASE:Z",
+            "iput-boolean v$zeroRegister, v$settingsRegister, $settingsType->$ALLOW_FIREBASE:Z",
         )
     }
 }

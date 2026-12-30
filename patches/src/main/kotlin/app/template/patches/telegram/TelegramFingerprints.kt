@@ -802,3 +802,38 @@ val Telegram1350SendTypingFingerprint = Fingerprint(
         ),
     ),
 )
+
+
+// Telegram / Telegram Web 13.5.0 auth.sendCode CodeSettings builder.
+// The CodeSettings class is R8-obfuscated differently per APK; the field semantics
+// and owner are verified from the actual allow_firebase / logout_tokens writes.
+val Telegram1350LoginCodeSettingsAndroidFingerprint = Fingerprint(
+    definingClass = "Lxf6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val firebaseWrites = instructions.count { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                field?.name == "allow_firebase" && field.type == "Z"
+        }
+        firebaseWrites == 2 && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.name == "logout_tokens" && field.type == "Ljava/util/ArrayList;"
+        }
+    },
+)
+val Telegram1350LoginCodeSettingsWebFingerprint = Fingerprint(
+    definingClass = "Lbg6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
+    custom = { method, _ ->
+        val instructions = method.implementation?.instructions?.toList().orEmpty()
+        val firebaseWrites = instructions.count { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IPUT_BOOLEAN &&
+                field?.name == "allow_firebase" && field.type == "Z"
+        }
+        firebaseWrites == 2 && instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            field?.name == "logout_tokens" && field.type == "Ljava/util/ArrayList;"
+        }
+    },
+)
