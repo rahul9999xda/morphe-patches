@@ -243,7 +243,7 @@ val TelegramWebScreenshotFingerprint = Fingerprint(
 // M4() builds the navigation Bundle with "pulled", dialog_filter_id and
 // dialog_folder_id; its callers are the pull gesture completion paths.
 val TelegramAndroidChannelSwitchCompletionFingerprint = Fingerprint(
-    definingClass = "Lori1;", name = "M4", returnType = "V", parameters = emptyList(),
+    definingClass = "Lor1;", name = "M4", returnType = "V", parameters = emptyList(),
     filters = listOf(
         string("pulled"),
         string("dialog_filter_id"),
