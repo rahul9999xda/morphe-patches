@@ -113,15 +113,15 @@ val telegramRegisteredApiCredentialsPatch = patch(
         val apiHashRegister = apiHashProducer.registerA
         val escapedHash = apiHash.replace("\\", "\\\\").replace("\"", "\\\"")
 
-        // The 13.4.6 APP_ID field is a signed byte. Patch every verified read
+        // The Telegram 13.5.0 APP_ID field is a signed byte. Patch every verified read
         // with a full-width const so registered API IDs above 127 are preserved.
         val apiIdReadFingerprint = if (android1350BuildVars != null)
             TelegramAndroidBuildVarsApiIdReadFingerprint
         else TelegramWebBuildVarsApiIdReadFingerprint
         val apiIdReadMatches = apiIdReadFingerprint.matchAllOrNull().orEmpty()
         val apiIdReadCount = apiIdReadMatches.sumOf { it.instructionMatches.size }
-        if (apiIdReadCount != 6) {
-            throw PatchException("Expected exactly 6 Telegram 13.5.0 APP_ID byte reads; found $apiIdReadCount.")
+        if (apiIdReadCount != 3) {
+            throw PatchException("Expected exactly 3 Telegram 13.5.0 APP_ID byte reads; found $apiIdReadCount.")
         }
         apiIdReadMatches.forEach { match ->
             match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
