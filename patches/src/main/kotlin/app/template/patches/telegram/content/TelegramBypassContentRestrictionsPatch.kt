@@ -17,7 +17,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 private val messageNoForwardsReadFingerprint = Fingerprint(
     filters = listOf(
         fieldAccess(
-            definingClass = "Lorg/telegram/tgnet/TLRPC\\$Message;",
+            definingClass = "Lorg/telegram/tgnet/TLRPC\$Message;",
             name = "noforwards", type = "Z", opcode = Opcode.IGET_BOOLEAN,
         ),
     ),
