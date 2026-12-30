@@ -8,7 +8,7 @@ cases={
 }
 for app,(rel,sig,request) in cases.items():
  source=(root/app/rel).read_text()
- blocks=re.findall(r"(?ms)^\\.method public final "+re.escape(sig)+r"\\n(.*?)^\\.end method",source)
+ blocks=re.findall(r"(?ms)^\.method public final "+re.escape(sig)+r"\n(.*?)^\.end method",source)
  assert len(blocks)==1,(app,"Stories sender",len(blocks))
  body=blocks[0]
  assert f"new-instance p0, {request}" in body,(app,"request allocation")
