@@ -15,6 +15,7 @@ for app,(rel,owner,sig,request) in cases.items():
  assert f"new-instance v11, {request}" in body,(app,"request allocation")
  assert f"{request}->action:" in body,(app,"typing action field")
  assert body.count("->sendRequest(Lorg/telegram/tgnet/TLMethod;Lorg/telegram/tgnet/RequestDelegate;I)I")==1,(app,"sendRequest count")
- assert f"const-string" not in body or "messages.setTyping" not in body # request class owns getName
+ request_source=(root/app/("classes2/ird.smali" if app=="android" else "classes2/isd.smali")).read_text()
+ assert '"messages.setTyping"' in request_source,(app,"RPC name")
  print(f"PASS {app}: {owner}->{sig} builds {request} messages.setTyping request; controller dispatch uniquely identified")
 print("PASS Telegram 13.5.0 Android/Web Hide Typing mapping")

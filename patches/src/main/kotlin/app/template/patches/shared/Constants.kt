@@ -5,10 +5,9 @@ import app.morphe.patcher.patch.AppTarget
 import app.morphe.patcher.patch.Compatibility
 
 /**
- * Single supported Telegram release pair for this repository.
- *
- * The Android and Web APKs are version-locked to the independently verified
- * 13.4.6 builds; older releases are intentionally no longer advertised.
+ * Version-locked Telegram Android/Web targets. Legacy 13.4.6 constants remain
+ * available while each patch opts into the independently verified 13.5.0 pair
+ * only after its own Android and Web fingerprints have been migrated.
  */
 object Constants {
     val TELEGRAM_COMPATIBILITY = Compatibility(

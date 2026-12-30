@@ -18,5 +18,7 @@ for app, (path, owner, signature, request) in cases.items():
     assert body.count("->sendRequest(Lorg/telegram/tgnet/TLMethod;Lorg/telegram/tgnet/RequestDelegate;)I") == 1
     assert f"iput p1, p0, {request}->max_id:I" in body
     assert "max_read_id" in body
+    request_source = (root / app / ("classes2/nyd.smali" if app == "android" else "classes2/rzd.smali")).read_text()
+    assert '"stories.readStories"' in request_source, (app, "RPC name")
     print(f"PASS {app}: {owner}->{signature}; {request} is stories.readStories; one TLMethod sendRequest; local read marker retained")
 print("PASS Telegram 13.5.0 Android/Web Hide Stories Read mapping")
