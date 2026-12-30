@@ -15,7 +15,7 @@ The old 13.4.6 Settings fingerprints and assertions have been replaced with 13.5
 - AccountInstance: Android `g5`; Web `h5`; static factory `a(I)`.
 - SendMessagesHelper: Android `i5a`; Web `h6a`; instance `B(I)`, forward `p0(...)`, copy `b0(...)`, enqueue `q0(Params)`, text composer `Z(...)`.
 - ForwardOptions uses the shared `r47` type and `a()` factory.
-- The 13.5.0 rich-text/webpage SendMessageParams factory is `c(...)`; the runtime now validates the actual WebPage subtype instead of requiring the old nested class name.
+- The 13.5.0 rich-text/webpage SendMessageParams factory is `c(...)`; the runtime now validates the actual WebPage subtype instead of requiring the old nested class name. The patch validates 16 runtime fingerprints, including the factory and MessageObject owner/text fields, and separately checks static versus instance method access flags.
 - Startup remains Application.onCreate; the two-process early return layout was confirmed in both APKs.
 
 ## Cleanup and verification
