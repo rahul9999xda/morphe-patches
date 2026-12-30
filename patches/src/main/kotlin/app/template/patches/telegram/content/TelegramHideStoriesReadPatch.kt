@@ -5,8 +5,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350StoriesReadReceiptAndroidFingerprint
-import app.template.patches.telegram.Telegram1350StoriesReadReceiptWebFingerprint
+import app.template.patches.telegram.TelegramAndroidStoriesReadReceiptFingerprint
+import app.template.patches.telegram.TelegramWebStoriesReadReceiptFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -21,8 +21,8 @@ val telegramHideStoriesReadPatch = patch(
 
     execute {
         val methods = listOf(
-            Telegram1350StoriesReadReceiptAndroidFingerprint.methodOrNull,
-            Telegram1350StoriesReadReceiptWebFingerprint.methodOrNull,
+            TelegramAndroidStoriesReadReceiptFingerprint.methodOrNull,
+            TelegramWebStoriesReadReceiptFingerprint.methodOrNull,
         ).filterNotNull().distinct()
         require(methods.size == 1) {
             "Expected exactly one Telegram 13.5.0 Stories receipt sender, found ${methods.size}"

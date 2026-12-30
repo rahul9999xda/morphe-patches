@@ -4,7 +4,7 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350SendTypingFingerprint
+import app.template.patches.telegram.TelegramSendTypingFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -19,7 +19,7 @@ val telegramHideTypingPatch = patch(
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val method = requireNotNull(Telegram1350SendTypingFingerprint.methodOrNull) {
+        val method = requireNotNull(TelegramSendTypingFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 MessagesController.sendTyping dispatcher"
         }
         val implementation = requireNotNull(method.implementation) {
