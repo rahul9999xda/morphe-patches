@@ -603,3 +603,109 @@ val TelegramWebMessageObjectDialogIdFingerprint = Fingerprint(
     definingClass = "Lh27;", name = "E0", returnType = "J",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC$Message;"),
 )
+
+ 
+// Telegram 13.5.0 protected-forward runtime API surface.
+val TelegramMessagesControllerGetInstanceFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "w1", returnType = "Lra7;", parameters = listOf("I"),
+)
+val TelegramAndroidMessagesControllerGetChatFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "y1", returnType = "Lnib;", parameters = listOf("J"),
+)
+val TelegramWebMessagesControllerGetChatFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "y1", returnType = "Lkjb;", parameters = listOf("J"),
+)
+val TelegramAndroidMessagesControllerProcessUpdatesFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "f4", returnType = "V", parameters = listOf("Lymc;", "Z"),
+)
+val TelegramWebMessagesControllerProcessUpdatesFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "f4", returnType = "V", parameters = listOf("Lwnc;", "Z"),
+)
+val TelegramAndroidMessageObjectOwnerFieldFingerprint = fieldAccess(
+    definingClass = "Lg27;", name = "k", type = "Lorg/telegram/tgnet/TLRPC$Message;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramWebMessageObjectOwnerFieldFingerprint = fieldAccess(
+    definingClass = "Lh27;", name = "k", type = "Lorg/telegram/tgnet/TLRPC$Message;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramAndroidMessageObjectTextFieldFingerprint = fieldAccess(
+    definingClass = "Lg27;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramWebMessageObjectTextFieldFingerprint = fieldAccess(
+    definingClass = "Lh27;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramAndroidFileLoaderGetInstanceFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "I", returnType = "Lp94;", parameters = listOf("I"),
+)
+val TelegramWebFileLoaderGetInstanceFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "I", returnType = "Lq94;", parameters = listOf("I"),
+)
+val TelegramAndroidFileLoaderGetMessagePathFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "O", returnType = "Ljava/io/File;",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$Message;"),
+)
+val TelegramWebFileLoaderGetMessagePathFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "O", returnType = "Ljava/io/File;",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$Message;"),
+)
+val TelegramAndroidFileLoaderGetAttachPathFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "N", returnType = "Ljava/io/File;",
+    parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Z"),
+)
+val TelegramWebFileLoaderGetAttachPathFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "N", returnType = "Ljava/io/File;",
+    parameters = listOf("Lorg/telegram/tgnet/TLObject;", "Z"),
+)
+val TelegramAndroidFileLoaderGetAttachFileNameFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "u", returnType = "Ljava/lang/String;",
+    parameters = listOf("Lorg/telegram/tgnet/TLObject;"),
+)
+val TelegramWebFileLoaderGetAttachFileNameFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "u", returnType = "Ljava/lang/String;",
+    parameters = listOf("Lorg/telegram/tgnet/TLObject;"),
+)
+val TelegramAndroidFileLoaderIsLoadingFileFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "V", returnType = "Z", parameters = listOf("Ljava/lang/String;"),
+)
+val TelegramWebFileLoaderIsLoadingFileFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "V", returnType = "Z", parameters = listOf("Ljava/lang/String;"),
+)
+val TelegramAndroidFileLoaderLoadDocumentFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "a0", returnType = "V",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$Document;", "Ljava/lang/Object;", "I", "I"),
+)
+val TelegramWebFileLoaderLoadDocumentFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "a0", returnType = "V",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$Document;", "Ljava/lang/Object;", "I", "I"),
+)
+val TelegramAndroidFileLoaderLoadPhotoFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "Y", returnType = "V",
+    parameters = listOf("Lcm5;", "Ljava/lang/Object;", "Ljava/lang/String;", "I", "I"),
+)
+val TelegramWebFileLoaderLoadPhotoFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "Y", returnType = "V",
+    parameters = listOf("Lfm5;", "Ljava/lang/Object;", "Ljava/lang/String;", "I", "I"),
+)
+val TelegramAndroidFileLoaderSelectPhotoSizeFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "y", returnType = "Lorg/telegram/tgnet/TLRPC$PhotoSize;",
+    parameters = listOf("Ljava/util/ArrayList;", "I", "Z", "Lorg/telegram/tgnet/TLRPC$PhotoSize;", "Z"),
+)
+val TelegramWebFileLoaderSelectPhotoSizeFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "y", returnType = "Lorg/telegram/tgnet/TLRPC$PhotoSize;",
+    parameters = listOf("Ljava/util/ArrayList;", "I", "Z", "Lorg/telegram/tgnet/TLRPC$PhotoSize;", "Z"),
+)
+val TelegramAndroidImageLocationPhotoFingerprint = Fingerprint(
+    definingClass = "Lcm5;", name = "i", returnType = "Lcm5;",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$PhotoSize;", "Lorg/telegram/tgnet/TLRPC$Photo;"),
+)
+val TelegramWebImageLocationPhotoFingerprint = Fingerprint(
+    definingClass = "Lfm5;", name = "i", returnType = "Lfm5;",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$PhotoSize;", "Lorg/telegram/tgnet/TLRPC$Photo;"),
+)
+val TelegramAndroidSendMessageParamsTextFactoryFingerprint = Fingerprint(
+    definingClass = "Lg5a;", name = "c", returnType = "Lg5a;",
+    parameters = listOf("Ljava/lang/String;", "J", "Lg27;", "Lg27;", "Ldqc;", "Z", "Ljava/util/ArrayList;", "Lorg/telegram/tgnet/TLRPC$ReplyMarkup;", "Ljava/util/HashMap;", "Z", "I", "I", "Lc27;", "Z"),
+)
+val TelegramWebSendMessageParamsTextFactoryFingerprint = Fingerprint(
+    definingClass = "Lf6a;", name = "c", returnType = "Lf6a;",
+    parameters = listOf("Ljava/lang/String;", "J", "Lh27;", "Lh27;", "Lbrc;", "Z", "Ljava/util/ArrayList;", "Lorg/telegram/tgnet/TLRPC$ReplyMarkup;", "Ljava/util/HashMap;", "Z", "I", "I", "Ld27;", "Z"),
+)
