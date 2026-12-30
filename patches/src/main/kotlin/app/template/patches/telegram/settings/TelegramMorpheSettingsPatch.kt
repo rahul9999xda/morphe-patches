@@ -18,46 +18,45 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.util.addMethod
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1346ProfileActivityCreateViewAndroidFingerprint
-import app.template.patches.telegram.Telegram1346ProfileActivityCreateViewWebFingerprint
-import app.template.patches.telegram.Telegram1346ProfileActivityUserIdFieldFingerprint
-import app.template.patches.telegram.Telegram1346NativeSettingsBuilderAndroidFingerprint
-import app.template.patches.telegram.Telegram1346NativeSettingsBuilderWebFingerprint
-import app.template.patches.telegram.Telegram1346NativeSettingsClickAndroidFingerprint
-import app.template.patches.telegram.Telegram1346NativeSettingsClickWebFingerprint
-import app.template.patches.telegram.Telegram1346NativeSettingsRowFactoryAndroidFingerprint
-import app.template.patches.telegram.Telegram1346NativeSettingsRowFactoryWebFingerprint
-import app.template.patches.telegram.Telegram1346NativeSettingsRowBinderAndroidFingerprint
-import app.template.patches.telegram.Telegram1346NativeSettingsRowBinderWebFingerprint
-import app.template.patches.telegram.Telegram1346ApplicationOnCreateFingerprint
-import app.template.patches.telegram.Telegram1346NotificationCenterAndroidGetInstanceFingerprint
-import app.template.patches.telegram.Telegram1346NotificationCenterAndroidAddObserverFingerprint
-import app.template.patches.telegram.Telegram1346NotificationCenterAndroidDelegateFingerprint
-import app.template.patches.telegram.Telegram1346NotificationCenterAndroidPostFingerprint
-import app.template.patches.telegram.Telegram1346NotificationCenterWebGetInstanceFingerprint
-import app.template.patches.telegram.Telegram1346NotificationCenterWebAddObserverFingerprint
-import app.template.patches.telegram.Telegram1346NotificationCenterWebDelegateFingerprint
-import app.template.patches.telegram.Telegram1346NotificationCenterWebPostFingerprint
-import app.template.patches.telegram.Telegram1346MessageObjectAndroidOwnerFieldFingerprint
-import app.template.patches.telegram.Telegram1346MessageObjectAndroidTextFieldFingerprint
-import app.template.patches.telegram.Telegram1346MessageObjectWebOwnerFieldFingerprint
-import app.template.patches.telegram.Telegram1346MessageObjectWebTextFieldFingerprint
-import app.template.patches.telegram.Telegram1346MessageObjectAndroidCanForwardFingerprint
-import app.template.patches.telegram.Telegram1346MessageObjectWebCanForwardFingerprint
-import app.template.patches.telegram.Telegram1346AccountInstanceAndroidFactoryFingerprint
-import app.template.patches.telegram.Telegram1346AccountInstanceWebFactoryFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperAndroidInstanceFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperWebInstanceFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperAndroidForwardFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperWebForwardFingerprint
-import app.template.patches.telegram.Telegram1346ForwardOptionsAndroidDefaultFingerprint
-import app.template.patches.telegram.Telegram1346ForwardOptionsWebDefaultFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperAndroidCopyFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperWebCopyFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperAndroidCopySendFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperWebCopySendFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperAndroidTextCopyFingerprint
-import app.template.patches.telegram.Telegram1346SendHelperWebTextCopyFingerprint
+import app.template.patches.telegram.TelegramAndroidProfileActivityCreateViewFingerprint
+import app.template.patches.telegram.TelegramWebProfileActivityCreateViewFingerprint
+import app.template.patches.telegram.TelegramAndroidNativeSettingsBuilderFingerprint
+import app.template.patches.telegram.TelegramWebNativeSettingsBuilderFingerprint
+import app.template.patches.telegram.TelegramAndroidNativeSettingsClickFingerprint
+import app.template.patches.telegram.TelegramWebNativeSettingsClickFingerprint
+import app.template.patches.telegram.TelegramAndroidNativeSettingsRowFactoryFingerprint
+import app.template.patches.telegram.TelegramWebNativeSettingsRowFactoryFingerprint
+import app.template.patches.telegram.TelegramAndroidNativeSettingsRowBinderFingerprint
+import app.template.patches.telegram.TelegramWebNativeSettingsRowBinderFingerprint
+import app.template.patches.telegram.TelegramApplicationOnCreateFingerprint
+import app.template.patches.telegram.TelegramAndroidNotificationCenterGetInstanceFingerprint
+import app.template.patches.telegram.TelegramAndroidNotificationCenterAddObserverFingerprint
+import app.template.patches.telegram.TelegramAndroidNotificationCenterDelegateFingerprint
+import app.template.patches.telegram.TelegramAndroidNotificationCenterPostFingerprint
+import app.template.patches.telegram.TelegramWebNotificationCenterGetInstanceFingerprint
+import app.template.patches.telegram.TelegramWebNotificationCenterAddObserverFingerprint
+import app.template.patches.telegram.TelegramWebNotificationCenterDelegateFingerprint
+import app.template.patches.telegram.TelegramWebNotificationCenterPostFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectOwnerFieldFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectTextFieldFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectOwnerFieldFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectTextFieldFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectCanForwardFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectCanForwardFingerprint
+import app.template.patches.telegram.TelegramAndroidAccountInstanceFactoryFingerprint
+import app.template.patches.telegram.TelegramWebAccountInstanceFactoryFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperInstanceFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperInstanceFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperForwardFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperForwardFingerprint
+import app.template.patches.telegram.TelegramForwardOptionsDefaultFingerprint
+import app.template.patches.telegram.TelegramForwardOptionsDefaultFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperCopyFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperCopyFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperCopySendFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperCopySendFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperTextCopyFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperTextCopyFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -69,7 +68,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import org.w3c.dom.Element
 
 /**
- * Adds Morphe Settings to Telegram 13.4.6's native Settings list using Telegram's own row factory and click dispatcher.
+ * Adds Morphe Settings to Telegram 13.5.0's native Settings list using Telegram's own row factory and click dispatcher.
  * The row uses Telegram's own adapter and native settings-cell binding.
  */
 
@@ -77,7 +76,7 @@ import org.w3c.dom.Element
 @Suppress("unused")
 val telegramMorpheSettingsPatch = patch(
     name = "Morphe Settings",
-    description = "Adds the native Morphe Settings row and installs the Telegram 13.4.6 automation runtime.",
+    description = "Adds the native Morphe Settings row and installs the Telegram 13.5.0 automation runtime.",
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     dependsOn(telegramSpoofDependency(), telegramMorpheBackgroundAutomationPatch)
@@ -160,57 +159,58 @@ val telegramMorpheSettingsPatch = patch(
         registerMorpheSettingsComponents()
 
         /**
-         * Telegram 13.4.6 uses ProfileActivity.p4() for native Settings row IDs,
+         * Telegram 13.5.0 uses ProfileActivity.p4() for native Settings row IDs,
          * I2() for clicks, and xo8/ip8 for native row type/binding.
          */
-        fun patchTelegram1346NativeSettingsMenu(androidProfile: Boolean) {
-            val ownerType = if (androidProfile) "Lh7a;" else "Lg8a;"
-            val itemType = if (androidProfile) "Lh3c;" else "Lg4c;"
-            val factoryType = if (androidProfile) "Ld7a;" else "Lc8a;"
+        fun patchTelegram1350NativeSettingsMenu(androidProfile: Boolean) {
+            val ownerType = if (androidProfile) "Lj8a;" else "Lg9a;"
+            val itemType = if (androidProfile) "Lpqe;" else "Ltre;"
+            val factoryType = if (androidProfile) "Lf8a;" else "Lc9a;"
             val rowId = 0x4d4f5250
             val factoryParameters = listOf(
                 "I", "I", "I", "I",
                 "Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;", "Ljava/lang/CharSequence;"
             )
             val builderFingerprint = requireNotNull(
-                (if (androidProfile) Telegram1346NativeSettingsBuilderAndroidFingerprint
-                else Telegram1346NativeSettingsBuilderWebFingerprint).methodOrNull
-            ) { "Missing Telegram 13.4.6 native Settings builder $ownerType.b0(ArrayList;)V" }
+                (if (androidProfile) TelegramAndroidNativeSettingsBuilderFingerprint
+                else TelegramWebNativeSettingsBuilderFingerprint).methodOrNull
+            ) { "Missing Telegram 13.5.0 native Settings builder $ownerType.b0(ArrayList;)V" }
             val clickFingerprint = requireNotNull(
-                (if (androidProfile) Telegram1346NativeSettingsClickAndroidFingerprint
-                else Telegram1346NativeSettingsClickWebFingerprint).methodOrNull
-            ) { "Missing Telegram 13.4.6 native Settings click dispatcher $ownerType.i0($itemType)V" }
+                (if (androidProfile) TelegramAndroidNativeSettingsClickFingerprint
+                else TelegramWebNativeSettingsClickFingerprint).methodOrNull
+            ) { "Missing Telegram 13.5.0 native Settings click dispatcher $ownerType.i0($itemType)V" }
             val factoryFingerprint = requireNotNull(
-                (if (androidProfile) Telegram1346NativeSettingsRowFactoryAndroidFingerprint
-                else Telegram1346NativeSettingsRowFactoryWebFingerprint).methodOrNull
-            ) { "Missing Telegram 13.4.6 native Settings row factory $factoryType.i(...)" }
+                (if (androidProfile) TelegramAndroidNativeSettingsRowFactoryFingerprint
+                else TelegramWebNativeSettingsRowFactoryFingerprint).methodOrNull
+            ) { "Missing Telegram 13.5.0 native Settings row factory $factoryType.i(...)" }
             val binderFingerprint = requireNotNull(
-                (if (androidProfile) Telegram1346NativeSettingsRowBinderAndroidFingerprint
-                else Telegram1346NativeSettingsRowBinderWebFingerprint).methodOrNull
-            ) { "Missing Telegram 13.4.6 native Settings row binder $factoryType.b(...)" }
+                (if (androidProfile) TelegramAndroidNativeSettingsRowBinderFingerprint
+                else TelegramWebNativeSettingsRowBinderFingerprint).methodOrNull
+            ) { "Missing Telegram 13.5.0 native Settings row binder $factoryType.b(...)" }
 
+            val builderName = if (androidProfile) "j0" else "i0"
             require(builderFingerprint.definingClass == ownerType &&
-                builderFingerprint.name == "b0" &&
+                builderFingerprint.name == builderName &&
                 builderFingerprint.parameterTypes.map { it.toString() } == listOf("Ljava/util/ArrayList;") &&
                 builderFingerprint.returnType == "V") {
-                "Telegram 13.4.6 native Settings builder signature changed"
+                "Telegram 13.5.0 native Settings builder signature changed"
             }
             require(clickFingerprint.definingClass == ownerType &&
-                clickFingerprint.name == "i0" &&
+                clickFingerprint.name == "q0" &&
                 clickFingerprint.parameterTypes.map { it.toString() } == listOf(itemType) &&
                 clickFingerprint.returnType == "V") {
-                "Telegram 13.4.6 native Settings click signature changed"
+                "Telegram 13.5.0 native Settings click signature changed"
             }
             require(factoryFingerprint.definingClass == factoryType &&
                 factoryFingerprint.name == "i" &&
                 factoryFingerprint.parameterTypes.map { it.toString() } == factoryParameters &&
                 factoryFingerprint.returnType == itemType) {
-                "Telegram 13.4.6 native Settings row factory signature changed"
+                "Telegram 13.5.0 native Settings row factory signature changed"
             }
             require(binderFingerprint.definingClass == factoryType &&
                 binderFingerprint.name == "b" &&
                 binderFingerprint.returnType == "V") {
-                "Telegram 13.4.6 native Settings row binder signature changed"
+                "Telegram 13.5.0 native Settings row binder signature changed"
             }
 
             val bridgeName = "morpheAddSettingsRow"
@@ -221,33 +221,33 @@ val telegramMorpheSettingsPatch = patch(
             classDefForEach { classDef ->
                 if (classDef.type != ownerType) return@classDefForEach
                 require(classDef.superclass == "Lorg/telegram/ui/ActionBar/e;") {
-                    "Telegram 13.4.6 native Settings owner $ownerType no longer extends ActionBar.BaseFragment"
+                    "Telegram 13.5.0 native Settings owner $ownerType no longer extends ActionBar.BaseFragment"
                 }
                 val mutableClass = mutableClassDefBy(classDef)
                 val builder = mutableClass.methods.singleOrNull {
-                    it.name == "b0" &&
+                    it.name == builderName &&
                         it.parameterTypes.map { parameter -> parameter.toString() } == listOf("Ljava/util/ArrayList;") &&
                         it.returnType == "V"
-                } ?: error("Could not mutate Telegram 13.4.6 native Settings builder $ownerType.b0")
+                } ?: error("Could not mutate Telegram 13.5.0 native Settings builder $ownerType.b0")
                 val click = mutableClass.methods.singleOrNull {
-                    it.name == "i0" &&
+                    it.name == "q0" &&
                         it.parameterTypes.map { parameter -> parameter.toString() } == listOf(itemType) &&
                         it.returnType == "V"
-                } ?: error("Could not mutate Telegram 13.4.6 native Settings dispatcher $ownerType.i0")
+                } ?: error("Could not mutate Telegram 13.5.0 native Settings dispatcher $ownerType.i0")
 
                 val builderImplementation = requireNotNull(builder.implementation) {
-                    "Telegram 13.4.6 native Settings builder has no implementation"
+                    "Telegram 13.5.0 native Settings builder has no implementation"
                 }
                 val builderInstructions = requireNotNull(builder.instructionsOrNull)
-                require(builderImplementation.registerCount == 24 &&
+                require(builderImplementation.registerCount == 26 &&
                     builderInstructions.count { it.opcode == Opcode.RETURN_VOID } == 2 &&
                     builderInstructions.lastOrNull()?.opcode == Opcode.RETURN_VOID) {
-                    "Telegram 13.4.6 native Settings builder control-flow/register layout changed"
+                    "Telegram 13.5.0 native Settings builder control-flow/register layout changed"
                 }
                 val listMove = builderInstructions.getOrNull(1) as? TwoRegisterInstruction
                 require(builderInstructions[1].opcode == Opcode.MOVE_OBJECT_FROM16 &&
-                    listMove?.registerA == 1 && listMove.registerB == 23) {
-                    "Telegram 13.4.6 native Settings builder no longer keeps its ArrayList in v1"
+                    listMove?.registerA == 1 && listMove.registerB == 25) {
+                    "Telegram 13.5.0 native Settings builder no longer keeps its ArrayList in v1"
                 }
 
                 val factoryCalls = builderInstructions.mapIndexedNotNull { index, instruction ->
@@ -260,8 +260,8 @@ val telegramMorpheSettingsPatch = patch(
                             reference.returnType == itemType
                     }
                 }
-                require(factoryCalls.size == 23) {
-                    "Telegram 13.4.6 native Settings row-factory count changed: expected 23, found ${factoryCalls.size}"
+                require(factoryCalls.size == 24) {
+                    "Telegram 13.5.0 native Settings row-factory count changed: expected 23, found ${factoryCalls.size}"
                 }
                 val accountFactoryIndices = factoryCalls.filter { callIndex ->
                     val call = builderInstructions[callIndex] as? RegisterRangeInstruction ?: return@filter false
@@ -273,12 +273,12 @@ val telegramMorpheSettingsPatch = patch(
                     (lastIdWrite as? NarrowLiteralInstruction)?.narrowLiteral == 1
                 }
                 require(accountFactoryIndices.size == 1) {
-                    "Telegram 13.4.6 native Account row (ID 1) is ambiguous: ${accountFactoryIndices.size} candidates"
+                    "Telegram 13.5.0 native Account row (ID 1) is ambiguous: ${accountFactoryIndices.size} candidates"
                 }
                 val accountFactoryIndex = accountFactoryIndices.single()
                 val accountFactoryCall = builderInstructions[accountFactoryIndex] as? RegisterRangeInstruction
                 require(accountFactoryCall?.startRegister == 14 && accountFactoryCall.registerCount == 7) {
-                    "Telegram 13.4.6 native Account row factory register range changed"
+                    "Telegram 13.5.0 native Account row factory register range changed"
                 }
                 fun literalLoadAt(index: Int, register: Int, expected: Int): Boolean {
                     val instruction = builderInstructions.getOrNull(index) ?: return false
@@ -287,12 +287,12 @@ val telegramMorpheSettingsPatch = patch(
                     return destination.registerA == register && literal.narrowLiteral == expected
                 }
                 val iconLoad = builderInstructions.getOrNull(accountFactoryIndex - 1)
-                require(literalLoadAt(accountFactoryIndex - 4, 14, 1) &&
-                    literalLoadAt(accountFactoryIndex - 3, 15, -0xe35a13) &&
-                    literalLoadAt(accountFactoryIndex - 2, 16, -0xeb771f) &&
-                    (iconLoad as? OneRegisterInstruction)?.registerA == 17 &&
+                require(literalLoadAt(accountFactoryIndex - 4, 13, 1) &&
+                    literalLoadAt(accountFactoryIndex - 3, 14, -0xe35a13) &&
+                    literalLoadAt(accountFactoryIndex - 2, 15, -0xeb771f) &&
+                    (iconLoad as? OneRegisterInstruction)?.registerA == 16 &&
                     (iconLoad as? NarrowLiteralInstruction)?.narrowLiteral?.let { it > 0 } == true) {
-                    "Telegram 13.4.6 native Account row ID/palette/icon register layout changed"
+                    "Telegram 13.5.0 native Account row ID/palette/icon register layout changed"
                 }
                 require(builderInstructions.none {
                     (it as? NarrowLiteralInstruction)?.narrowLiteral == rowId
@@ -338,11 +338,11 @@ val telegramMorpheSettingsPatch = patch(
                     "invoke-static {v1}, $ownerType->$bridgeName$bridgeDescriptor")
 
                 val clickImplementation = requireNotNull(click.implementation) {
-                    "Telegram 13.4.6 native Settings click dispatcher has no implementation"
+                    "Telegram 13.5.0 native Settings click dispatcher has no implementation"
                 }
                 val clickInstructions = requireNotNull(click.instructionsOrNull)
                 require(clickImplementation.registerCount == 8) {
-                    "Telegram 13.4.6 native Settings click register layout changed: ${clickImplementation.registerCount}"
+                    "Telegram 13.5.0 native Settings click register layout changed: ${clickImplementation.registerCount}"
                 }
                 val idReadIndices = clickInstructions.mapIndexedNotNull { index, instruction ->
                     val reference = (instruction as? ReferenceInstruction)?.reference as? FieldReference
@@ -354,12 +354,12 @@ val telegramMorpheSettingsPatch = patch(
                     }
                 }
                 require(idReadIndices.size == 1) {
-                    "Telegram 13.4.6 native Settings click ID read changed: ${idReadIndices.size} matches"
+                    "Telegram 13.5.0 native Settings click ID read changed: ${idReadIndices.size} matches"
                 }
                 val idReadIndex = idReadIndices.single()
                 val idRead = clickInstructions[idReadIndex] as? TwoRegisterInstruction
                 require(idRead?.registerA == 7 && idRead.registerB == 7) {
-                    "Telegram 13.4.6 native Settings click ID is no longer read from p1"
+                    "Telegram 13.5.0 native Settings click ID is no longer read from p1"
                 }
                 val clickAt = idReadIndex + 1
                 val settingsString = clickInstructions.getOrNull(clickAt) as? ReferenceInstruction
@@ -367,23 +367,23 @@ val telegramMorpheSettingsPatch = patch(
                 require(clickInstructions[clickAt].opcode == Opcode.CONST_STRING &&
                     settingsStringValue?.string == "settings" &&
                     clickInstructions.getOrNull(clickAt + 1)?.opcode == Opcode.PACKED_SWITCH) {
-                    "Telegram 13.4.6 native Settings click switch layout changed"
+                    "Telegram 13.5.0 native Settings click switch layout changed"
                 }
                 require(clickInstructions.none {
                     (it as? NarrowLiteralInstruction)?.narrowLiteral == rowId
                 }) { "Morphe native Settings row ID already appears in Telegram's click dispatcher" }
                 click.addInstructions(clickAt, """
                     const v0, $rowId
-                    if-ne p1, v0, :morphe_native_settings_stock_1346
+                    if-ne p1, v0, :morphe_native_settings_stock_1350
                     invoke-virtual {p0}, Lorg/telegram/ui/ActionBar/e;->getParentActivity()Landroid/app/Activity;
                     move-result-object v0
                     invoke-static {v0}, Lapp/template/extension/telegram/MorpheSettingsEntry;->openFromNative(Landroid/app/Activity;)V
                     return-void
-                    :morphe_native_settings_stock_1346
+                    :morphe_native_settings_stock_1350
                 """.trimIndent())
                 ownerPatched = true
             }
-            require(ownerPatched) { "Telegram 13.4.6 native Settings builder/click owner $ownerType was not patched" }
+            require(ownerPatched) { "Telegram 13.5.0 native Settings builder/click owner $ownerType was not patched" }
 
             var binderPatched = false
             classDefForEach { classDef ->
@@ -394,10 +394,10 @@ val telegramMorpheSettingsPatch = patch(
                         it.parameterTypes.map { parameter -> parameter.toString() } ==
                             binderFingerprint.parameterTypes.map { parameter -> parameter.toString() } &&
                         it.returnType == "V"
-                } ?: error("Could not mutate Telegram 13.4.6 native Settings row binder $factoryType.b")
+                } ?: error("Could not mutate Telegram 13.5.0 native Settings row binder $factoryType.b")
                 val binderInstructions = requireNotNull(binder.instructionsOrNull)
                 require(binder.implementation!!.registerCount == 14) {
-                    "Telegram 13.4.6 native Settings row binder register layout changed"
+                    "Telegram 13.5.0 native Settings row binder register layout changed"
                 }
                 val imageResourceIndex = binderInstructions.indexOfFirst { instruction ->
                     val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
@@ -417,7 +417,7 @@ val telegramMorpheSettingsPatch = patch(
                 }
                 require(imageResourceIndex >= 0 && updateColorsIndices.size == 1 &&
                     updateColorsIndices.single() > imageResourceIndex) {
-                    "Telegram 13.4.6 native Settings icon/updateColors order changed"
+                    "Telegram 13.5.0 native Settings icon/updateColors order changed"
                 }
                 val updateColorsCall = binderInstructions[updateColorsIndices.single()] as? FiveRegisterInstruction
                 val rowViewRegister = binder.implementation!!.registerCount - 5
@@ -425,23 +425,23 @@ val telegramMorpheSettingsPatch = patch(
                 require(updateColorsCall?.registerCount == 1 &&
                     updateColorsCall.registerC == rowViewRegister &&
                     rowViewRegister == 9 && rowModelRegister == 10) {
-                    "Telegram 13.4.6 native Settings row binder view/model registers changed"
+                    "Telegram 13.5.0 native Settings row binder view/model registers changed"
                 }
                 binder.addInstructions(updateColorsIndices.single() + 1, """
                     invoke-static {v$rowViewRegister, v$rowModelRegister}, Lapp/template/extension/telegram/MorpheSettingsEntry;->applyNativeSettingsIconAfterColors(Landroid/view/View;Ljava/lang/Object;)V
                 """.trimIndent())
                 binderPatched = true
             }
-            require(binderPatched) { "Telegram 13.4.6 native Settings row binder $factoryType.b was not patched" }
+            require(binderPatched) { "Telegram 13.5.0 native Settings row binder $factoryType.b was not patched" }
         }
 
-        val current1346AndroidProfile = Telegram1346ProfileActivityCreateViewAndroidFingerprint.methodOrNull
-        val current1346WebProfile = Telegram1346ProfileActivityCreateViewWebFingerprint.methodOrNull
-        require((current1346AndroidProfile != null).xor(current1346WebProfile != null)) {
-            "Expected exactly one Telegram 13.4.6 ProfileActivity.createView(Context) fingerprint; " +
-                "Android=${current1346AndroidProfile != null}, Web=${current1346WebProfile != null}"
+        val current1350AndroidProfile = TelegramAndroidProfileActivityCreateViewFingerprint.methodOrNull
+        val current1350WebProfile = TelegramWebProfileActivityCreateViewFingerprint.methodOrNull
+        require((current1350AndroidProfile != null).xor(current1350WebProfile != null)) {
+            "Expected exactly one Telegram 13.5.0 ProfileActivity.createView(Context) fingerprint; " +
+                "Android=${current1350AndroidProfile != null}, Web=${current1350WebProfile != null}"
         }
-        val current1346Profile = current1346AndroidProfile ?: current1346WebProfile!!
+        val current1350Profile = current1350AndroidProfile ?: current1350WebProfile!!
 
         fun injectStartup(
             startupClass: String,
@@ -562,119 +562,110 @@ val telegramMorpheSettingsPatch = patch(
         }
 
 
-        requireNotNull(current1346Profile) {
-            "Could not resolve Telegram 13.4.6 ProfileActivity.createView(Context)"
+        requireNotNull(current1350Profile) {
+            "Could not resolve Telegram 13.5.0 ProfileActivity.createView(Context)"
         }
 
-                val androidProfile = Telegram1346NotificationCenterAndroidGetInstanceFingerprint.methodOrNull != null
-                val webProfile = Telegram1346NotificationCenterWebGetInstanceFingerprint.methodOrNull != null
+                val androidProfile = TelegramAndroidNotificationCenterGetInstanceFingerprint.methodOrNull != null
+                val webProfile = TelegramWebNotificationCenterGetInstanceFingerprint.methodOrNull != null
                 require(androidProfile.xor(webProfile)) {
                     "Could not uniquely identify Telegram Android vs Web 13.4.6 native Settings/runtime profile"
                 }
 
-                patchTelegram1346NativeSettingsMenu(androidProfile)
+                patchTelegram1350NativeSettingsMenu(androidProfile)
 
-                requireNotNull(Telegram1346ApplicationOnCreateFingerprint.methodOrNull) {
-                    "Missing Telegram 13.4.6 Application.onCreate()V"
-                }
-                val profileUserIdFieldMethod = requireNotNull(
-                    Telegram1346ProfileActivityUserIdFieldFingerprint.methodOrNull
-                ) { "Missing Telegram 13.4.6 ProfileActivity.e1 user-id field read" }
-                require(profileUserIdFieldMethod.definingClass == current1346Profile.definingClass &&
-                    profileUserIdFieldMethod.name == current1346Profile.name &&
-                    profileUserIdFieldMethod.parameterTypes.map { it.toString() } == current1346Profile.parameterTypes.map { it.toString() } &&
-                    profileUserIdFieldMethod.returnType == current1346Profile.returnType) {
-                    "Telegram 13.4.6 ProfileActivity.e1 field fingerprint resolved outside createView(Context)"
+                requireNotNull(TelegramApplicationOnCreateFingerprint.methodOrNull) {
+                    "Missing Telegram 13.5.0 Application.onCreate()V"
                 }
                 val userConfigFieldFingerprint = if (androidProfile) {
-                    Telegram1346ProfileActivityCreateViewAndroidFingerprint
-                } else Telegram1346ProfileActivityCreateViewWebFingerprint
+                    TelegramAndroidProfileActivityCreateViewFingerprint
+                } else TelegramWebProfileActivityCreateViewFingerprint
                 val userConfigFieldMethod = requireNotNull(userConfigFieldFingerprint.methodOrNull) {
-                    "Missing Telegram 13.4.6 UserConfig.n client-id field read"
+                    "Missing Telegram 13.5.0 UserConfig.n client-id field read"
                 }
-                require(userConfigFieldMethod.definingClass == current1346Profile.definingClass &&
-                    userConfigFieldMethod.name == current1346Profile.name &&
-                    userConfigFieldMethod.parameterTypes.map { it.toString() } == current1346Profile.parameterTypes.map { it.toString() } &&
-                    userConfigFieldMethod.returnType == current1346Profile.returnType) {
-                    "Telegram 13.4.6 UserConfig.n field fingerprint resolved outside ProfileActivity.createView(Context)"
+                require(userConfigFieldMethod.definingClass == current1350Profile.definingClass &&
+                    userConfigFieldMethod.name == current1350Profile.name &&
+                    userConfigFieldMethod.parameterTypes.map { it.toString() } == current1350Profile.parameterTypes.map { it.toString() } &&
+                    userConfigFieldMethod.returnType == current1350Profile.returnType) {
+                    "Telegram 13.5.0 UserConfig.n field fingerprint resolved outside ProfileActivity.createView(Context)"
                 }
 
                 val runtimeMethods = if (androidProfile) listOfNotNull(
-                    Telegram1346ProfileActivityCreateViewAndroidFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterAndroidAddObserverFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterAndroidDelegateFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterAndroidPostFingerprint.methodOrNull,
-                    Telegram1346MessageObjectAndroidCanForwardFingerprint.methodOrNull,
-                    Telegram1346AccountInstanceAndroidFactoryFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidInstanceFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidForwardFingerprint.methodOrNull,
-                    Telegram1346ForwardOptionsAndroidDefaultFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidCopyFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidCopySendFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidTextCopyFingerprint.methodOrNull,
+                    TelegramAndroidProfileActivityCreateViewFingerprint.methodOrNull,
+                    TelegramAndroidNotificationCenterGetInstanceFingerprint.methodOrNull,
+                    TelegramAndroidNotificationCenterAddObserverFingerprint.methodOrNull,
+                    TelegramAndroidNotificationCenterDelegateFingerprint.methodOrNull,
+                    TelegramAndroidNotificationCenterPostFingerprint.methodOrNull,
+                    TelegramAndroidMessageObjectCanForwardFingerprint.methodOrNull,
+                    TelegramAndroidAccountInstanceFactoryFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperInstanceFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperForwardFingerprint.methodOrNull,
+                    TelegramForwardOptionsDefaultFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperCopyFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperCopySendFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperTextCopyFingerprint.methodOrNull,
                 ) else listOfNotNull(
-                    Telegram1346ProfileActivityCreateViewWebFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterWebGetInstanceFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterWebAddObserverFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterWebDelegateFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterWebPostFingerprint.methodOrNull,
-                    Telegram1346MessageObjectWebCanForwardFingerprint.methodOrNull,
-                    Telegram1346AccountInstanceWebFactoryFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebInstanceFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebForwardFingerprint.methodOrNull,
-                    Telegram1346ForwardOptionsWebDefaultFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebCopyFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebCopySendFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebTextCopyFingerprint.methodOrNull,
+                    TelegramWebProfileActivityCreateViewFingerprint.methodOrNull,
+                    TelegramWebNotificationCenterGetInstanceFingerprint.methodOrNull,
+                    TelegramWebNotificationCenterAddObserverFingerprint.methodOrNull,
+                    TelegramWebNotificationCenterDelegateFingerprint.methodOrNull,
+                    TelegramWebNotificationCenterPostFingerprint.methodOrNull,
+                    TelegramWebMessageObjectCanForwardFingerprint.methodOrNull,
+                    TelegramWebAccountInstanceFactoryFingerprint.methodOrNull,
+                    TelegramWebSendHelperInstanceFingerprint.methodOrNull,
+                    TelegramWebSendHelperForwardFingerprint.methodOrNull,
+                    TelegramForwardOptionsDefaultFingerprint.methodOrNull,
+                    TelegramWebSendHelperCopyFingerprint.methodOrNull,
+                    TelegramWebSendHelperCopySendFingerprint.methodOrNull,
+                    TelegramWebSendHelperTextCopyFingerprint.methodOrNull,
                 )
                 require(runtimeMethods.size == 13) {
-                    "A Telegram 13.4.6 Morphe runtime fingerprint did not resolve: ${runtimeMethods.size}/13"
+                    "A Telegram 13.5.0 Morphe runtime fingerprint did not resolve: ${runtimeMethods.size}/13"
                 }
 
                 val staticRuntimeMethods = if (androidProfile) listOfNotNull(
-                    Telegram1346NotificationCenterAndroidGetInstanceFingerprint.methodOrNull,
-                    Telegram1346AccountInstanceAndroidFactoryFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidInstanceFingerprint.methodOrNull,
-                    Telegram1346ForwardOptionsAndroidDefaultFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidTextCopyFingerprint.methodOrNull,
+                    TelegramAndroidNotificationCenterGetInstanceFingerprint.methodOrNull,
+                    TelegramAndroidAccountInstanceFactoryFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperInstanceFingerprint.methodOrNull,
+                    TelegramForwardOptionsDefaultFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperTextCopyFingerprint.methodOrNull,
                 ) else listOfNotNull(
-                    Telegram1346NotificationCenterWebGetInstanceFingerprint.methodOrNull,
-                    Telegram1346AccountInstanceWebFactoryFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebInstanceFingerprint.methodOrNull,
-                    Telegram1346ForwardOptionsWebDefaultFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebTextCopyFingerprint.methodOrNull,
+                    TelegramWebNotificationCenterGetInstanceFingerprint.methodOrNull,
+                    TelegramWebAccountInstanceFactoryFingerprint.methodOrNull,
+                    TelegramWebSendHelperInstanceFingerprint.methodOrNull,
+                    TelegramForwardOptionsDefaultFingerprint.methodOrNull,
+                    TelegramWebSendHelperTextCopyFingerprint.methodOrNull,
                 )
                 require(staticRuntimeMethods.size == 5) {
-                    "A Telegram 13.4.6 static runtime fingerprint did not resolve"
+                    "A Telegram 13.5.0 static runtime fingerprint did not resolve"
                 }
                 staticRuntimeMethods.forEach { method ->
                     require(method.accessFlags and 0x8 != 0) {
-                        "Telegram 13.4.6 runtime factory ${method.definingClass}->${method.name} is not static"
+                        "Telegram 13.5.0 runtime factory ${method.definingClass}->${method.name} is not static"
                     }
                 }
 
                 val instanceRuntimeMethods = if (androidProfile) listOfNotNull(
-                    Telegram1346NotificationCenterAndroidAddObserverFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterAndroidPostFingerprint.methodOrNull,
-                    Telegram1346MessageObjectAndroidCanForwardFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidForwardFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidCopyFingerprint.methodOrNull,
-                    Telegram1346SendHelperAndroidCopySendFingerprint.methodOrNull,
+                    TelegramAndroidNotificationCenterAddObserverFingerprint.methodOrNull,
+                    TelegramAndroidNotificationCenterPostFingerprint.methodOrNull,
+                    TelegramAndroidMessageObjectCanForwardFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperForwardFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperCopyFingerprint.methodOrNull,
+                    TelegramAndroidSendHelperCopySendFingerprint.methodOrNull,
                 ) else listOfNotNull(
-                    Telegram1346NotificationCenterWebAddObserverFingerprint.methodOrNull,
-                    Telegram1346NotificationCenterWebPostFingerprint.methodOrNull,
-                    Telegram1346MessageObjectWebCanForwardFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebForwardFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebCopyFingerprint.methodOrNull,
-                    Telegram1346SendHelperWebCopySendFingerprint.methodOrNull,
+                    TelegramWebNotificationCenterAddObserverFingerprint.methodOrNull,
+                    TelegramWebNotificationCenterPostFingerprint.methodOrNull,
+                    TelegramWebMessageObjectCanForwardFingerprint.methodOrNull,
+                    TelegramWebSendHelperForwardFingerprint.methodOrNull,
+                    TelegramWebSendHelperCopyFingerprint.methodOrNull,
+                    TelegramWebSendHelperCopySendFingerprint.methodOrNull,
                 )
                 require(instanceRuntimeMethods.size == 6) {
-                    "A Telegram 13.4.6 instance runtime fingerprint did not resolve"
+                    "A Telegram 13.5.0 instance runtime fingerprint did not resolve"
                 }
                 instanceRuntimeMethods.forEach { method ->
                     require(method.accessFlags and 0x8 == 0) {
-                        "Telegram 13.4.6 runtime method ${method.definingClass}->${method.name} unexpectedly static"
+                        "Telegram 13.5.0 runtime method ${method.definingClass}->${method.name} unexpectedly static"
                     }
                 }
 
