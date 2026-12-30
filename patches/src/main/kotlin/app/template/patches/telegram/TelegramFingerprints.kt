@@ -1143,3 +1143,23 @@ val Telegram1350SecretMediaViewerCloseFingerprint = Fingerprint(
         ),
     ),
 )
+
+
+// Telegram 13.5.0 timed-media storage cleanup runnable.
+// Android Lnc7 and Web Loc7 both hold dialog id in d:J and message IDs in c:ArrayList.
+val Telegram1350TimedMediaStorageAndroidFingerprint = Fingerprint(
+    definingClass = "Lnc7;", name = "run", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        string("SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN ("),
+        fieldAccess(definingClass = "Lnc7;", name = "d", type = "J", opcode = Opcode.IGET_WIDE),
+        fieldAccess(definingClass = "Lnc7;", name = "c", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
+    ),
+)
+val Telegram1350TimedMediaStorageWebFingerprint = Fingerprint(
+    definingClass = "Loc7;", name = "run", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        string("SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN ("),
+        fieldAccess(definingClass = "Loc7;", name = "d", type = "J", opcode = Opcode.IGET_WIDE),
+        fieldAccess(definingClass = "Loc7;", name = "c", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
+    ),
+)

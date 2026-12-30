@@ -5,6 +5,8 @@ import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.Telegram1350SecretMediaViewerCloseFingerprint
+import app.template.patches.telegram.Telegram1350TimedMediaStorageAndroidFingerprint
+import app.template.patches.telegram.Telegram1350TimedMediaStorageWebFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -63,5 +65,12 @@ val telegramAntiDisappearingMediaPatch = patch(
             runIndexes.single(),
             "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runTelegramSecretMediaCloseCallback1350(Ljava/lang/Object;Ljava/lang/Runnable;)V",
         )
+
+        val androidStorage = Telegram1350TimedMediaStorageAndroidFingerprint.methodOrNull
+        val webStorage = Telegram1350TimedMediaStorageWebFingerprint.methodOrNull
+        require((androidStorage != null).xor(webStorage != null)) {
+            "Expected exactly one Telegram 13.5.0 timed-media storage cleanup runnable; Android=${androidStorage != null}, Web=${webStorage != null}"
+        }
+        installTelegramTimedMediaRetentionHooks(androidStorage != null)
     }
 }

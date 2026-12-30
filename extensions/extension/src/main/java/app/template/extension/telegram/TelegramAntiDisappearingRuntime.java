@@ -3,21 +3,26 @@ package app.template.extension.telegram;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Iterator;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Telegram 13.5.0 runtime bridge for the SecretMediaViewer q0 expiry callback.
- * Uses the MessageObject and TLRPC.Message objects supplied by the running APK;
- * no profile-specific obfuscated class names are hard-coded.
+ * Telegram 13.5.0 runtime bridge for SecretMediaViewer expiry and messages_v2 cleanup.
+ * The active MessageObject and its TLRPC.Message are resolved from the running APK,
+ * avoiding profile-specific class names in Java.
  */
 public final class TelegramAntiDisappearingRuntime {
     private static final String TAG = "TelegramAntiDisappearingRuntime";
+    private static final Set<String> RETAINED_TIMED_MEDIA =
+            Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
 
     private TelegramAntiDisappearingRuntime() { }
 
     public static void runTelegramSecretMediaCloseCallback1350(Object viewer, Runnable callback) {
-        if (shouldRetainReceivedTimedMedia(viewer)) {
-            return;
-        }
+        if (shouldRetainReceivedTimedMedia(viewer)) return;
         if (callback == null) return;
         try {
             callback.run();
@@ -49,12 +54,49 @@ public final class TelegramAntiDisappearingRuntime {
 
             long dialogId = invokeStaticLong(messageObject.getClass(), "E0", message);
             long messageId = readLong(message, "id");
+            if (dialogId == 0L || messageId == 0L) {
+                android.util.Log.w(TAG, "Timed-media message lacks stable dialog/message IDs; preserving stock callback");
+                return false;
+            }
+            RETAINED_TIMED_MEDIA.add(dialogId + ":" + messageId);
             android.util.Log.i(TAG, "Retaining received timed media; dialog=" + dialogId
                     + ", message=" + messageId + ", secretOrViewOnce=" + viewOnceOrSecret
                     + ", mediaTtl=" + mediaTtl);
             return true;
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Telegram 13.5.0 media callback classification failed; preserving stock callback", error);
+            return false;
+        }
+    }
+
+    /** Called by the scoped messages_v2 cleanup runnable hook. */
+    public static boolean keepStoredTimedMedia1350(Object runnable) {
+        if (runnable == null) return false;
+        try {
+            long dialogId = readLong(runnable, "d");
+            if (dialogId == 0L) return false;
+            Field idsField = findField(runnable.getClass(), "c");
+            Object value = idsField == null ? null : idsField.get(runnable);
+            if (!(value instanceof ArrayList)) return false;
+
+            boolean retainedAny = false;
+            Iterator<?> iterator = ((ArrayList<?>) value).iterator();
+            while (iterator.hasNext()) {
+                Object item = iterator.next();
+                if (!(item instanceof Number)) continue;
+                long messageId = ((Number) item).longValue();
+                if (RETAINED_TIMED_MEDIA.remove(dialogId + ":" + messageId)) {
+                    iterator.remove();
+                    retainedAny = true;
+                    android.util.Log.i(TAG, "Removed retained media ID from local cleanup batch; dialog="
+                            + dialogId + ", message=" + messageId);
+                }
+            }
+            // If the batch still contains unrelated IDs, Telegram runs its stock
+            // cleanup for those IDs. Skip only an all-retained batch.
+            return retainedAny && ((ArrayList<?>) value).isEmpty();
+        } catch (Throwable error) {
+            android.util.Log.w(TAG, "Telegram 13.5.0 storage retention check failed; preserving stock cleanup", error);
             return false;
         }
     }
