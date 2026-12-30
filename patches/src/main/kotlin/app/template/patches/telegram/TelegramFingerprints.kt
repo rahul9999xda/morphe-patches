@@ -893,3 +893,34 @@ val Telegram1350ChatNoForwardsWebFingerprint = Fingerprint(
     parameters = listOf("Lkjb;"),
     filters = listOf(fieldAccess(definingClass = "Lkjb;", name = "noforwards", type = "Z", opcode = Opcode.IGET_BOOLEAN)),
 )
+
+
+// Telegram / Telegram Web 13.5.0 app-update request dispatchers.
+// Android uses Lpid; and Web uses Lpjd; for help.getAppUpdate.
+val Telegram1350AppUpdateRequestAndroidFingerprint = Fingerprint(
+    definingClass = "Lpa4;", name = "u", returnType = "V",
+    parameters = listOf("[Ljava/lang/Object;", "Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
+val Telegram1350AppUpdateRequestWebFingerprint = Fingerprint(
+    definingClass = "Lqa4;", name = "u", returnType = "V",
+    parameters = listOf("[Ljava/lang/Object;", "Ljava/lang/Object;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
+val Telegram1350CheckPromoInfoInternalFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "L", returnType = "V",
+    parameters = listOf("Z"),
+    filters = listOf(string("nextPromoInfoCheckTime")),
+)
