@@ -10,7 +10,7 @@ profiles={
 for app,p in profiles.items():
  base=root/app
  controller=(base/"classes/ra7.smali").read_text()
- update=re.search(r"(?ms)^\\.method public final e4\\(Ljava/util/ArrayList;Ljava/util/ArrayList;Ljava/util/ArrayList;ZI\\)Z\\n(.*?)^\\.end method",controller)
+ update=re.search(r"(?ms)^\.method public final e4\(Ljava/util/ArrayList;Ljava/util/ArrayList;Ljava/util/ArrayList;ZI\)Z\n(.*?)^\.end method",controller)
  assert update,(app,"MessagesController.e4")
  instructions=[x.strip() for x in update.group(1).splitlines() if x.strip() and not x.strip().startswith((".",":"))]
  selected=[]
@@ -25,7 +25,7 @@ for app,p in profiles.items():
  assert ".method public final l(J)V" in delete_map
 
  push=(base/"classes/org/telegram/messenger/PushListenerController.smali").read_text()
- parser=re.search(r"(?ms)^\\.method private static lambda\\$processRemoteMessage\\$6\\(Ljava/lang/String;Ljava/lang/String;J\\)V\\n(.*?)^\\.end method",push)
+ parser=re.search(r"(?ms)^\.method private static lambda\$processRemoteMessage\$6\(Ljava/lang/String;Ljava/lang/String;J\)V\n(.*?)^\.end method",push)
  assert parser,(app,"remote MESSAGE_DELETED parser")
  body=parser.group(1)
  assert "MESSAGE_DELETED" in body
@@ -35,7 +35,7 @@ for app,p in profiles.items():
 
  queue_file=next(base.rglob(p["queue"][1:-1]+".smali"))
  queue=queue_file.read_text()
- method=re.search(r"(?ms)^\\.method public final m\\(\\)V\\n(.*?)^\\.end method",queue)
+ method=re.search(r"(?ms)^\.method public final m\(\)V\n(.*?)^\.end method",queue)
  assert method,(app,"secret-chat pending-delete queue")
  first=next(x.strip() for x in method.group(1).splitlines() if x.strip() and not x.strip().startswith((".",":")))
  assert f"->{ 'h' }:Ljava/util/ArrayList;" in first,(app,"pending-delete queue field",first)
