@@ -4,10 +4,12 @@ import app.morphe.patcher.patch.document
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1350_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1350_COMPATIBILITY
 import org.w3c.dom.Element
 
 /**
- * Telegram 13.4.6 does not bundle Firebase Analytics, Crashlytics, or App Center.
+ * Telegram 13.4.6 / 13.5.0 does not bundle Firebase Analytics, Crashlytics, or App Center.
  * This optional patch only writes the standard manifest collection-disable metadata.
  *
  * It deliberately does not alter Telegram's local StatsController (traffic counters),
@@ -61,14 +63,14 @@ private val telegramPrivacyManifestPatch = patch(
 @Suppress("unused")
 val telegramDisableAnalyticsPatch = patch(
     name = "Disable telemetry and analytics",
-    description = "Writes Firebase Analytics and Crashlytics collection-disable metadata; Telegram 13.4.6 does not bundle either SDK.",
+    description = "Writes Firebase Analytics and Crashlytics collection-disable metadata; Telegram 13.4.6 / 13.5.0 does not bundle either SDK.",
     default = false,
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY, TELEGRAM_1350_COMPATIBILITY, TELEGRAM_WEB_1350_COMPATIBILITY)
     dependsOn(telegramPrivacyManifestPatch)
 
     execute {
-        // Telegram 13.4.6 does not bundle Firebase Analytics or Crashlytics
+        // Telegram 13.4.6 / 13.5.0 does not bundle Firebase Analytics or Crashlytics
         // classes; the manifest metadata above is the only applicable change.
     }
 }
