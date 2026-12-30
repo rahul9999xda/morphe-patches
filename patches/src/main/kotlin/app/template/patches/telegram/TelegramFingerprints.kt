@@ -584,3 +584,46 @@ val TelegramWebStartPushServiceFingerprint = Fingerprint(
         returnType = "Landroid/content/ComponentName;", parameters = listOf("Landroid/content/Intent;"),
     )),
 )
+
+ 
+// Telegram 13.5.0 timed-media retention runtime mappings.
+val TelegramAndroidMessageObjectTimedMediaClassifierFingerprint = Fingerprint(
+    definingClass = "Lg27;", name = "g6", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$Message;"),
+)
+val TelegramWebMessageObjectTimedMediaClassifierFingerprint = Fingerprint(
+    definingClass = "Lh27;", name = "g6", returnType = "Z",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$Message;"),
+)
+val TelegramAndroidMessageObjectDialogIdFingerprint = Fingerprint(
+    definingClass = "Lg27;", name = "E0", returnType = "J",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$Message;"),
+)
+val TelegramWebMessageObjectDialogIdFingerprint = Fingerprint(
+    definingClass = "Lh27;", name = "E0", returnType = "J",
+    parameters = listOf("Lorg/telegram/tgnet/TLRPC$Message;"),
+)
+val TelegramAndroidSecretMediaViewerActiveMessageFingerprint = fieldAccess(
+    definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "j0", type = "Lg27;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramWebSecretMediaViewerActiveMessageFingerprint = fieldAccess(
+    definingClass = "Lorg/telegram/ui/SecretMediaViewer;", name = "j0", type = "Lh27;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramAndroidMessageObjectOwnerFingerprint = fieldAccess(
+    definingClass = "Lg27;", name = "k", type = "Lorg/telegram/tgnet/TLRPC$Message;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramWebMessageObjectOwnerFingerprint = fieldAccess(
+    definingClass = "Lh27;", name = "k", type = "Lorg/telegram/tgnet/TLRPC$Message;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramMessageOutgoingFieldFingerprint = fieldAccess(
+    definingClass = "Lorg/telegram/tgnet/TLRPC$Message;", name = "out", type = "Z", opcode = Opcode.IGET,
+)
+val TelegramMessageIdFieldFingerprint = fieldAccess(
+    definingClass = "Lorg/telegram/tgnet/TLRPC$Message;", name = "id", type = "I", opcode = Opcode.IGET,
+)
+val TelegramMessageMediaFieldFingerprint = fieldAccess(
+    definingClass = "Lorg/telegram/tgnet/TLRPC$Message;", name = "media", type = "Lorg/telegram/tgnet/TLRPC$MessageMedia;", opcode = Opcode.IGET_OBJECT,
+)
+val TelegramMessageMediaTtlSecondsFieldFingerprint = fieldAccess(
+    definingClass = "Lorg/telegram/tgnet/TLRPC$MessageMedia;", name = "ttl_seconds", type = "I", opcode = Opcode.IGET,
+)
