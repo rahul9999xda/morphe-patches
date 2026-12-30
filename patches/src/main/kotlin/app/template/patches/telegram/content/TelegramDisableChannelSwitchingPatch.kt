@@ -4,8 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350ChannelSwitchCompletionAndroidFingerprint
-import app.template.patches.telegram.Telegram1350ChannelSwitchCompletionWebFingerprint
+import app.template.patches.telegram.TelegramAndroidChannelSwitchCompletionFingerprint
+import app.template.patches.telegram.TelegramWebChannelSwitchCompletionFingerprint
 
 /**
  * Disables the pull-down-to-switch-to-another-unread-channel action.
@@ -20,8 +20,8 @@ val telegramDisableChannelSwitchingPatch = patch(
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
     execute {
         val methods = listOf(
-            Telegram1350ChannelSwitchCompletionAndroidFingerprint.methodOrNull,
-            Telegram1350ChannelSwitchCompletionWebFingerprint.methodOrNull,
+            TelegramAndroidChannelSwitchCompletionFingerprint.methodOrNull,
+            TelegramWebChannelSwitchCompletionFingerprint.methodOrNull,
         ).filterNotNull().distinct()
         require(methods.size == 1) {
             "Expected exactly one Telegram 13.5.0 pull-to-switch completion handler, found ${methods.size}"

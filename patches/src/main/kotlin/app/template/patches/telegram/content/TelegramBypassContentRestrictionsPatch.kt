@@ -8,8 +8,8 @@ import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350ChatNoForwardsAndroidFingerprint
-import app.template.patches.telegram.Telegram1350ChatNoForwardsWebFingerprint
+import app.template.patches.telegram.TelegramAndroidChatNoForwardsFingerprint
+import app.template.patches.telegram.TelegramWebChatNoForwardsFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
@@ -61,8 +61,8 @@ val telegramBypassContentRestrictionsPatch = patch(
 
     execute {
         val helpers = listOf(
-            Telegram1350ChatNoForwardsAndroidFingerprint.methodOrNull,
-            Telegram1350ChatNoForwardsWebFingerprint.methodOrNull,
+            TelegramAndroidChatNoForwardsFingerprint.methodOrNull,
+            TelegramWebChatNoForwardsFingerprint.methodOrNull,
         ).filterNotNull().distinct()
         require(helpers.size == 1) {
             "Expected exactly one Telegram 13.5.0 Chat no-forwards predicate, found ${helpers.size}"

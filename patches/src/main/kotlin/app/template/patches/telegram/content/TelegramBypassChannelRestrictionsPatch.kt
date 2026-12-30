@@ -4,15 +4,15 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350GetRestrictionReasonFingerprint
-import app.template.patches.telegram.Telegram1350IsSensitiveFingerprint
-import app.template.patches.telegram.Telegram1350ShowSensitiveContentFingerprint
-import app.template.patches.telegram.Telegram1350MessageObjectSensitiveAndroidFingerprint
-import app.template.patches.telegram.Telegram1350MessageObjectSensitiveWebFingerprint
-import app.template.patches.telegram.Telegram1350ShowCantOpenAlertFingerprint
-import app.template.patches.telegram.Telegram1350SendHelperAndroidForwardFingerprint
-import app.template.patches.telegram.Telegram1350SendHelperWebForwardFingerprint
-import app.template.patches.telegram.Telegram1350ApplicationOnCreateFingerprint
+import app.template.patches.telegram.TelegramGetRestrictionReasonFingerprint
+import app.template.patches.telegram.TelegramIsSensitiveFingerprint
+import app.template.patches.telegram.TelegramShowSensitiveContentFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectSensitiveFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectSensitiveFingerprint
+import app.template.patches.telegram.TelegramShowCantOpenAlertFingerprint
+import app.template.patches.telegram.TelegramSendHelperAndroidForwardFingerprint
+import app.template.patches.telegram.TelegramSendHelperWebForwardFingerprint
+import app.template.patches.telegram.TelegramApplicationOnCreateFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 @Suppress("unused")
@@ -24,15 +24,15 @@ val telegramBypassChannelRestrictionsPatch = patch(
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val androidForward = Telegram1350SendHelperAndroidForwardFingerprint.methodOrNull
-        val webForward = Telegram1350SendHelperWebForwardFingerprint.methodOrNull
+        val androidForward = TelegramSendHelperAndroidForwardFingerprint.methodOrNull
+        val webForward = TelegramSendHelperWebForwardFingerprint.methodOrNull
         require((androidForward != null) xor (webForward != null)) {
             "Expected exactly one Telegram 13.5.0 Android/Web SendMessagesHelper.p0 forward method; Android=${androidForward != null}, Web=${webForward != null}"
         }
         val isAndroid = androidForward != null
         val forward = requireNotNull(androidForward ?: webForward)
 
-        val startup = requireNotNull(Telegram1350ApplicationOnCreateFingerprint.methodOrNull) {
+        val startup = requireNotNull(TelegramApplicationOnCreateFingerprint.methodOrNull) {
             "Telegram 13.5.0 Application.onCreate()V was not found"
         }
         require(startup.accessFlags and 0x8 == 0) {
@@ -41,21 +41,21 @@ val telegramBypassChannelRestrictionsPatch = patch(
         startup.addInstructions(0,
             "invoke-static/range {p0 .. p0}, Lapp/template/extension/telegram/MorpheProtectedForward;->install(Ljava/lang/Object;)V")
 
-        requireNotNull(Telegram1350GetRestrictionReasonFingerprint.methodOrNull) {
+        requireNotNull(TelegramGetRestrictionReasonFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 restriction-reason resolver"
         }.addInstructions(0, """
             const/4 v0, 0x0
             return-object v0
         """)
 
-        requireNotNull(Telegram1350IsSensitiveFingerprint.methodOrNull) {
+        requireNotNull(TelegramIsSensitiveFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 sensitive-content predicate"
         }.addInstructions(0, """
             const/4 v0, 0x0
             return v0
         """)
 
-        requireNotNull(Telegram1350ShowSensitiveContentFingerprint.methodOrNull) {
+        requireNotNull(TelegramShowSensitiveContentFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 show-sensitive-content setting"
         }.addInstructions(0, """
             const/4 v0, 0x1
@@ -63,14 +63,14 @@ val telegramBypassChannelRestrictionsPatch = patch(
         """)
 
         requireNotNull(
-            if (isAndroid) Telegram1350MessageObjectSensitiveAndroidFingerprint.methodOrNull
-            else Telegram1350MessageObjectSensitiveWebFingerprint.methodOrNull,
+            if (isAndroid) TelegramAndroidMessageObjectSensitiveFingerprint.methodOrNull
+            else TelegramWebMessageObjectSensitiveFingerprint.methodOrNull,
         ) { "Missing Telegram 13.5.0 MessageObject sensitive-content gate" }.addInstructions(0, """
             const/4 v0, 0x0
             return v0
         """)
 
-        requireNotNull(Telegram1350ShowCantOpenAlertFingerprint.methodOrNull) {
+        requireNotNull(TelegramShowCantOpenAlertFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 showCantOpenAlert handler"
         }.addInstructions(0, "return-void")
 

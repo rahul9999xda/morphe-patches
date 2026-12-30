@@ -4,8 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350FileLoadOperationUpdateParamsAndroidFingerprint
-import app.template.patches.telegram.Telegram1350FileLoadOperationUpdateParamsWebFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoadOperationUpdateParamsFingerprint
+import app.template.patches.telegram.TelegramWebFileLoadOperationUpdateParamsFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -21,8 +21,8 @@ val telegramDownloadBoostPatch = patch(
 
     execute {
         val methods = listOfNotNull(
-            Telegram1350FileLoadOperationUpdateParamsAndroidFingerprint.methodOrNull,
-            Telegram1350FileLoadOperationUpdateParamsWebFingerprint.methodOrNull,
+            TelegramAndroidFileLoadOperationUpdateParamsFingerprint.methodOrNull,
+            TelegramWebFileLoadOperationUpdateParamsFingerprint.methodOrNull,
         ).distinct()
         require(methods.size == 1) {
             "Expected exactly one Telegram 13.5.0 FileLoadOperation.r()V method, found ${methods.size}"
