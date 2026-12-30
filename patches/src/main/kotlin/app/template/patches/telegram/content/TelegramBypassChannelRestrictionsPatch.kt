@@ -136,6 +136,74 @@ val telegramBypassChannelRestrictionsPatch = patch(
             "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}/24 required API fingerprints"
         }
 
+        val staticProtectedForwardMethods = if (isAndroid) listOfNotNull(
+            TelegramMessagesControllerGetInstanceFingerprint.methodOrNull,
+            TelegramAndroidAccountInstanceFactoryFingerprint.methodOrNull,
+            TelegramAndroidSendHelperInstanceFingerprint.methodOrNull,
+            TelegramAndroidSendHelperTextCopyFingerprint.methodOrNull,
+            TelegramForwardOptionsDefaultFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderGetInstanceFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderGetMessagePathFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderGetAttachPathFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderGetAttachFileNameFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderSelectPhotoSizeFingerprint.methodOrNull,
+            TelegramAndroidImageLocationPhotoFingerprint.methodOrNull,
+            TelegramAndroidSendMessageParamsTextFactoryFingerprint.methodOrNull,
+            TelegramAndroidSendHelperPhotoFingerprint.methodOrNull,
+            TelegramAndroidSendHelperDocumentFingerprint.methodOrNull,
+            TelegramAndroidSendHelperStoryFingerprint.methodOrNull,
+        ) else listOfNotNull(
+            TelegramMessagesControllerGetInstanceFingerprint.methodOrNull,
+            TelegramWebAccountInstanceFactoryFingerprint.methodOrNull,
+            TelegramWebSendHelperInstanceFingerprint.methodOrNull,
+            TelegramWebSendHelperTextCopyFingerprint.methodOrNull,
+            TelegramForwardOptionsDefaultFingerprint.methodOrNull,
+            TelegramWebFileLoaderGetInstanceFingerprint.methodOrNull,
+            TelegramWebFileLoaderGetMessagePathFingerprint.methodOrNull,
+            TelegramWebFileLoaderGetAttachPathFingerprint.methodOrNull,
+            TelegramWebFileLoaderGetAttachFileNameFingerprint.methodOrNull,
+            TelegramWebFileLoaderSelectPhotoSizeFingerprint.methodOrNull,
+            TelegramWebImageLocationPhotoFingerprint.methodOrNull,
+            TelegramWebSendMessageParamsTextFactoryFingerprint.methodOrNull,
+            TelegramWebSendHelperPhotoFingerprint.methodOrNull,
+            TelegramWebSendHelperDocumentFingerprint.methodOrNull,
+            TelegramWebSendHelperStoryFingerprint.methodOrNull,
+        )
+        require(staticProtectedForwardMethods.size == 15) {
+            "Telegram 13.5.0 protected-forward static API mapping is incomplete"
+        }
+        staticProtectedForwardMethods.forEach { method ->
+            require(method.accessFlags and 0x8 != 0) {
+                "Telegram 13.5.0 protected-forward API ${method.definingClass}->${method.name} must be static"
+            }
+        }
+
+        val instanceProtectedForwardMethods = if (isAndroid) listOfNotNull(
+            TelegramAndroidMessagesControllerGetChatFingerprint.methodOrNull,
+            TelegramAndroidMessagesControllerProcessUpdatesFingerprint.methodOrNull,
+            TelegramAndroidSendHelperCopySendFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderIsLoadingFileFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderLoadDocumentFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderLoadPhotoFingerprint.methodOrNull,
+            TelegramAndroidChatNoForwardsFingerprint.methodOrNull,
+        ) else listOfNotNull(
+            TelegramWebMessagesControllerGetChatFingerprint.methodOrNull,
+            TelegramWebMessagesControllerProcessUpdatesFingerprint.methodOrNull,
+            TelegramWebSendHelperCopySendFingerprint.methodOrNull,
+            TelegramWebFileLoaderIsLoadingFileFingerprint.methodOrNull,
+            TelegramWebFileLoaderLoadDocumentFingerprint.methodOrNull,
+            TelegramWebFileLoaderLoadPhotoFingerprint.methodOrNull,
+            TelegramWebChatNoForwardsFingerprint.methodOrNull,
+        )
+        require(instanceProtectedForwardMethods.size == 7) {
+            "Telegram 13.5.0 protected-forward instance API mapping is incomplete"
+        }
+        instanceProtectedForwardMethods.forEach { method ->
+            require(method.accessFlags and 0x8 == 0) {
+                "Telegram 13.5.0 protected-forward API ${method.definingClass}->${method.name} must be an instance method"
+            }
+        }
+
         val startup = requireNotNull(TelegramApplicationOnCreateFingerprint.methodOrNull) {
             "Telegram 13.5.0 Application.onCreate()V was not found"
         }
