@@ -837,3 +837,20 @@ val Telegram1350LoginCodeSettingsWebFingerprint = Fingerprint(
         }
     },
 )
+
+
+// Telegram / Telegram Web 13.5.0 sponsored-message cache loader.
+// R1(J) returns the cache wrapper and sends messages.getSponsoredMessages only
+// when cache refresh is required. The request is suppressed in the patch, not
+// the cache wrapper, so existing cached state and callers remain valid.
+val Telegram1350GetSponsoredMessagesFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "R1", returnType = "Loa7;",
+    parameters = listOf("J"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
