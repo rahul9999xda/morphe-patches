@@ -8,7 +8,7 @@ profiles={
  "web":{"login":"classes2/bg6.smali","build":"classes/uy0.smali","build_owner":"Luy0;","safety":"classes2/cg6.smali","safety_sig":"H1(Ljava/lang/String;Lkuc;Landroid/os/Bundle;ZLir9;)V"},
 }
 def body(path,sig):
- s=path.read_text(); m=re.search(r"(?ms)^\\.method [^\\n]* "+re.escape(sig)+r"\\n(.*?)^\\.end method",s); assert m,(path,sig); return m.group(1)
+ s=path.read_text(); m=re.search(r"(?ms)^\.method [^\n]* "+re.escape(sig)+r"\n(.*?)^\.end method",s); assert m,(path,sig); return m.group(1)
 for app,p in profiles.items():
  base=root/app
  login=body(base/p["login"],"h(Ljava/lang/String;)V")
@@ -19,7 +19,7 @@ for app,p in profiles.items():
  assert "13.5.0" in init and "sput-byte" in init and "sput-object" in init
  reads=0
  for f in base.glob("classes*/*.smali"):
-  reads += len(re.findall(rf"sget-byte v\\d+, {re.escape(p['build_owner'])}->d:B",f.read_text(errors="ignore")))
+  reads += len(re.findall(rf"sget-byte v\d+, {re.escape(p['build_owner'])}->d:B",f.read_text(errors="ignore")))
  assert reads==3,(app,"APP_ID byte reads",reads)
  safety=body(base/p["safety"],p["safety_sig"])
  assert "basicIntegrity" in safety and "ctsProfileMatch" in safety and safety.count("optBoolean")>=2
