@@ -798,7 +798,7 @@ val Telegram1350SendTypingAndroidFingerprint = Fingerprint(
         methodCall(
             definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
             name = "sendRequest", returnType = "I",
-            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;", "I"),
         ),
     ),
 )
@@ -809,7 +809,7 @@ val Telegram1350SendTypingWebFingerprint = Fingerprint(
         methodCall(
             definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
             name = "sendRequest", returnType = "I",
-            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;", "I"),
         ),
     ),
 )
