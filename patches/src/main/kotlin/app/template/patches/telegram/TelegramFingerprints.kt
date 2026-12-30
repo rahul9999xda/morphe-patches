@@ -1198,3 +1198,22 @@ val Telegram1350SendHelperWebForwardFingerprint = Fingerprint(
 val Telegram1350ApplicationOnCreateFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/a;", name = "onCreate", returnType = "V", parameters = emptyList(),
 )
+
+
+// Telegram 13.5.0 Android/Web ApplicationLoader push-service starters.
+val Telegram1350StartPushServiceAndroidFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "s", returnType = "V", parameters = emptyList(),
+    filters = listOf(methodCall(
+        definingClass = "Landroid/content/Context;",
+        name = "startService", returnType = "Landroid/content/ComponentName;",
+        parameters = listOf("Landroid/content/Intent;"),
+    )),
+)
+val Telegram1350StartPushServiceWebFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "w", returnType = "V", parameters = emptyList(),
+    filters = listOf(methodCall(
+        definingClass = "Landroid/content/Context;",
+        name = "startService", returnType = "Landroid/content/ComponentName;",
+        parameters = listOf("Landroid/content/Intent;"),
+    )),
+)

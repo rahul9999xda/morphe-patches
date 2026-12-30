@@ -9,8 +9,8 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.document
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1346StartPushServiceAndroidFingerprint
-import app.template.patches.telegram.Telegram1346StartPushServiceWebFingerprint
+import app.template.patches.telegram.Telegram1350StartPushServiceAndroidFingerprint
+import app.template.patches.telegram.Telegram1350StartPushServiceWebFingerprint
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -89,10 +89,10 @@ val telegramMorpheBackgroundAutomationPatch = patch(
     dependsOn(morpheTelegramRemoteMessagingManifestPatch)
 
     execute {
-        val androidStartMethod = Telegram1346StartPushServiceAndroidFingerprint.methodOrNull
-        val webStartMethod = Telegram1346StartPushServiceWebFingerprint.methodOrNull
+        val androidStartMethod = Telegram1350StartPushServiceAndroidFingerprint.methodOrNull
+        val webStartMethod = Telegram1350StartPushServiceWebFingerprint.methodOrNull
         if ((androidStartMethod != null) == (webStartMethod != null)) {
-            throw PatchException("Expected exactly one Telegram 13.4.6 startPushService fingerprint; Android=${androidStartMethod != null}, Web=${webStartMethod != null}")
+            throw PatchException("Expected exactly one Telegram 13.5.0 startPushService fingerprint; Android=${androidStartMethod != null}, Web=${webStartMethod != null}")
         }
         val startMethod = androidStartMethod ?: webStartMethod!!
         val serviceMethod = telegramNotificationsServiceOnStartCommandFingerprint.methodOrNull
