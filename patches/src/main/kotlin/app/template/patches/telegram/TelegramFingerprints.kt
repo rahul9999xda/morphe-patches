@@ -572,18 +572,6 @@ val TelegramWebNotificationCenterDelegateFingerprint = Fingerprint(
 val TelegramWebNotificationCenterPostFingerprint = Fingerprint(
     definingClass = "Lxm7;", name = "k", returnType = "V", parameters = listOf("I", "[Ljava/lang/Object;"),
 )
-val TelegramAndroidMessageObjectOwnerFieldFingerprint = fieldAccess(
-    definingClass = "Lg27;", name = "k", type = "Lorg/telegram/tgnet/TLRPC$Message;", opcode = Opcode.IGET_OBJECT,
-)
-val TelegramAndroidMessageObjectTextFieldFingerprint = fieldAccess(
-    definingClass = "Lg27;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
-)
-val TelegramWebMessageObjectOwnerFieldFingerprint = fieldAccess(
-    definingClass = "Lh27;", name = "k", type = "Lorg/telegram/tgnet/TLRPC$Message;", opcode = Opcode.IGET_OBJECT,
-)
-val TelegramWebMessageObjectTextFieldFingerprint = fieldAccess(
-    definingClass = "Lh27;", name = "v", type = "Ljava/lang/CharSequence;", opcode = Opcode.IGET_OBJECT,
-)
 val TelegramAndroidMessageObjectCanForwardFingerprint = Fingerprint(
     definingClass = "Lg27;", name = "w", returnType = "Z", parameters = emptyList(),
 )

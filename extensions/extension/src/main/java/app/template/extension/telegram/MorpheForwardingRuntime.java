@@ -1033,7 +1033,7 @@ public final class MorpheForwardingRuntime {
             Class<?> forwardOptionsClass = Class.forName(mapping.forwardOptionsClass, false, loader);
             // Telegram 13.5.0 p0 has a verified 12-parameter signature:
             // ArrayList, dialogId, 3 flags, 2 ints, MessageObject, int, 2 longs,
-            // then d37 (Android) or i37 (Web).
+            // then r47 (shared Android/Web).
             Class<?> messageClass = Class.forName(mapping.messageObjectClass, false, loader);
             Method method = helperClass.getMethod(mapping.forwardMethod, ArrayList.class, long.class,
                     boolean.class, boolean.class, boolean.class, int.class, int.class,
