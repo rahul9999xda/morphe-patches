@@ -725,3 +725,30 @@ val Telegram1346DevicePerformanceClassAndroidFingerprint = Fingerprint(
 val Telegram1346DevicePerformanceClassWebFingerprint = Fingerprint(
     definingClass = "Lgba;", name = "o", returnType = "I", parameters = emptyList(),
 )
+
+
+// Telegram / Telegram Web 13.5.0 build 74941 / 74949.
+// FileLoadOperation.r() recalculates the active chunk and part limits after u().
+// The independent Android/Web owners are retained to avoid R8 cross-profile aliasing.
+val Telegram1350FileLoadOperationUpdateParamsAndroidFingerprint = Fingerprint(
+    definingClass = "La94;", name = "r", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = "La94;", name = "u", returnType = "V", parameters = emptyList()),
+        fieldAccess(definingClass = "La94;", name = "o", type = "I", opcode = Opcode.IGET),
+        fieldAccess(definingClass = "La94;", name = "p", type = "B", opcode = Opcode.IGET_BYTE),
+        fieldAccess(definingClass = "La94;", name = "q", type = "B", opcode = Opcode.IGET_BYTE),
+        fieldAccess(definingClass = "La94;", name = "i0", type = "I", opcode = Opcode.IPUT),
+        fieldAccess(definingClass = "La94;", name = "j0", type = "I", opcode = Opcode.IPUT),
+    ),
+)
+val Telegram1350FileLoadOperationUpdateParamsWebFingerprint = Fingerprint(
+    definingClass = "Lb94;", name = "r", returnType = "V", parameters = emptyList(),
+    filters = listOf(
+        methodCall(definingClass = "Lb94;", name = "u", returnType = "V", parameters = emptyList()),
+        fieldAccess(definingClass = "Lb94;", name = "o", type = "I", opcode = Opcode.IGET),
+        fieldAccess(definingClass = "Lb94;", name = "p", type = "B", opcode = Opcode.IGET_BYTE),
+        fieldAccess(definingClass = "Lb94;", name = "q", type = "B", opcode = Opcode.IGET_BYTE),
+        fieldAccess(definingClass = "Lb94;", name = "i0", type = "I", opcode = Opcode.IPUT),
+        fieldAccess(definingClass = "Lb94;", name = "j0", type = "I", opcode = Opcode.IPUT),
+    ),
+)

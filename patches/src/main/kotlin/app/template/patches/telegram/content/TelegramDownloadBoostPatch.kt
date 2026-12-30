@@ -1,78 +1,79 @@
 package app.template.patches.telegram.content
 
-import app.morphe.patcher.Fingerprint
-import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
-import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
-import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_1350_COMPATIBILITY
+import app.template.patches.shared.Constants.TELEGRAM_WEB_1350_COMPATIBILITY
+import app.template.patches.telegram.Telegram1350FileLoadOperationUpdateParamsAndroidFingerprint
+import app.template.patches.telegram.Telegram1350FileLoadOperationUpdateParamsWebFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
-
-private val telegram1346FileLoadOperationUpdateParamsAndroidFingerprint = Fingerprint(
-    definingClass = "Lj74;", name = "r", returnType = "V", parameters = emptyList(),
-    filters = listOf(
-        fieldAccess(definingClass = "Lj74;", name = "n", type = "I", opcode = Opcode.IPUT),
-        fieldAccess(definingClass = "Lj74;", name = "o", type = "B", opcode = Opcode.IPUT_BYTE),
-        fieldAccess(definingClass = "Lj74;", name = "p", type = "B", opcode = Opcode.IPUT_BYTE),
-        fieldAccess(definingClass = "Lj74;", name = "q", type = "I", opcode = Opcode.IPUT),
-    ),
-)
-
-private val telegram1346FileLoadOperationUpdateParamsWebFingerprint = Fingerprint(
-    definingClass = "Ll74;", name = "r", returnType = "V", parameters = emptyList(),
-    filters = listOf(
-        fieldAccess(definingClass = "Ll74;", name = "n", type = "I", opcode = Opcode.IPUT),
-        fieldAccess(definingClass = "Ll74;", name = "o", type = "B", opcode = Opcode.IPUT_BYTE),
-        fieldAccess(definingClass = "Ll74;", name = "p", type = "B", opcode = Opcode.IPUT_BYTE),
-        fieldAccess(definingClass = "Ll74;", name = "q", type = "I", opcode = Opcode.IPUT),
-    ),
-)
+import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val telegramDownloadBoostPatch = patch(
     name = "Download speed boost",
-    description = "Increases download chunk size to 1 MB and max concurrent requests to 12.",
+    description = "Raises eligible download chunk size to 1 MB and concurrent parts to 12 while preserving Telegram's small-chunk retry paths.",
 ) {
-    compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
+    compatibleWith(TELEGRAM_1350_COMPATIBILITY, TELEGRAM_WEB_1350_COMPATIBILITY)
     dependsOn(telegramSpoofDependency())
 
     execute {
         val methods = listOfNotNull(
-            telegram1346FileLoadOperationUpdateParamsAndroidFingerprint.methodOrNull,
-            telegram1346FileLoadOperationUpdateParamsWebFingerprint.methodOrNull,
+            Telegram1350FileLoadOperationUpdateParamsAndroidFingerprint.methodOrNull,
+            Telegram1350FileLoadOperationUpdateParamsWebFingerprint.methodOrNull,
         ).distinct()
         require(methods.size == 1) {
-            "Expected exactly one Telegram 13.4.6 FileLoadOperation.updateParams()V method, found ${methods.size}"
+            "Expected exactly one Telegram 13.5.0 FileLoadOperation.r()V method, found ${methods.size}"
         }
 
         val method = methods.single()
         val owner = method.definingClass
-        require(owner == "Lj74;" || owner == "Ll74;") {
-            "Unexpected Telegram 13.4.6 FileLoadOperation owner: $owner"
+        require(owner == "La94;" || owner == "Lb94;") {
+            "Unexpected Telegram 13.5.0 FileLoadOperation owner: $owner"
+        }
+        require(method.accessFlags and 0x8 == 0) {
+            "Telegram 13.5.0 FileLoadOperation.r()V must be an instance method"
         }
         val implementation = requireNotNull(method.implementation) {
-            "Telegram 13.4.6 FileLoadOperation.updateParams()V has no implementation"
+            "Telegram 13.5.0 FileLoadOperation.r()V has no implementation"
         }
-        require(method.accessFlags and 0x8 == 0 && implementation.registerCount >= 2) {
-            "Telegram 13.4.6 FileLoadOperation.updateParams()V instance/register layout changed"
-        }
-        val instructions = implementation.instructions.toList()
-        val returns = instructions.indices.filter { instructions[it].opcode == Opcode.RETURN_VOID }
-        require(returns.size == 1) {
-            "Telegram 13.4.6 FileLoadOperation.updateParams()V has ${returns.size} RETURN_VOID sites"
+        require(implementation.registerCount >= 3) {
+            "Telegram 13.5.0 FileLoadOperation.r()V has insufficient registers"
         }
 
-        // Preserve Telegram's normal decision tree, then override only the verified
-        // chunk-size, concurrent-request and CDN fields at its sole method exit.
-        method.addInstructions(returns.single(), """
-            const/high16 v0, 0x100000
-            iput v0, p0, $owner->n:I
-            const/16 v0, 0xC
-            iput-byte v0, p0, $owner->o:B
-            iput-byte v0, p0, $owner->p:B
-            const/16 v0, 0x7D0
-            iput v0, p0, $owner->q:I
-        """)
+        val instructions = implementation.instructions.toList()
+        val setupCalls = instructions.indices.filter { index ->
+            val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
+            instructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
+                reference?.definingClass == owner &&
+                reference.name == "u" &&
+                reference.parameterTypes.isEmpty() &&
+                reference.returnType == "V"
+        }
+        require(setupCalls.size == 1) {
+            "Expected one FileLoadOperation.u()V setup call in r(), found ${setupCalls.size}"
+        }
+        val setupIndex = setupCalls.single()
+        require(setupIndex + 1 < instructions.size) {
+            "FileLoadOperation.r()V setup call is unexpectedly terminal"
+        }
+
+        // u() applies Telegram's device/network policy to the baseline fields:
+        // o = preferred chunk size, p = normal part count, q = large-file part count.
+        // Override only those policy inputs immediately after u() returns. The
+        // subsequent stock decision tree still selects 32 KiB chunks for small
+        // files and 32 KiB/4-part retry behavior after Telegram's fallback flags.
+        method.addInstructions(
+            setupIndex + 1,
+            """
+                const/high16 v0, 0x100000
+                iput v0, p0, $owner->o:I
+                const/16 v0, 0xC
+                iput-byte v0, p0, $owner->p:B
+                iput-byte v0, p0, $owner->q:B
+            """.trimIndent(),
+        )
     }
 }
