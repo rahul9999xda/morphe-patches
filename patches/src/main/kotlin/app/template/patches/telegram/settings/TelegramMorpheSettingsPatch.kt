@@ -485,7 +485,7 @@ val telegramMorpheSettingsPatch = patch(
 
                 // Validate the emitted DEX, not only the source string. R8 Application.onCreate
                 // methods pass their actual Application instance to the runtime; const/4 cannot
-                // encode positive profile IDs 8 and 9, so use const/16 for those profiles.
+                // encode positive profile IDs 12 and 13, so use const/16 for those profiles.
                 if (expectedProfileId != null) {
                     val patchedInstructions = requireNotNull(startupMethod.instructionsOrNull) {
                         "Startup method $startupClass->$startupName()V lost its instructions after injection"

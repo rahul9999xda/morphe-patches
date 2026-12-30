@@ -1220,7 +1220,7 @@ public final class MorpheProtectedForward {
             Object[] args = new Object[23];
             args[0] = accountInstance(); args[1] = path; args[2] = path; args[4] = dialog;
 
-            // Telegram 13.4.6 SendMessagesHelper.Y accepts the caption's original
+            // Telegram 13.5.0 SendMessagesHelper.Y accepts the caption's original
             // MessageEntity list as its first ArrayList argument (argument 8).
             // Omitting it makes the uploaded photo caption plain text, even though
             // the by-reference request preserves entities. Pass a defensive copy so
@@ -1329,7 +1329,7 @@ public final class MorpheProtectedForward {
         return findMethod(type, "w1", 1, true).invoke(null, account);
     }
 
-    /** Telegram 13.4.6 keeps the obfuscated FileLoader owner different in Android and Web. */
+    /** Telegram 13.5.0 keeps the obfuscated FileLoader owner different in Android and Web. */
     private static String fileLoaderClassName() {
         return androidVariant ? "p94" : "q94";
     }
