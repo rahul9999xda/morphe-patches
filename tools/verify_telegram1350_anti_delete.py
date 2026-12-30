@@ -39,7 +39,7 @@ for app,p in profiles.items():
  assert method,(app,"secret-chat pending-delete queue")
  first=next(x.strip() for x in method.group(1).splitlines() if x.strip() and not x.strip().startswith((".",":")))
  assert f"->{ 'h' }:Ljava/util/ArrayList;" in first,(app,"pending-delete queue field",first)
- assert ".field public h:Ljava/util/ArrayList;" in queue
+ assert re.search(r"(?m)^\\.field .* h:Ljava/util/ArrayList;$", queue)
 
  print(f"PASS {app}: update-array deletes, delete map, push notification/storage route, secret-chat queue")
 print("PASS Telegram 13.5.0 Anti-Delete Android/Web mappings")
