@@ -1104,3 +1104,24 @@ val Telegram1350SafetyNetCheckWebFingerprint = Fingerprint(
     parameters = listOf("Ljava/lang/String;", "Lkuc;", "Landroid/os/Bundle;", "Z", "Lir9;"),
     filters = listOf(string("basicIntegrity"), string("ctsProfileMatch")),
 )
+
+
+// Telegram / Telegram Web 13.5.0 local Premium entitlement gates.
+val Telegram1350PremiumUserAndroidFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "J2", returnType = "Z", parameters = listOf("Lknc;"),
+)
+val Telegram1350PremiumUserWebFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "J2", returnType = "Z", parameters = listOf("Lioc;"),
+)
+val Telegram1350UserConfigPremiumAndroidFingerprint = Fingerprint(
+    definingClass = "Llte;", name = "p", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1350UserConfigPremiumWebFingerprint = Fingerprint(
+    definingClass = "Lsue;", name = "p", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1350UserConfigHasPremiumOnAccountsAndroidFingerprint = Fingerprint(
+    definingClass = "Llte;", name = "n", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1350UserConfigHasPremiumOnAccountsWebFingerprint = Fingerprint(
+    definingClass = "Lsue;", name = "n", returnType = "Z", parameters = emptyList(),
+)
