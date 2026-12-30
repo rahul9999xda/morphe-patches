@@ -1,12 +1,14 @@
-# Telegram 13.5.0 Anti-Delete migration
+# Telegram 13.5.0 Anti-Delete repair
 
-## Update-array path
-Both profiles use `Lra7;->e4(ArrayList,ArrayList,ArrayList,Z,I)Z`. Android delete-update message lists are `Ldic;` and `Laic;`; Web uses `Lbjc;` and `Lyic;`. The patch suppresses only the two `messages` list appends and removes the associated chat key from the per-profile delete map (`Lfg6;` Android, `Ljg6;` Web), while preserving pts processing and unrelated updates.
+Verified the current remote-delete routes in both APKs:
+- `MessagesController.e4(ArrayList,ArrayList,ArrayList,Z,I)Z` contains exactly the two targeted message-ID append sites: Android `Ldic;` / `Laic;`, Web `Lbjc;` / `Lyic;`. The patch leaves the overall update/pts processing path intact.
+- Delete-map APIs are Android `Lfg6;->f(J)Object` / `l(J)V`, Web `Ljg6;->f(J)Object` / `l(J)V`.
+- The shared `PushListenerController.lambda$processRemoteMessage$6` parser handles `MESSAGE_DELETED`; Android notification dispatch is `Luo7;->M(Lfg6;Z)V`, Web is `Lwo7;->M(Ljg6;Z)V`. The associated MessagesController storage-delete route is `Lra7;->a0(JJ,ArrayList)V`.
+- Secret-chat remote deletes use Android `Lov9;->m()V` and Web `Ljw9;->m()V`, with the pending random-ID queue in field `h`.
 
-## Push path
-Both APKs retain `PushListenerController.lambda$processRemoteMessage$6` with `MESSAGE_DELETED`. Android dispatches through `Luo7;->M(Lfg6;Z)V`; Web through `Lwo7;->M(Ljg6;Z)V`. Only the false-flag remote-delete notification call is suppressed. The true-flag READ_REACTION branch and the separate storage update call `Lra7;->a0(JJ,ArrayList)V` remain intact.
+Local deletion callbacks remain untouched. A deletion of one of the user's outgoing messages initiated remotely on another device cannot be reliably distinguished from a peer-originated deletion in the server update payload, so the patch does not claim that edge case is filtered.
 
-## Secret chats
-Android `Lov9;->m()V` and Web `Ljw9;->m()V` process the pending encrypted-message delete queue in field `h:ArrayList`. The queue is cleared before stock processing so sender-side deletion cannot erase received secret-chat history.
+Run:
+`python tools/verify_telegram1350_anti_delete.py /path/to/decompiled-apks`
 
-Static verifier: `tools/verify_telegram1350_anti_delete.py`. No Gradle build, patcher execution, APK rebuild, or device regression test is claimed.
+No Gradle build, patcher execution, rebuilt APK or device test is claimed.
