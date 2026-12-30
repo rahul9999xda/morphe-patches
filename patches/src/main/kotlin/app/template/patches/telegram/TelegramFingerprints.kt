@@ -565,3 +565,7 @@ val TelegramWebSendHelperTextCopyFingerprint = Fingerprint(
     definingClass = "Lh6a;", name = "Z", returnType = "V",
     parameters = listOf("Lh5;", "Ljava/lang/CharSequence;", "J", "J", "Z", "I", "I"),
 )
+
+val TelegramApplicationOnCreateFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "onCreate", returnType = "V", parameters = emptyList(),
+)
