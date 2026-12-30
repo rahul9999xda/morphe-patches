@@ -11,12 +11,10 @@ import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import app.template.patches.telegram.TelegramProcessUpdateArrayFingerprint
-import app.template.patches.telegram.TelegramProcessUpdateArrayFingerprint
 import app.template.patches.telegram.TelegramAndroidDeleteMapGetFingerprint
 import app.template.patches.telegram.TelegramAndroidDeleteMapRemoveFingerprint
 import app.template.patches.telegram.TelegramWebDeleteMapGetFingerprint
 import app.template.patches.telegram.TelegramWebDeleteMapRemoveFingerprint
-import app.template.patches.telegram.TelegramPushRemoteMessageDeleteParserFingerprint
 import app.template.patches.telegram.TelegramPushRemoteMessageDeleteParserFingerprint
 import app.template.patches.telegram.TelegramAndroidSecretChatDeleteQueueFingerprint
 import app.template.patches.telegram.TelegramWebSecretChatDeleteQueueFingerprint
