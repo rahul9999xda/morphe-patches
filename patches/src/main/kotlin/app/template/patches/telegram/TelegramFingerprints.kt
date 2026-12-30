@@ -787,3 +787,29 @@ val Telegram1350StoriesReadReceiptWebFingerprint = Fingerprint(
         ),
     ),
 )
+
+
+// Telegram / Telegram Web 13.5.0 sendTyping dispatcher.
+// X4 builds messages.setTyping requests for typing/recording/uploading actions.
+val Telegram1350SendTypingAndroidFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "X4", returnType = "Z",
+    parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
+val Telegram1350SendTypingWebFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "X4", returnType = "Z",
+    parameters = listOf("I", "I", "J", "J", "Ljava/lang/String;"),
+    filters = listOf(
+        methodCall(
+            definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+            name = "sendRequest", returnType = "I",
+            parameters = listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;"),
+        ),
+    ),
+)
