@@ -5,7 +5,7 @@ root=Path(sys.argv[1])
 for app,owner,chat in (("android","Lnib;","classes/ra7.smali"),("web","Lkjb;","classes/ra7.smali")):
  source=(root/app/chat).read_text()
  sig=f"q2({owner})Z"
- blocks=re.findall(r"(?ms)^\\.method public final "+re.escape(sig)+r"\\n(.*?)^\\.end method",source)
+ blocks=re.findall(r"(?ms)^\.method public final "+re.escape(sig)+r"\n(.*?)^\.end method",source)
  assert len(blocks)==1,(app,sig,len(blocks))
  body=blocks[0]
  assert f"iget-boolean" in body and f"{owner}->noforwards:Z" in body

@@ -3,11 +3,11 @@ from pathlib import Path
 import re,sys
 root=Path(sys.argv[1])
 for app,rel,sig,request,helper,params in (
- ("android","classes/i5a.smali",r"j0\\(JLg27;Z\\)Z","Lyqd;","Li5a;->M","Lg27;"),
- ("web","classes/h6a.smali",r"j0\\(JLh27;Z\\)Z","Lyrd;","Lh6a;->M","Lh27;"),
+ ("android","classes/i5a.smali",r"j0\(JLg27;Z\)Z","Lyqd;","Li5a;->M","Lg27;"),
+ ("web","classes/h6a.smali",r"j0\(JLh27;Z\)Z","Lyrd;","Lh6a;->M","Lh27;"),
 ):
  s=(root/app/rel).read_text()
- m=re.search(r"(?ms)^\\.method public final "+sig+r"\\n(.*?)^\\.end method",s)
+ m=re.search(r"(?ms)^\.method public final "+sig+r"\n(.*?)^\.end method",s)
  assert m,(app,"j0 screenshot action method")
  body=m.group(1)
  assert f"new-instance v4, {request}" in body,(app,"request allocation")
