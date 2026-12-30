@@ -8,9 +8,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350ConnectionManagerCertificateFingerprint
-import app.template.patches.telegram.Telegram1350SafetyNetCheckAndroidFingerprint
-import app.template.patches.telegram.Telegram1350SafetyNetCheckWebFingerprint
+import app.template.patches.telegram.TelegramConnectionManagerCertificateFingerprint
+import app.template.patches.telegram.TelegramAndroidSafetyNetCheckFingerprint
+import app.template.patches.telegram.TelegramWebSafetyNetCheckFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -63,7 +63,7 @@ val telegramBypassIntegrityPatch = patch(
 
         // 13.5.0 computes the certificate hash inline in ConnectionsManager.<init>(I).
         // Replace only the exact SHA-256 helper result and preserve TLS construction.
-        val certificateMethod = requireNotNull(Telegram1350ConnectionManagerCertificateFingerprint.methodOrNull) {
+        val certificateMethod = requireNotNull(TelegramConnectionManagerCertificateFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 ConnectionsManager certificate hash call"
         }
         val certificateInstructions = requireNotNull(certificateMethod.implementation) {
@@ -92,8 +92,8 @@ val telegramBypassIntegrityPatch = patch(
         certificateMethod.replaceInstruction(certificateIndex + 1, "nop")
 
         val safetyNetCheckMethod = requireNotNull(
-            Telegram1350SafetyNetCheckAndroidFingerprint.methodOrNull
-                ?: Telegram1350SafetyNetCheckWebFingerprint.methodOrNull
+            TelegramAndroidSafetyNetCheckFingerprint.methodOrNull
+                ?: TelegramWebSafetyNetCheckFingerprint.methodOrNull
         ) {
             "Missing Telegram 13.5.0 attestation callback with basicIntegrity/ctsProfileMatch parsing"
         }
