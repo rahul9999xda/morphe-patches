@@ -1074,3 +1074,33 @@ val Telegram1350BuildVarsApiIdReadAndroidFingerprint = Fingerprint(
 val Telegram1350BuildVarsApiIdReadWebFingerprint = Fingerprint(
     filters = listOf(fieldAccess(definingClass = "Luy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
 )
+
+
+// Telegram / Telegram Web 13.5.0 certificate hash source in ConnectionsManager.
+val Telegram1350ConnectionManagerCertificateFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/tgnet/ConnectionsManager;",
+    name = "<init>", returnType = "V", parameters = listOf("I"),
+    filters = listOf(methodCall(
+        definingClass = "Lorg/telegram/messenger/Utilities;",
+        name = "f", returnType = "Ljava/lang/String;",
+        parameters = listOf("[B"),
+    )),
+    custom = { method, _ ->
+        method.implementation?.instructions?.count { instruction ->
+            val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+            reference?.definingClass == "Lorg/telegram/messenger/Utilities;" &&
+                reference.name == "f" && reference.parameterTypes == listOf("[B") &&
+                reference.returnType == "Ljava/lang/String;"
+        } == 1
+    },
+)
+val Telegram1350SafetyNetCheckAndroidFingerprint = Fingerprint(
+    definingClass = "Lyf6;", name = "K1", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Lmtc;", "Landroid/os/Bundle;", "Z", "Lnq9;"),
+    filters = listOf(string("basicIntegrity"), string("ctsProfileMatch")),
+)
+val Telegram1350SafetyNetCheckWebFingerprint = Fingerprint(
+    definingClass = "Lcg6;", name = "H1", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Lkuc;", "Landroid/os/Bundle;", "Z", "Lir9;"),
+    filters = listOf(string("basicIntegrity"), string("ctsProfileMatch")),
+)
