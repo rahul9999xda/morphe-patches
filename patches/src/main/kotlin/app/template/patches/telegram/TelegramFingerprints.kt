@@ -761,7 +761,7 @@ val Telegram1350StoriesReadReceiptAndroidFingerprint = Fingerprint(
     definingClass = "Lb2b;", name = "X", returnType = "Z",
     parameters = listOf(
         "Li6c;",
-        "Lorg/telegram/tgnet/tl/TL_stories\\$StoryItem;",
+        "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;",
         "Z",
     ),
     filters = listOf(
@@ -776,7 +776,7 @@ val Telegram1350StoriesReadReceiptWebFingerprint = Fingerprint(
     definingClass = "Lu2b;", name = "X", returnType = "Z",
     parameters = listOf(
         "Lf7c;",
-        "Lorg/telegram/tgnet/tl/TL_stories\\$StoryItem;",
+        "Lorg/telegram/tgnet/tl/TL_stories\$StoryItem;",
         "Z",
     ),
     filters = listOf(
