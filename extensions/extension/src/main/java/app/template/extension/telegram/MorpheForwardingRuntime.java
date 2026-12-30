@@ -28,14 +28,14 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Connects Morphe forwarding rules to Telegram 13.4.6's authenticated account stack.
- * The startup patch selects the Android or Web 13.4.6 profile explicitly.
+ * Connects Morphe forwarding rules to Telegram 13.5.0's authenticated account stack.
+ * The startup patch selects the Android or Web 13.5.0 profile explicitly.
  */
 public final class MorpheForwardingRuntime {
     private static final String TAG = "MorpheForwarding";
     private static final int PROFILE_UNSET = -2;
-    private static final int PROFILE_TELEGRAM_ANDROID_1346 = 12;
-    private static final int PROFILE_TELEGRAM_WEB_1346 = 13;
+    private static final int PROFILE_TELEGRAM_ANDROID_1350 = 12;
+    private static final int PROFILE_TELEGRAM_WEB_1350 = 13;
 
     private static final ArrayList<Object> OBSERVERS = new ArrayList<>();
     private static final Set<Integer> REGISTERED_ACCOUNTS = new HashSet<>();
@@ -67,8 +67,8 @@ public final class MorpheForwardingRuntime {
      * runtime setup does not depend on an obfuscated static applicationContext field.
      */
     public static synchronized void install(int profile, Object application) {
-        if (profile != PROFILE_TELEGRAM_ANDROID_1346 && profile != PROFILE_TELEGRAM_WEB_1346) {
-            throw new IllegalArgumentException("Unsupported Telegram profile; expected Android/Web 13.4.6, got " + profile);
+        if (profile != PROFILE_TELEGRAM_ANDROID_1350 && profile != PROFILE_TELEGRAM_WEB_1350) {
+            throw new IllegalArgumentException("Unsupported Telegram profile; expected Android/Web 13.5.0, got " + profile);
         }
         installInternal(profile, application);
     }
@@ -245,7 +245,7 @@ public final class MorpheForwardingRuntime {
 
     private static boolean isSecretDialog(long dialogId, RuntimeProfile mapping, ClassLoader loader) {
         try {
-            // Telegram 13.4.6's fork-specific R8 pass no longer exposes the old
+            // Telegram 13.5.0's fork-specific R8 pass no longer exposes the old
             // DialogObject helper under i5/h5. Secret dialog IDs are encoded in
             // the upper 32 bits; normal user/group/channel dialog IDs are not.
             if (mapping.dialogIdClass == null || mapping.dialogIdClass.isEmpty()) {
@@ -605,13 +605,13 @@ public final class MorpheForwardingRuntime {
                             // Do not route protected media captions through Z(CharSequence).
                             // That composer only receives display text and drops the source
                             // TL_message.entities. Build a fresh text-only SendMessageParams
-                            // using the exact 13.4.6 Android/Web DEX factory + q0(params)
+                            // using the exact 13.5.0 Android/Web DEX factory + q0(params)
                             // pipeline. It preserves formatting/link entities and an optional
                             // webpage preview while intentionally omitting the source attachment.
                             if (!tryNativeTextParamsCopy(helperClass, helper, nativeMessage,
                                     destinationChatId, mapping)) {
                                 throw new NoSuchMethodException(
-                                        "Telegram 13.4.6 text/entity SendMessageParams COPY composer unavailable");
+                                        "Telegram 13.5.0 text/entity SendMessageParams COPY composer unavailable");
                             }
                             Log.i(TAG, "COPY native text/entity SendMessageParams composer returned account="
                                     + accountId + " destination=" + destinationChatId
@@ -624,13 +624,13 @@ public final class MorpheForwardingRuntime {
                             // fresh outgoing text message. b0(MessageObject, ...) reuses the
                             // source MessageObject and can retain its source media/reference
                             // state; that path is not reliable for restricted-source Copy.
-                            // Use the same 13.4.6 SendMessageParams -> q0 pipeline as a
+                            // Use the same 13.5.0 SendMessageParams -> q0 pipeline as a
                             // protected attachment caption, preserving only text/entities
                             // and an optional WebPage object, never the source MessageObject.
                             if (!tryNativeTextParamsCopy(helperClass, helper, nativeMessage,
                                     destinationChatId, mapping)) {
                                 throw new NoSuchMethodException(
-                                        "Telegram 13.4.6 rich/webpage text SendMessageParams COPY composer unavailable");
+                                        "Telegram 13.5.0 rich/webpage text SendMessageParams COPY composer unavailable");
                             }
                             Log.i(TAG, "COPY native text/entity SendMessageParams composer returned account="
                                     + accountId + " destination=" + destinationChatId
@@ -642,7 +642,7 @@ public final class MorpheForwardingRuntime {
                             }
                             if (!tryNativeTextCopy(helperClass, nativeMessage, richText,
                                     destinationChatId, accountId, mapping, loader)) {
-                                throw new NoSuchMethodException("Telegram 13.4.6 native text COPY composer unavailable");
+                                throw new NoSuchMethodException("Telegram 13.5.0 native text COPY composer unavailable");
                             }
                             Log.i(TAG, "COPY native text composer returned account=" + accountId
                                     + " destination=" + destinationChatId + " chars=" + richText.length());
@@ -687,13 +687,13 @@ public final class MorpheForwardingRuntime {
                         Method method = currentForwardMethod(helperClass, mapping);
                         ArrayList<Object> messages = new ArrayList<>(Collections.singletonList(nativeMessage));
                         // Telegram's native forward API uses the same three flags as
-                        // HushTelegram's verified Telegram 13.4.6 SendMessagesHelper.sendMessage call:
+                        // HushTelegram's verified Telegram 13.5.0 SendMessagesHelper.sendMessage call:
                         // (fromMyName/dropAuthor, hideCaption, notify). The third flag is
                         // NOT an isCopy flag: it must be true for a normal immediate send.
                         // The optional reply target and MessageSuggestionParams are null for
                         // ordinary forwards; the source MessageObject is already in messages.
                         // The final p0(...) argument is optional SuggestedPost metadata,
-                        // not a required media-forward options object. The verified Telegram 13.4.6
+                        // not a required media-forward options object. The verified Telegram 13.5.0
                         // implementations guard it with if-eqz before calling c() and only
                         // attach message.suggested_post when it is non-null. Passing the
                         // a() factory result creates an explicit empty SuggestedPost and
@@ -731,11 +731,11 @@ public final class MorpheForwardingRuntime {
         @SuppressWarnings("unchecked")
 
         /**
-         * Telegram 13.4.6 protected-content COPY adapter. Build a new text-only
+         * Telegram 13.5.0 protected-content COPY adapter. Build a new text-only
          * SendMessageParams from the source protocol text/entities and optional WebPage.
          * This deliberately omits the source photo/document and dispatches through q0,
          * never through forwardMessages. The factory and q0 parameter classes are
-         * resolved against the loaded Android/Web 13.4.6 DEX types.
+         * resolved against the loaded Android/Web 13.5.0 DEX types.
          */
         private static boolean tryNativeTextParamsCopy(Class<?> helperClass, Object helper,
                                                         Object nativeMessage, long destinationChatId,
@@ -799,7 +799,7 @@ public final class MorpheForwardingRuntime {
                     continue;
                 }
                 if (send != null) {
-                    throw new IllegalStateException("Ambiguous Telegram 13.4.6 q0(SendMessageParams) overload");
+                    throw new IllegalStateException("Ambiguous Telegram 13.5.0 q0(SendMessageParams) overload");
                 }
                 send = candidate;
                 paramsClass = p[0];
@@ -808,12 +808,12 @@ public final class MorpheForwardingRuntime {
             Method factory = null;
             for (Method candidate : paramsClass.getDeclaredMethods()) {
                 Class<?>[] p = candidate.getParameterTypes();
-                if (!"b".equals(candidate.getName())
+                if (!"c".equals(candidate.getName())
                         || !java.lang.reflect.Modifier.isStatic(candidate.getModifiers())
                         || candidate.getReturnType() != paramsClass
                         || p.length != 14 || p[0] != String.class || p[1] != long.class
                         || p[2] != messageClass || p[3] != messageClass
-                        || !"org.telegram.tgnet.TLRPC$WebPage".equals(p[4].getName())
+                        || (webPage != null && !p[4].isInstance(webPage))
                         || p[5] != boolean.class || p[6] != ArrayList.class
                         || !"org.telegram.tgnet.TLRPC$ReplyMarkup".equals(p[7].getName())
                         || p[8] != java.util.HashMap.class || p[9] != boolean.class
@@ -822,7 +822,7 @@ public final class MorpheForwardingRuntime {
                     continue;
                 }
                 if (factory != null) {
-                    throw new IllegalStateException("Ambiguous Telegram 13.4.6 text SendMessageParams factory");
+                    throw new IllegalStateException("Ambiguous Telegram 13.5.0 text SendMessageParams factory");
                 }
                 factory = candidate;
             }
@@ -832,7 +832,7 @@ public final class MorpheForwardingRuntime {
                     null, null, webPage, forceWebPage, entities,
                     null, null, false, 0, 0, null, false);
             if (params == null || !paramsClass.isInstance(params)) {
-                throw new IllegalStateException("Telegram 13.4.6 SendMessageParams factory returned null/wrong type");
+                throw new IllegalStateException("Telegram 13.5.0 SendMessageParams factory returned null/wrong type");
             }
 
             send.setAccessible(true);
@@ -905,7 +905,7 @@ public final class MorpheForwardingRuntime {
 
         /**
          * Uses Telegram's native MessageObject-to-new-message composer. Resolve the exact
-         * profile-specific method by its Telegram 13.4.6 DEX signature; b0 creates a new message.
+         * profile-specific method by its Telegram 13.5.0 DEX signature; b0 creates a new message.
          * The method takes (MessageObject, long, long, long, options); the first long is
          * destination dialogId and the remaining two are zero for an immediate send.
          */
@@ -930,7 +930,7 @@ public final class MorpheForwardingRuntime {
             }
             if (copy == null) return false;
             copy.setAccessible(true);
-            // Telegram 13.4.6 b0 COPY forwards this options object into p0(...)
+            // Telegram 13.5.0 b0 COPY forwards this options object into p0(...)
             // for special-media fallback. p0 calls options.c(), so null breaks COPY.
             Object options = defaultNativeSendOptions(mapping, loader);
             copy.invoke(helper, nativeMessage, destinationChatId, 0L, 0L, options);
@@ -979,7 +979,7 @@ public final class MorpheForwardingRuntime {
                 mediaField.setAccessible(true);
                 Object media = mediaField.get(owner);
                 if (media == null) return true;
-                // Telegram 13.4.6 retains TL_messageMediaWebPage as the generated media type.
+                // Telegram 13.5.0 retains TL_messageMediaWebPage as the generated media type.
                 // Keep this explicit so webpage previews use the native b0 composer.
                 for (Class<?> type = media.getClass(); type != null && type != Object.class;
                      type = type.getSuperclass()) {
@@ -987,7 +987,7 @@ public final class MorpheForwardingRuntime {
                     // Telegram stores ordinary text messages with a non-null
                     // TL_messageMediaEmpty instance. Treating only null media as text
                     // sent these through b0(MessageObject, ...) instead of the native
-                    // standalone Z(...) text composer on Telegram 13.4.6.
+                    // standalone Z(...) text composer on Telegram 13.5.0.
                     if (mediaName.contains("tl_messagemediaempty")
                             || mediaName.contains("tl_messagemediawebpage")
                             || mediaName.contains("webpage")) {
@@ -1003,12 +1003,12 @@ public final class MorpheForwardingRuntime {
             } catch (Throwable ignored) { return false; }
         }
 
-        /** Creates Telegram 13.4.6's native default forward/copy options object. */
+        /** Creates Telegram 13.5.0's native default forward/copy options object. */
 
 
         private static Object defaultNativeSendOptions(RuntimeProfile mapping, ClassLoader loader)
                 throws Exception {
-            // Telegram 13.4.6 b0 COPY may fall back into p0(...), which dereferences
+            // Telegram 13.5.0 b0 COPY may fall back into p0(...), which dereferences
             // the options object. The same non-null profile-default object is required
             // by Telegram's native FORWARD path.
             if (!"b0".equals(mapping.copyMessageObjectMethod)) return null;
@@ -1017,12 +1017,12 @@ public final class MorpheForwardingRuntime {
             if (!java.lang.reflect.Modifier.isStatic(factory.getModifiers())
                     || factory.getParameterTypes().length != 0
                     || !optionsClass.isAssignableFrom(factory.getReturnType())) {
-                throw new NoSuchMethodException("Telegram 13.4.6 default send-options factory is invalid: "
+                throw new NoSuchMethodException("Telegram 13.5.0 default send-options factory is invalid: "
                         + optionsClass.getName() + ".a()");
             }
             Object options = factory.invoke(null);
             if (options == null || !optionsClass.isInstance(options)) {
-                throw new IllegalStateException("Telegram 13.4.6 default send-options factory returned null/wrong type");
+                throw new IllegalStateException("Telegram 13.5.0 default send-options factory returned null/wrong type");
             }
             return options;
         }
@@ -1031,7 +1031,7 @@ public final class MorpheForwardingRuntime {
                                                    RuntimeProfile mapping) throws NoSuchMethodException, ClassNotFoundException {
             ClassLoader loader = helperClass.getClassLoader();
             Class<?> forwardOptionsClass = Class.forName(mapping.forwardOptionsClass, false, loader);
-            // Telegram 13.4.6 p0 has a verified 12-parameter signature:
+            // Telegram 13.5.0 p0 has a verified 12-parameter signature:
             // ArrayList, dialogId, 3 flags, 2 ints, MessageObject, int, 2 longs,
             // then d37 (Android) or i37 (Web).
             Class<?> messageClass = Class.forName(mapping.messageObjectClass, false, loader);
@@ -1102,21 +1102,20 @@ public final class MorpheForwardingRuntime {
         }
 
         static RuntimeProfile forId(int id) {
-            // Telegram Android 13.4.6 (74211): NotificationCenter=tk7, delegate=pk7,
-            // MessageObject=s07, SendMessagesHelper=h4a, AccountInstance=h5,
-            // native forward=p0, native copy=b0, text composer=Z, options=d37.
-            if (id == PROFILE_TELEGRAM_ANDROID_1346) return new RuntimeProfile(
-                    "org.telegram.messenger.a", "b", "tk7", "pk7", "f", "a", 1, 4,
-                    "k", "v", "w", "", "", "h4a", "B", "p0", "d37",
-                    "h5", "a", "Z", "s07", "b0");
-            // Telegram Web 13.4.6 (74219): NotificationCenter=zk7, delegate=vk7,
-            // MessageObject=w07, SendMessagesHelper=h5a, AccountInstance=i5,
-            // native forward=p0, native copy=b0, text composer=Z, options=i37.
-            if (id == PROFILE_TELEGRAM_WEB_1346) return new RuntimeProfile(
-                    "org.telegram.messenger.a", "b", "zk7", "vk7", "f", "a", 1, 4,
-                    "k", "v", "w", "", "", "h5a", "B", "p0", "i37",
-                    "i5", "a", "Z", "w07", "b0");
-            throw new IllegalArgumentException("Unsupported Telegram 13.4.6 runtime profile: " + id);
+            // Telegram Android 13.5.0: NotificationCenter=vm7, delegate=rm7,
+            // MessageObject=g27, SendMessagesHelper=i5a, AccountInstance=g5,
+            // native forward=p0, native copy=b0, text composer=Z, options=r47.
+            if (id == PROFILE_TELEGRAM_ANDROID_1350) return new RuntimeProfile(
+                    "org.telegram.messenger.a", "b", "vm7", "rm7", "f", "a", 1, 4,
+                    "k", "v", "w", "", "", "i5a", "B", "p0", "r47",
+                    "g5", "a", "Z", "g27", "b0");
+            // Telegram Web 13.5.0: NotificationCenter=xm7, delegate=tm7,
+            // MessageObject=h27, SendMessagesHelper=h6a, AccountInstance=h5.
+            if (id == PROFILE_TELEGRAM_WEB_1350) return new RuntimeProfile(
+                    "org.telegram.messenger.a", "b", "xm7", "tm7", "f", "a", 1, 4,
+                    "k", "v", "w", "", "", "h6a", "B", "p0", "r47",
+                    "h5", "a", "Z", "h27", "b0");
+            throw new IllegalArgumentException("Unsupported Telegram 13.5.0 runtime profile: " + id);
         }
     }
 }
