@@ -11,21 +11,21 @@ for app,p in profiles.items():
  base=root/app
  helper=(base/p["helper_file"]).read_text()
  sender=f"j0(J{p['message']}Z)Z"
- m=re.search(r"(?ms)^\\.method public final "+re.escape(sender)+r"\\n(.*?)^\\.end method",helper)
+ m=re.search(r"(?ms)^\.method public final "+re.escape(sender)+r"\n(.*?)^\.end method",helper)
  assert m,(app,"screenshot sender",sender)
  body=m.group(1)
  dispatch=f"{p['helper']};->M(Lorg/telegram/tgnet/TLMethod;{p['message']}Ljava/lang/String;{p['send']}Ljava/lang/Object;Ljava/util/HashMap;Z)V"
  assert body.count(dispatch)==1,(app,"screenshot dispatch call",body.count(dispatch))
 
  channel=(base/p["channel_file"]).read_text()
- m=re.search(r"(?ms)^\\.method public final M4\\(Ljava/lang/String;Z\\)V\\n(.*?)^\\.end method",channel)
+ m=re.search(r"(?ms)^\.method public final M4\(Ljava/lang/String;Z\)V\n(.*?)^\.end method",channel)
  assert m,(app,"channel-switch handler")
  body=m.group(1)
  for key in ("pulled","dialog_filter_id","dialog_folder_id","putBoolean"):
   assert key in body,(app,"channel-switch key",key)
 
  message=(base/p["message_file"]).read_text()
- voice=re.search(r"(?ms)^\\.method public static W3\\(Lorg/telegram/tgnet/TLRPC\\$Document;\\)Z\\n(.*?)^\\.end method",message)
+ voice=re.search(r"(?ms)^\.method public static W3\(Lorg/telegram/tgnet/TLRPC\$Document;\)Z\n(.*?)^\.end method",message)
  assert voice,(app,"Document.isMusic")
  assert ".registers 6" in voice.group(1) and "voice:Z" in voice.group(1)
  assert "TL_documentAttributeAudio" in voice.group(1)
