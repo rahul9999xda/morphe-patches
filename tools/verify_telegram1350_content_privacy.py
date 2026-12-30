@@ -18,7 +18,7 @@ for app,p in profiles.items():
  assert body.count(dispatch)==1,(app,"screenshot dispatch call",body.count(dispatch))
 
  channel=(base/p["channel_file"]).read_text()
- m=re.search(r"(?ms)^\.method public final M4\(Ljava/lang/String;Z\)V\n(.*?)^\.end method",channel)
+ m=re.search(r"(?ms)^\.method public final M4\(\)V\n(.*?)^\.end method",channel)
  assert m,(app,"channel-switch handler")
  body=m.group(1)
  for key in ("pulled","dialog_filter_id","dialog_folder_id","putBoolean"):
