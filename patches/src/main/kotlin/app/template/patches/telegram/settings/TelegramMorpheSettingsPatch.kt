@@ -46,6 +46,12 @@ import app.template.patches.telegram.TelegramWebSendHelperInstanceFingerprint
 import app.template.patches.telegram.TelegramAndroidSendHelperForwardFingerprint
 import app.template.patches.telegram.TelegramWebSendHelperForwardFingerprint
 import app.template.patches.telegram.TelegramForwardOptionsDefaultFingerprint
+import app.template.patches.telegram.TelegramAndroidSendMessageParamsTextFactoryFingerprint
+import app.template.patches.telegram.TelegramWebSendMessageParamsTextFactoryFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectOwnerFieldFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectOwnerFieldFingerprint
+import app.template.patches.telegram.TelegramAndroidMessageObjectTextFieldFingerprint
+import app.template.patches.telegram.TelegramWebMessageObjectTextFieldFingerprint
 import app.template.patches.telegram.TelegramAndroidSendHelperCopyFingerprint
 import app.template.patches.telegram.TelegramWebSendHelperCopyFingerprint
 import app.template.patches.telegram.TelegramAndroidSendHelperCopySendFingerprint
@@ -599,6 +605,9 @@ val telegramMorpheSettingsPatch = patch(
                     TelegramAndroidSendHelperCopyFingerprint.methodOrNull,
                     TelegramAndroidSendHelperCopySendFingerprint.methodOrNull,
                     TelegramAndroidSendHelperTextCopyFingerprint.methodOrNull,
+                    TelegramAndroidSendMessageParamsTextFactoryFingerprint.methodOrNull,
+                    TelegramAndroidMessageObjectOwnerFieldFingerprint.methodOrNull,
+                    TelegramAndroidMessageObjectTextFieldFingerprint.methodOrNull,
                 ) else listOfNotNull(
                     TelegramWebProfileActivityCreateViewFingerprint.methodOrNull,
                     TelegramWebNotificationCenterGetInstanceFingerprint.methodOrNull,
@@ -613,9 +622,12 @@ val telegramMorpheSettingsPatch = patch(
                     TelegramWebSendHelperCopyFingerprint.methodOrNull,
                     TelegramWebSendHelperCopySendFingerprint.methodOrNull,
                     TelegramWebSendHelperTextCopyFingerprint.methodOrNull,
+                    TelegramWebSendMessageParamsTextFactoryFingerprint.methodOrNull,
+                    TelegramWebMessageObjectOwnerFieldFingerprint.methodOrNull,
+                    TelegramWebMessageObjectTextFieldFingerprint.methodOrNull,
                 )
-                require(runtimeMethods.size == 13) {
-                    "A Telegram 13.5.0 Morphe runtime fingerprint did not resolve: ${runtimeMethods.size}/13"
+                require(runtimeMethods.size == 16) {
+                    "A Telegram 13.5.0 Morphe runtime fingerprint did not resolve: ${runtimeMethods.size}/16"
                 }
 
                 val staticRuntimeMethods = if (androidProfile) listOfNotNull(
@@ -624,14 +636,16 @@ val telegramMorpheSettingsPatch = patch(
                     TelegramAndroidSendHelperInstanceFingerprint.methodOrNull,
                     TelegramForwardOptionsDefaultFingerprint.methodOrNull,
                     TelegramAndroidSendHelperTextCopyFingerprint.methodOrNull,
+                    TelegramAndroidSendMessageParamsTextFactoryFingerprint.methodOrNull,
                 ) else listOfNotNull(
                     TelegramWebNotificationCenterGetInstanceFingerprint.methodOrNull,
                     TelegramWebAccountInstanceFactoryFingerprint.methodOrNull,
                     TelegramWebSendHelperInstanceFingerprint.methodOrNull,
                     TelegramForwardOptionsDefaultFingerprint.methodOrNull,
                     TelegramWebSendHelperTextCopyFingerprint.methodOrNull,
+                    TelegramWebSendMessageParamsTextFactoryFingerprint.methodOrNull,
                 )
-                require(staticRuntimeMethods.size == 5) {
+                require(staticRuntimeMethods.size == 6) {
                     "A Telegram 13.5.0 static runtime fingerprint did not resolve"
                 }
                 staticRuntimeMethods.forEach { method ->
