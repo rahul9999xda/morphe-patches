@@ -34,8 +34,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public final class MorpheForwardingRuntime {
     private static final String TAG = "MorpheForwarding";
     private static final int PROFILE_UNSET = -2;
-    private static final int PROFILE_TELEGRAM_ANDROID_1350 = 12;
-    private static final int PROFILE_TELEGRAM_WEB_1350 = 13;
+    private static final int PROFILE_TELEGRAM_ANDROID = 12;
+    private static final int PROFILE_TELEGRAM_WEB = 13;
 
     private static final ArrayList<Object> OBSERVERS = new ArrayList<>();
     private static final Set<Integer> REGISTERED_ACCOUNTS = new HashSet<>();
@@ -67,7 +67,7 @@ public final class MorpheForwardingRuntime {
      * runtime setup does not depend on an obfuscated static applicationContext field.
      */
     public static synchronized void install(int profile, Object application) {
-        if (profile != PROFILE_TELEGRAM_ANDROID_1350 && profile != PROFILE_TELEGRAM_WEB_1350) {
+        if (profile != PROFILE_TELEGRAM_ANDROID && profile != PROFILE_TELEGRAM_WEB) {
             throw new IllegalArgumentException("Unsupported Telegram profile; expected Android/Web 13.5.0, got " + profile);
         }
         installInternal(profile, application);
@@ -1105,13 +1105,13 @@ public final class MorpheForwardingRuntime {
             // Telegram Android 13.5.0: NotificationCenter=vm7, delegate=rm7,
             // MessageObject=g27, SendMessagesHelper=i5a, AccountInstance=g5,
             // native forward=p0, native copy=b0, text composer=Z, options=r47.
-            if (id == PROFILE_TELEGRAM_ANDROID_1350) return new RuntimeProfile(
+            if (id == PROFILE_TELEGRAM_ANDROID) return new RuntimeProfile(
                     "org.telegram.messenger.a", "b", "vm7", "rm7", "f", "a", 1, 4,
                     "k", "v", "w", "", "", "i5a", "B", "p0", "r47",
                     "g5", "a", "Z", "g27", "b0");
             // Telegram Web 13.5.0: NotificationCenter=xm7, delegate=tm7,
             // MessageObject=h27, SendMessagesHelper=h6a, AccountInstance=h5.
-            if (id == PROFILE_TELEGRAM_WEB_1350) return new RuntimeProfile(
+            if (id == PROFILE_TELEGRAM_WEB) return new RuntimeProfile(
                     "org.telegram.messenger.a", "b", "xm7", "tm7", "f", "a", 1, 4,
                     "k", "v", "w", "", "", "h6a", "B", "p0", "r47",
                     "h5", "a", "Z", "h27", "b0");

@@ -157,7 +157,7 @@ val telegramMorpheSettingsPatch = patch(
          * Telegram 13.5.0 uses j8a.j0 / g9a.i0 for the native Settings row list,
          * q0 for row clicks, and f8a / c9a for row creation and binding.
          */
-        fun patchTelegram1350NativeSettingsMenu(androidProfile: Boolean) {
+        fun patchNativeSettingsMenu(androidProfile: Boolean) {
             val ownerType = if (androidProfile) "Lj8a;" else "Lg9a;"
             val itemType = if (androidProfile) "Lpqe;" else "Ltre;"
             val factoryType = if (androidProfile) "Lf8a;" else "Lc9a;"
@@ -430,13 +430,13 @@ val telegramMorpheSettingsPatch = patch(
             require(binderPatched) { "Telegram 13.5.0 native Settings row binder $factoryType.b was not patched" }
         }
 
-        val current1350AndroidProfile = TelegramAndroidProfileActivityCreateViewFingerprint.methodOrNull
-        val current1350WebProfile = TelegramWebProfileActivityCreateViewFingerprint.methodOrNull
-        require((current1350AndroidProfile != null).xor(current1350WebProfile != null)) {
+        val currentAndroidProfile = TelegramAndroidProfileActivityCreateViewFingerprint.methodOrNull
+        val currentWebProfile = TelegramWebProfileActivityCreateViewFingerprint.methodOrNull
+        require((currentAndroidProfile != null).xor(currentWebProfile != null)) {
             "Expected exactly one Telegram 13.5.0 ProfileActivity.createView(Context) fingerprint; " +
-                "Android=${current1350AndroidProfile != null}, Web=${current1350WebProfile != null}"
+                "Android=${currentAndroidProfile != null}, Web=${currentWebProfile != null}"
         }
-        val current1350Profile = current1350AndroidProfile ?: current1350WebProfile!!
+        val currentProfile = currentAndroidProfile ?: currentWebProfile!!
 
         fun injectStartup(
             startupClass: String,
@@ -557,7 +557,7 @@ val telegramMorpheSettingsPatch = patch(
         }
 
 
-        requireNotNull(current1350Profile) {
+        requireNotNull(currentProfile) {
             "Could not resolve Telegram 13.5.0 ProfileActivity.createView(Context)"
         }
 
@@ -567,7 +567,7 @@ val telegramMorpheSettingsPatch = patch(
                     "Could not uniquely identify Telegram Android vs Web 13.5.0 native Settings/runtime profile"
                 }
 
-                patchTelegram1350NativeSettingsMenu(androidProfile)
+                patchNativeSettingsMenu(androidProfile)
 
                 requireNotNull(TelegramApplicationOnCreateFingerprint.methodOrNull) {
                     "Missing Telegram 13.5.0 Application.onCreate()V"
@@ -578,10 +578,10 @@ val telegramMorpheSettingsPatch = patch(
                 val userConfigFieldMethod = requireNotNull(userConfigFieldFingerprint.methodOrNull) {
                     "Missing Telegram 13.5.0 UserConfig.n client-id field read"
                 }
-                require(userConfigFieldMethod.definingClass == current1350Profile.definingClass &&
-                    userConfigFieldMethod.name == current1350Profile.name &&
-                    userConfigFieldMethod.parameterTypes.map { it.toString() } == current1350Profile.parameterTypes.map { it.toString() } &&
-                    userConfigFieldMethod.returnType == current1350Profile.returnType) {
+                require(userConfigFieldMethod.definingClass == currentProfile.definingClass &&
+                    userConfigFieldMethod.name == currentProfile.name &&
+                    userConfigFieldMethod.parameterTypes.map { it.toString() } == currentProfile.parameterTypes.map { it.toString() } &&
+                    userConfigFieldMethod.returnType == currentProfile.returnType) {
                     "Telegram 13.5.0 UserConfig.n field fingerprint resolved outside ProfileActivity.createView(Context)"
                 }
 
