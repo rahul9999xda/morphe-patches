@@ -50,7 +50,6 @@ import app.template.patches.telegram.TelegramWebSendHelperInstanceFingerprint
 import app.template.patches.telegram.TelegramAndroidSendHelperForwardFingerprint
 import app.template.patches.telegram.TelegramWebSendHelperForwardFingerprint
 import app.template.patches.telegram.TelegramForwardOptionsDefaultFingerprint
-import app.template.patches.telegram.TelegramForwardOptionsDefaultFingerprint
 import app.template.patches.telegram.TelegramAndroidSendHelperCopyFingerprint
 import app.template.patches.telegram.TelegramWebSendHelperCopyFingerprint
 import app.template.patches.telegram.TelegramAndroidSendHelperCopySendFingerprint
@@ -159,8 +158,8 @@ val telegramMorpheSettingsPatch = patch(
         registerMorpheSettingsComponents()
 
         /**
-         * Telegram 13.5.0 uses ProfileActivity.p4() for native Settings row IDs,
-         * I2() for clicks, and xo8/ip8 for native row type/binding.
+         * Telegram 13.5.0 uses j8a.j0 / g9a.i0 for the native Settings row list,
+         * q0 for row clicks, and f8a / c9a for row creation and binding.
          */
         fun patchTelegram1350NativeSettingsMenu(androidProfile: Boolean) {
             val ownerType = if (androidProfile) "Lj8a;" else "Lg9a;"
@@ -174,11 +173,11 @@ val telegramMorpheSettingsPatch = patch(
             val builderFingerprint = requireNotNull(
                 (if (androidProfile) TelegramAndroidNativeSettingsBuilderFingerprint
                 else TelegramWebNativeSettingsBuilderFingerprint).methodOrNull
-            ) { "Missing Telegram 13.5.0 native Settings builder $ownerType.b0(ArrayList;)V" }
+            ) { "Missing Telegram 13.5.0 native Settings builder $ownerType.$builderName(ArrayList;)V" }
             val clickFingerprint = requireNotNull(
                 (if (androidProfile) TelegramAndroidNativeSettingsClickFingerprint
                 else TelegramWebNativeSettingsClickFingerprint).methodOrNull
-            ) { "Missing Telegram 13.5.0 native Settings click dispatcher $ownerType.i0($itemType)V" }
+            ) { "Missing Telegram 13.5.0 native Settings click dispatcher $ownerType.q0($itemType)V" }
             val factoryFingerprint = requireNotNull(
                 (if (androidProfile) TelegramAndroidNativeSettingsRowFactoryFingerprint
                 else TelegramWebNativeSettingsRowFactoryFingerprint).methodOrNull
@@ -228,12 +227,12 @@ val telegramMorpheSettingsPatch = patch(
                     it.name == builderName &&
                         it.parameterTypes.map { parameter -> parameter.toString() } == listOf("Ljava/util/ArrayList;") &&
                         it.returnType == "V"
-                } ?: error("Could not mutate Telegram 13.5.0 native Settings builder $ownerType.b0")
+                } ?: error("Could not mutate Telegram 13.5.0 native Settings builder $ownerType.$builderName")
                 val click = mutableClass.methods.singleOrNull {
                     it.name == "q0" &&
                         it.parameterTypes.map { parameter -> parameter.toString() } == listOf(itemType) &&
                         it.returnType == "V"
-                } ?: error("Could not mutate Telegram 13.5.0 native Settings dispatcher $ownerType.i0")
+                } ?: error("Could not mutate Telegram 13.5.0 native Settings dispatcher $ownerType.q0")
 
                 val builderImplementation = requireNotNull(builder.implementation) {
                     "Telegram 13.5.0 native Settings builder has no implementation"
@@ -261,7 +260,7 @@ val telegramMorpheSettingsPatch = patch(
                     }
                 }
                 require(factoryCalls.size == 24) {
-                    "Telegram 13.5.0 native Settings row-factory count changed: expected 23, found ${factoryCalls.size}"
+                    "Telegram 13.5.0 native Settings row-factory count changed: expected 24, found ${factoryCalls.size}"
                 }
                 val accountFactoryIndices = factoryCalls.filter { callIndex ->
                     val call = builderInstructions[callIndex] as? RegisterRangeInstruction ?: return@filter false
@@ -277,7 +276,7 @@ val telegramMorpheSettingsPatch = patch(
                 }
                 val accountFactoryIndex = accountFactoryIndices.single()
                 val accountFactoryCall = builderInstructions[accountFactoryIndex] as? RegisterRangeInstruction
-                require(accountFactoryCall?.startRegister == 14 && accountFactoryCall.registerCount == 7) {
+                require(accountFactoryCall?.startRegister == 13 && accountFactoryCall.registerCount == 7) {
                     "Telegram 13.5.0 native Account row factory register range changed"
                 }
                 fun literalLoadAt(index: Int, register: Int, expected: Int): Boolean {
@@ -480,7 +479,7 @@ val telegramMorpheSettingsPatch = patch(
                         "Startup method $startupClass->$startupName()V cannot pass its Application instance to MorpheForwardingRuntime"
                     }
                 }
-                // The 13.4.6 Application.onCreate method has a widget-process early return followed by the main-app startup path.
+                // The 13.5.0 Application.onCreate method has a widget-process early return followed by the main-app startup path.
                 // Install only before the final/main-process return.
                 startupMethod.addInstructions(returnIndexes.last(), runtimeInstallInstructions)
 
@@ -569,7 +568,7 @@ val telegramMorpheSettingsPatch = patch(
                 val androidProfile = TelegramAndroidNotificationCenterGetInstanceFingerprint.methodOrNull != null
                 val webProfile = TelegramWebNotificationCenterGetInstanceFingerprint.methodOrNull != null
                 require(androidProfile.xor(webProfile)) {
-                    "Could not uniquely identify Telegram Android vs Web 13.4.6 native Settings/runtime profile"
+                    "Could not uniquely identify Telegram Android vs Web 13.5.0 native Settings/runtime profile"
                 }
 
                 patchTelegram1350NativeSettingsMenu(androidProfile)
