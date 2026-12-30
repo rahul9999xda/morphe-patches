@@ -8,10 +8,10 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350BuildVarsAndroidStaticInitializerFingerprint
-import app.template.patches.telegram.Telegram1350BuildVarsWebStaticInitializerFingerprint
-import app.template.patches.telegram.Telegram1350BuildVarsApiIdReadAndroidFingerprint
-import app.template.patches.telegram.Telegram1350BuildVarsApiIdReadWebFingerprint
+import app.template.patches.telegram.TelegramBuildVarsAndroidStaticInitializerFingerprint
+import app.template.patches.telegram.TelegramBuildVarsWebStaticInitializerFingerprint
+import app.template.patches.telegram.TelegramAndroidBuildVarsApiIdReadFingerprint
+import app.template.patches.telegram.TelegramWebBuildVarsApiIdReadFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
@@ -62,8 +62,8 @@ val telegramRegisteredApiCredentialsPatch = patch(
             throw PatchException("apiHash must contain exactly 32 hexadecimal characters.")
         }
 
-        val android1350BuildVars = Telegram1350BuildVarsAndroidStaticInitializerFingerprint.methodOrNull
-        val web1350BuildVars = Telegram1350BuildVarsWebStaticInitializerFingerprint.methodOrNull
+        val android1350BuildVars = TelegramBuildVarsAndroidStaticInitializerFingerprint.methodOrNull
+        val web1350BuildVars = TelegramBuildVarsWebStaticInitializerFingerprint.methodOrNull
         val matchedBuildVars = listOfNotNull(android1350BuildVars, web1350BuildVars)
         if (matchedBuildVars.size != 1) {
             throw PatchException("Expected exactly one Telegram 13.5.0 BuildVars initializer; found Android=${android1350BuildVars != null}, Web=${web1350BuildVars != null}.")
@@ -116,8 +116,8 @@ val telegramRegisteredApiCredentialsPatch = patch(
         // The 13.4.6 APP_ID field is a signed byte. Patch every verified read
         // with a full-width const so registered API IDs above 127 are preserved.
         val apiIdReadFingerprint = if (android1350BuildVars != null)
-            Telegram1350BuildVarsApiIdReadAndroidFingerprint
-        else Telegram1350BuildVarsApiIdReadWebFingerprint
+            TelegramAndroidBuildVarsApiIdReadFingerprint
+        else TelegramWebBuildVarsApiIdReadFingerprint
         val apiIdReadMatches = apiIdReadFingerprint.matchAllOrNull().orEmpty()
         val apiIdReadCount = apiIdReadMatches.sumOf { it.instructionMatches.size }
         if (apiIdReadCount != 6) {

@@ -10,16 +10,16 @@ import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
-import app.template.patches.telegram.Telegram1350ProcessUpdateArrayAndroidFingerprint
-import app.template.patches.telegram.Telegram1350ProcessUpdateArrayWebFingerprint
-import app.template.patches.telegram.Telegram1350DeleteMapGetAndroidFingerprint
-import app.template.patches.telegram.Telegram1350DeleteMapRemoveAndroidFingerprint
-import app.template.patches.telegram.Telegram1350DeleteMapGetWebFingerprint
-import app.template.patches.telegram.Telegram1350DeleteMapRemoveWebFingerprint
-import app.template.patches.telegram.Telegram1350PushRemoteMessageDeleteParserAndroidFingerprint
-import app.template.patches.telegram.Telegram1350PushRemoteMessageDeleteParserWebFingerprint
-import app.template.patches.telegram.Telegram1350SecretChatDeleteQueueAndroidFingerprint
-import app.template.patches.telegram.Telegram1350SecretChatDeleteQueueWebFingerprint
+import app.template.patches.telegram.TelegramAndroidProcessUpdateArrayFingerprint
+import app.template.patches.telegram.TelegramWebProcessUpdateArrayFingerprint
+import app.template.patches.telegram.TelegramAndroidDeleteMapGetFingerprint
+import app.template.patches.telegram.TelegramAndroidDeleteMapRemoveFingerprint
+import app.template.patches.telegram.TelegramWebDeleteMapGetFingerprint
+import app.template.patches.telegram.TelegramWebDeleteMapRemoveFingerprint
+import app.template.patches.telegram.TelegramAndroidPushRemoteMessageDeleteParserFingerprint
+import app.template.patches.telegram.TelegramWebPushRemoteMessageDeleteParserFingerprint
+import app.template.patches.telegram.TelegramAndroidSecretChatDeleteQueueFingerprint
+import app.template.patches.telegram.TelegramWebSecretChatDeleteQueueFingerprint
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -40,8 +40,8 @@ val telegramAntiDeletePatch = patch(
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val androidUpdateMethod = Telegram1350ProcessUpdateArrayAndroidFingerprint.methodOrNull
-        val webUpdateMethod = Telegram1350ProcessUpdateArrayWebFingerprint.methodOrNull
+        val androidUpdateMethod = TelegramAndroidProcessUpdateArrayFingerprint.methodOrNull
+        val webUpdateMethod = TelegramWebProcessUpdateArrayFingerprint.methodOrNull
         val current1350UpdateMethods = listOfNotNull(androidUpdateMethod, webUpdateMethod).distinct()
         require(current1350UpdateMethods.size == 1) {
             "Expected exactly one Telegram 13.5.0 update-array dispatcher; found ${current1350UpdateMethods.size}"
@@ -108,9 +108,9 @@ val telegramAntiDeletePatch = patch(
             // Telegram/Web use their audited per-build delete-map owner and helpers.
             val expectedMapClass = if (isAndroidProfile) "Lfg6;" else "Ljg6;"
             val mapGetFingerprint = if (isAndroidProfile)
-                Telegram1350DeleteMapGetAndroidFingerprint else Telegram1350DeleteMapGetWebFingerprint
+                TelegramAndroidDeleteMapGetFingerprint else TelegramWebDeleteMapGetFingerprint
             val mapRemoveFingerprint = if (isAndroidProfile)
-                Telegram1350DeleteMapRemoveAndroidFingerprint else Telegram1350DeleteMapRemoveWebFingerprint
+                TelegramAndroidDeleteMapRemoveFingerprint else TelegramWebDeleteMapRemoveFingerprint
 
             val mapGetMethod = requireNotNull(mapGetFingerprint.methodOrNull) {
                 "Missing local ${expectedMapClass}->f(J)Object delete-map getter"
@@ -208,8 +208,8 @@ val telegramAntiDeletePatch = patch(
             // left intact, as are the storage/update callbacks and pts processing.
             val pushDeleteMethod = requireNotNull(
                 if (isAndroidProfile)
-                    Telegram1350PushRemoteMessageDeleteParserAndroidFingerprint.methodOrNull
-                else Telegram1350PushRemoteMessageDeleteParserWebFingerprint.methodOrNull
+                    TelegramAndroidPushRemoteMessageDeleteParserFingerprint.methodOrNull
+                else TelegramWebPushRemoteMessageDeleteParserFingerprint.methodOrNull
             ) {
                 "Failed to match Telegram 13.5.0 PushListenerController remote-delete parser"
             }
@@ -364,8 +364,8 @@ val telegramAntiDeletePatch = patch(
         // because this patch retains every peer-originated delete rather than selectively
         // deciding which messages to keep.
         val secretDeleteQueueMethods = listOfNotNull(
-            if (isAndroidProfile) Telegram1350SecretChatDeleteQueueAndroidFingerprint.methodOrNull
-            else Telegram1350SecretChatDeleteQueueWebFingerprint.methodOrNull,
+            if (isAndroidProfile) TelegramAndroidSecretChatDeleteQueueFingerprint.methodOrNull
+            else TelegramWebSecretChatDeleteQueueFingerprint.methodOrNull,
         )
         require(secretDeleteQueueMethods.size == 1) {
             "Multiple Telegram 13.5.0 SecretChatHelper delete queues matched; refusing an ambiguous Anti-Delete hook"

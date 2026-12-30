@@ -6,8 +6,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350ScreenshotAndroidFingerprint
-import app.template.patches.telegram.Telegram1350ScreenshotWebFingerprint
+import app.template.patches.telegram.TelegramAndroidScreenshotFingerprint
+import app.template.patches.telegram.TelegramWebScreenshotFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
@@ -42,8 +42,8 @@ val telegramAntiScreenshotNotificationPatch = patch(
 
     execute {
         val methods = listOf(
-            Telegram1350ScreenshotAndroidFingerprint.methodOrNull,
-            Telegram1350ScreenshotWebFingerprint.methodOrNull,
+            TelegramAndroidScreenshotFingerprint.methodOrNull,
+            TelegramWebScreenshotFingerprint.methodOrNull,
         ).filterNotNull().distinct()
         require(methods.size == 1) {
             "Expected exactly one Telegram 13.5.0 screenshot notification sender, found ${methods.size}"

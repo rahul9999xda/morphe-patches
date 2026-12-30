@@ -4,9 +4,9 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350SecretMediaViewerCloseFingerprint
-import app.template.patches.telegram.Telegram1350TimedMediaStorageAndroidFingerprint
-import app.template.patches.telegram.Telegram1350TimedMediaStorageWebFingerprint
+import app.template.patches.telegram.TelegramSecretMediaViewerCloseFingerprint
+import app.template.patches.telegram.TelegramAndroidTimedMediaStorageFingerprint
+import app.template.patches.telegram.TelegramWebTimedMediaStorageFingerprint
 import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
@@ -23,7 +23,7 @@ val telegramAntiDisappearingMediaPatch = patch(
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
 
     execute {
-        val closeMethod = requireNotNull(Telegram1350SecretMediaViewerCloseFingerprint.methodOrNull) {
+        val closeMethod = requireNotNull(TelegramSecretMediaViewerCloseFingerprint.methodOrNull) {
             "Missing Telegram 13.5.0 SecretMediaViewer.c(ZZ)Z close method"
         }
         require(closeMethod.accessFlags and 0x8 == 0) {
@@ -66,8 +66,8 @@ val telegramAntiDisappearingMediaPatch = patch(
             "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runTelegramSecretMediaCloseCallback1350(Ljava/lang/Object;Ljava/lang/Runnable;)V",
         )
 
-        val androidStorage = Telegram1350TimedMediaStorageAndroidFingerprint.methodOrNull
-        val webStorage = Telegram1350TimedMediaStorageWebFingerprint.methodOrNull
+        val androidStorage = TelegramAndroidTimedMediaStorageFingerprint.methodOrNull
+        val webStorage = TelegramWebTimedMediaStorageFingerprint.methodOrNull
         require((androidStorage != null).xor(webStorage != null)) {
             "Expected exactly one Telegram 13.5.0 timed-media storage cleanup runnable; Android=${androidStorage != null}, Web=${webStorage != null}"
         }
