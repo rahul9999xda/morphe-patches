@@ -569,3 +569,18 @@ val TelegramWebSendHelperTextCopyFingerprint = Fingerprint(
 val TelegramApplicationOnCreateFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/messenger/a;", name = "onCreate", returnType = "V", parameters = emptyList(),
 )
+
+val TelegramAndroidStartPushServiceFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "s", returnType = "V", parameters = emptyList(),
+    filters = listOf(methodCall(
+        definingClass = "Landroid/content/Context;", name = "startService",
+        returnType = "Landroid/content/ComponentName;", parameters = listOf("Landroid/content/Intent;"),
+    )),
+)
+val TelegramWebStartPushServiceFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "w", returnType = "V", parameters = emptyList(),
+    filters = listOf(methodCall(
+        definingClass = "Landroid/content/Context;", name = "startService",
+        returnType = "Landroid/content/ComponentName;", parameters = listOf("Landroid/content/Intent;"),
+    )),
+)
