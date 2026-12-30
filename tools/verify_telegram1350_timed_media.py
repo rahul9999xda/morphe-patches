@@ -6,7 +6,7 @@ root=Path(sys.argv[1])
 profiles={"android":("g27","nc7"),"web":("h27","oc7")}
 def method(path,sig):
  text=path.read_text()
- match=re.search(r"(?ms)^\\.method [^\\n]* "+re.escape(sig)+r"\\n(.*?)^\\.end method",text)
+ match=re.search(r"(?ms)^\.method [^\n]* "+re.escape(sig)+r"\n(.*?)^\.end method",text)
  assert match,(path,sig)
  return match.group(1)
 
@@ -37,7 +37,7 @@ for app,(message_class,storage_class) in profiles.items():
  worker=method(worker_path,"run()V")
  assert worker.count("SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN (")==1
  assert f"L{storage_class};->d:J" in worker and f"L{storage_class};->c:Ljava/util/ArrayList;" in worker
- assert len(re.findall(r"(?m)^\\s*packed-switch v\\d+,",worker))==1
+ assert len(re.findall(r"(?m)^\s*packed-switch v\d+,",worker))==1
  print(f"PASS {app}: g6/E0, viewer j0/q0 expiry callback, raw message fields, media TTL and scoped storage cleanup")
 
 print("PASS Telegram 13.5.0 timed-media retention Android/Web DEX mappings")
