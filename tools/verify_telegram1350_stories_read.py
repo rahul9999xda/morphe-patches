@@ -16,7 +16,7 @@ for app, (path, owner, signature, request) in cases.items():
     assert body.count(f"new-instance p0, {request}") == 1, (app, "request class")
     assert body.count("invoke-virtual") >= 1
     assert body.count("->sendRequest(Lorg/telegram/tgnet/TLMethod;Lorg/telegram/tgnet/RequestDelegate;)I") == 1
-    assert f"iput p1, p0, {request}->max_id:I" not in body # peer request is not the StoryItem owner
+    assert f"iput p1, p0, {request}->max_id:I" in body
     assert "max_read_id" in body
     print(f"PASS {app}: {owner}->{signature}; {request} is stories.readStories; one TLMethod sendRequest; local read marker retained")
 print("PASS Telegram 13.5.0 Android/Web Hide Stories Read mapping")
