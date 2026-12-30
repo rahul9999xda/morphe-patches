@@ -8,8 +8,8 @@ import app.morphe.patcher.patch.patch
 import app.morphe.patcher.patch.stringOption
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.TelegramBuildVarsAndroidStaticInitializerFingerprint
-import app.template.patches.telegram.TelegramBuildVarsWebStaticInitializerFingerprint
+import app.template.patches.telegram.TelegramAndroidBuildVarsStaticInitializerFingerprint
+import app.template.patches.telegram.TelegramWebBuildVarsStaticInitializerFingerprint
 import app.template.patches.telegram.TelegramAndroidBuildVarsApiIdReadFingerprint
 import app.template.patches.telegram.TelegramWebBuildVarsApiIdReadFingerprint
 import com.android.tools.smali.dexlib2.Opcode
@@ -62,8 +62,8 @@ val telegramRegisteredApiCredentialsPatch = patch(
             throw PatchException("apiHash must contain exactly 32 hexadecimal characters.")
         }
 
-        val android1350BuildVars = TelegramBuildVarsAndroidStaticInitializerFingerprint.methodOrNull
-        val web1350BuildVars = TelegramBuildVarsWebStaticInitializerFingerprint.methodOrNull
+        val android1350BuildVars = TelegramAndroidBuildVarsStaticInitializerFingerprint.methodOrNull
+        val web1350BuildVars = TelegramWebBuildVarsStaticInitializerFingerprint.methodOrNull
         val matchedBuildVars = listOfNotNull(android1350BuildVars, web1350BuildVars)
         if (matchedBuildVars.size != 1) {
             throw PatchException("Expected exactly one Telegram 13.5.0 BuildVars initializer; found Android=${android1350BuildVars != null}, Web=${web1350BuildVars != null}.")

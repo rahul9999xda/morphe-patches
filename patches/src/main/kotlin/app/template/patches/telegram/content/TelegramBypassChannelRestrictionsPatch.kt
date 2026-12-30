@@ -10,8 +10,8 @@ import app.template.patches.telegram.TelegramShowSensitiveContentFingerprint
 import app.template.patches.telegram.TelegramAndroidMessageObjectSensitiveFingerprint
 import app.template.patches.telegram.TelegramWebMessageObjectSensitiveFingerprint
 import app.template.patches.telegram.TelegramShowCantOpenAlertFingerprint
-import app.template.patches.telegram.TelegramSendHelperAndroidForwardFingerprint
-import app.template.patches.telegram.TelegramSendHelperWebForwardFingerprint
+import app.template.patches.telegram.TelegramAndroidSendHelperForwardFingerprint
+import app.template.patches.telegram.TelegramWebSendHelperForwardFingerprint
 import app.template.patches.telegram.TelegramApplicationOnCreateFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
@@ -24,8 +24,8 @@ val telegramBypassChannelRestrictionsPatch = patch(
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val androidForward = TelegramSendHelperAndroidForwardFingerprint.methodOrNull
-        val webForward = TelegramSendHelperWebForwardFingerprint.methodOrNull
+        val androidForward = TelegramAndroidSendHelperForwardFingerprint.methodOrNull
+        val webForward = TelegramWebSendHelperForwardFingerprint.methodOrNull
         require((androidForward != null) xor (webForward != null)) {
             "Expected exactly one Telegram 13.5.0 Android/Web SendMessagesHelper.p0 forward method; Android=${androidForward != null}, Web=${webForward != null}"
         }

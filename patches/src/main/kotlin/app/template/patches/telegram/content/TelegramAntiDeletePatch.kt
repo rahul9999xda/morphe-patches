@@ -10,14 +10,14 @@ import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.signature.telegramSpoofDependency
-import app.template.patches.telegram.TelegramAndroidProcessUpdateArrayFingerprint
-import app.template.patches.telegram.TelegramWebProcessUpdateArrayFingerprint
+import app.template.patches.telegram.TelegramProcessUpdateArrayFingerprint
+import app.template.patches.telegram.TelegramProcessUpdateArrayFingerprint
 import app.template.patches.telegram.TelegramAndroidDeleteMapGetFingerprint
 import app.template.patches.telegram.TelegramAndroidDeleteMapRemoveFingerprint
 import app.template.patches.telegram.TelegramWebDeleteMapGetFingerprint
 import app.template.patches.telegram.TelegramWebDeleteMapRemoveFingerprint
-import app.template.patches.telegram.TelegramAndroidPushRemoteMessageDeleteParserFingerprint
-import app.template.patches.telegram.TelegramWebPushRemoteMessageDeleteParserFingerprint
+import app.template.patches.telegram.TelegramPushRemoteMessageDeleteParserFingerprint
+import app.template.patches.telegram.TelegramPushRemoteMessageDeleteParserFingerprint
 import app.template.patches.telegram.TelegramAndroidSecretChatDeleteQueueFingerprint
 import app.template.patches.telegram.TelegramWebSecretChatDeleteQueueFingerprint
 import com.android.tools.smali.dexlib2.iface.instruction.Instruction
@@ -40,14 +40,15 @@ val telegramAntiDeletePatch = patch(
     dependsOn(telegramSpoofDependency())
 
     execute {
-        val androidUpdateMethod = TelegramAndroidProcessUpdateArrayFingerprint.methodOrNull
-        val webUpdateMethod = TelegramWebProcessUpdateArrayFingerprint.methodOrNull
-        val current1350UpdateMethods = listOfNotNull(androidUpdateMethod, webUpdateMethod).distinct()
-        require(current1350UpdateMethods.size == 1) {
-            "Expected exactly one Telegram 13.5.0 update-array dispatcher; found ${current1350UpdateMethods.size}"
+        val androidDeleteMapProfile = TelegramAndroidDeleteMapGetFingerprint.methodOrNull
+        val webDeleteMapProfile = TelegramWebDeleteMapGetFingerprint.methodOrNull
+        require((androidDeleteMapProfile != null).xor(webDeleteMapProfile != null)) {
+            "Expected exactly one Telegram 13.5.0 Android/Web delete-map profile; Android=${androidDeleteMapProfile != null}, Web=${webDeleteMapProfile != null}"
         }
-        val isAndroidProfile = androidUpdateMethod != null
-        val current1350UpdateMethod = current1350UpdateMethods.single()
+        val isAndroidProfile = androidDeleteMapProfile != null
+        val current1350UpdateMethod = requireNotNull(TelegramProcessUpdateArrayFingerprint.methodOrNull) {
+            "Missing Telegram 13.5.0 shared MessagesController.e4 update-array dispatcher"
+        }
         require(current1350UpdateMethod.definingClass == "Lra7;") {
             "Unexpected Telegram 13.5.0 update-array owner: ${current1350UpdateMethod.definingClass}"
         }
@@ -207,9 +208,7 @@ val telegramAntiDeletePatch = patch(
             // inside this handler. The true-flag READ_REACTION branch is deliberately
             // left intact, as are the storage/update callbacks and pts processing.
             val pushDeleteMethod = requireNotNull(
-                if (isAndroidProfile)
-                    TelegramAndroidPushRemoteMessageDeleteParserFingerprint.methodOrNull
-                else TelegramWebPushRemoteMessageDeleteParserFingerprint.methodOrNull
+                TelegramPushRemoteMessageDeleteParserFingerprint.methodOrNull
             ) {
                 "Failed to match Telegram 13.5.0 PushListenerController remote-delete parser"
             }
