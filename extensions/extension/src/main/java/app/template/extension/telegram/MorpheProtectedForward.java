@@ -252,7 +252,7 @@ public final class MorpheProtectedForward {
      * Telegram to forward: the same list when nothing was taken out, null when nothing is left.
      */
     public static ArrayList<?> held(Object helper, ArrayList<?> messages, long dialog) {
-        if (helper != null) androidVariant = helper.getClass().getName().equals("h4a");
+        if (helper != null) androidVariant = helper.getClass().getName().equals("i5a");
         if (helper == null || messages == null || messages.isEmpty() || context() == null) return messages;
         CURRENT_HELPER.set(helper);
         try {
@@ -985,8 +985,11 @@ public final class MorpheProtectedForward {
             long source = sourceDialog(messageOwner);
             if (source == 0) return false;
             Object controller = controller(account(message));
-            Method check = findMethod(controller.getClass(), "E2", 1, false);
-            return Boolean.TRUE.equals(check.invoke(controller, source));
+            if (source >= 0) return false;
+            Object chat = findMethod(controller.getClass(), "y1", 1, false).invoke(controller, Math.abs(source));
+            if (chat == null) return false;
+            Method check = findMethod(controller.getClass(), "q2", 1, false);
+            return Boolean.TRUE.equals(check.invoke(controller, chat));
         } catch (Throwable failure) {
             Log.e(TAG, "Protected restriction check", failure);
             return false;
@@ -1042,7 +1045,7 @@ public final class MorpheProtectedForward {
         Object document = field(media, "document");
         if (document == null) return null;
         try {
-            Method name = findMethod(Class.forName(fileLoaderClassName()), "t", 1, true);
+            Method name = findMethod(Class.forName(fileLoaderClassName()), "u", 1, true);
             Object value = name.invoke(null, document);
             if (value != null && !String.valueOf(value).isEmpty()) return String.valueOf(value);
         } catch (Throwable ignored) {}
@@ -1068,13 +1071,13 @@ public final class MorpheProtectedForward {
         if (messageOwner == null) return null;
         try {
             Class<?> loader = Class.forName(fileLoaderClassName());
-            Method path = findMethod(loader, "N", 1, true);
+            Method path = findMethod(loader, "O", 1, true);
             Object value = path.invoke(null, messageOwner);
             if (value instanceof File && isCompleteMediaFile((File) value, message)) return (File) value;
             Object media = field(messageOwner, "media");
             Object attach = field(media, "document");
             if (attach == null) attach = field(media, "photo");
-            Method attachPath = findMethod(loader, "M", 2, true);
+            Method attachPath = findMethod(loader, "N", 2, true);
             value = attachPath.invoke(null, attach == null ? messageOwner : attach, false);
             return value instanceof File && isCompleteMediaFile((File) value, message) ? (File) value : null;
         } catch (Throwable ignored) {
@@ -1089,15 +1092,15 @@ public final class MorpheProtectedForward {
             Object document = field(media, "document");
             Object loader = fileLoader(account(message));
             if (document != null) {
-                findMethod(loader.getClass(), "Z", 4, false).invoke(loader, document, message, 0, 0);
+                findMethod(loader.getClass(), "a0", 4, false).invoke(loader, document, message, 0, 0);
                 return true;
             }
             Object photo = field(media, "photo");
             Object size = selectedPhotoSize(photo);
             if (size == null) return false;
-            Class<?> imageLocation = Class.forName(androidVariant ? "sj5" : "vj5");
+            Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
-            findMethod(loader.getClass(), "X", 5, false).invoke(loader, location, message, "jpg", 0, 0);
+            findMethod(loader.getClass(), "Y", 5, false).invoke(loader, location, message, "jpg", 0, 0);
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected media download", failure);
@@ -1122,7 +1125,7 @@ public final class MorpheProtectedForward {
         }
         if (target == null) return null;
         try {
-            Method name = findMethod(Class.forName(fileLoaderClassName()), "t", 1, true);
+            Method name = findMethod(Class.forName(fileLoaderClassName()), "u", 1, true);
             Object value = name.invoke(null, target);
             return value == null ? null : String.valueOf(value);
         } catch (Throwable ignored) {
@@ -1135,7 +1138,7 @@ public final class MorpheProtectedForward {
             String name = loadingFileName(message);
             if (name == null || name.isEmpty()) return false;
             Object loader = fileLoader(account(message));
-            return invokeBoolean(loader, "U", name);
+            return invokeBoolean(loader, "V", name);
         } catch (Throwable ignored) {
             return false;
         }
@@ -1158,7 +1161,7 @@ public final class MorpheProtectedForward {
                     : (rawEntities instanceof List
                         ? new ArrayList<>((List<?>) rawEntities) : new ArrayList<>());
 
-            // Match Telegram 13.4.6's own SendMessageParams -> q0 path used by the
+            // Match Telegram 13.5.0's own SendMessageParams -> q0 path used by the
             // working Morphe COPY composer. The force-webpage flag is conditional:
             // true for an attached TL_webPage or URL-like entities, false otherwise.
             // The old implementation forced both composer booleans to true and injected
@@ -1184,7 +1187,7 @@ public final class MorpheProtectedForward {
             if (webpage != null || !entities.isEmpty()) {
                 Method enqueue = findMethod(helper.getClass(), "q0", 1, false);
                 Class<?> paramsClass = enqueue.getParameterTypes()[0];
-                Method factory = findTextParamsFactory(paramsClass, message.getClass());
+                Method factory = findTextParamsFactory(paramsClass, message.getClass(), webpage);
                 Object params = factory.invoke(null, body, dialog, null, null, webpage, forceWebPage,
                         entities, null, null, false, 0, 0, null, false);
                 if (params == null || !paramsClass.isInstance(params)) {
@@ -1269,7 +1272,7 @@ public final class MorpheProtectedForward {
     }
 
     public static void processUpdates(int account, Object updates) {
-        try { findMethod(controller(account).getClass(), "Z3", 2, false).invoke(controller(account), updates, true); }
+        try { findMethod(controller(account).getClass(), "f4", 2, false).invoke(controller(account), updates, true); }
         catch (Throwable failure) { Log.e(TAG, "Protected forward updates", failure); }
     }
 
@@ -1320,17 +1323,17 @@ public final class MorpheProtectedForward {
     }
 
     private static Object controller(int account) throws Exception {
-        Class<?> type = Class.forName(androidVariant ? "x87" : "d97");
-        return findMethod(type, "s1", 1, true).invoke(null, account);
+        Class<?> type = Class.forName("ra7");
+        return findMethod(type, "w1", 1, true).invoke(null, account);
     }
 
     /** Telegram 13.4.6 keeps the obfuscated FileLoader owner different in Android and Web. */
     private static String fileLoaderClassName() {
-        return androidVariant ? "z74" : "b84";
+        return androidVariant ? "p94" : "q94";
     }
 
     private static Object fileLoader(int account) throws Exception {
-        return findMethod(Class.forName(fileLoaderClassName()), "H", 1, true).invoke(null, account);
+        return findMethod(Class.forName(fileLoaderClassName()), "I", 1, true).invoke(null, account);
     }
 
     /** Telegram's q0 composer updates chat UI; invoke it on the main thread, never on the worker. */
@@ -1474,13 +1477,13 @@ public final class MorpheProtectedForward {
         throw new NoSuchMethodException("Telegram native rich-text composer Z(AccountInstance, CharSequence, long, long, boolean, int, int)");
     }
 
-    private static Method findTextParamsFactory(Class<?> paramsClass, Class<?> messageClass) throws Exception {
+    private static Method findTextParamsFactory(Class<?> paramsClass, Class<?> messageClass, Object webpage) throws Exception {
         for (Method method : paramsClass.getDeclaredMethods()) {
             Class<?>[] p = method.getParameterTypes();
-            if (method.getName().equals("b") && Modifier.isStatic(method.getModifiers()) &&
+            if (method.getName().equals("c") && Modifier.isStatic(method.getModifiers()) &&
                     method.getReturnType() == paramsClass && p.length == 14 &&
                     p[0] == String.class && p[1] == long.class && p[2] == messageClass && p[3] == messageClass &&
-                    p[4].getName().endsWith("$WebPage") && p[5] == boolean.class && p[6] == ArrayList.class &&
+                    !p[4].isPrimitive() && (webpage == null || p[4].isInstance(webpage)) && p[5] == boolean.class && p[6] == ArrayList.class &&
                     p[7].getName().endsWith("$ReplyMarkup") && p[8] == HashMap.class &&
                     p[9] == boolean.class && p[10] == int.class && p[11] == int.class && p[13] == boolean.class) {
                 method.setAccessible(true);

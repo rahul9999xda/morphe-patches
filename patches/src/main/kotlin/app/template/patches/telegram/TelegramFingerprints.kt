@@ -1163,3 +1163,38 @@ val Telegram1350TimedMediaStorageWebFingerprint = Fingerprint(
         fieldAccess(definingClass = "Loc7;", name = "c", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT),
     ),
 )
+
+
+// Telegram 13.5.0 shared restriction gates.
+val Telegram1350GetRestrictionReasonFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "I1", returnType = "Ljava/lang/String;",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1350IsSensitiveFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "M2", returnType = "Z",
+    parameters = listOf("Ljava/util/ArrayList;"),
+)
+val Telegram1350ShowSensitiveContentFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "o5", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1350MessageObjectSensitiveAndroidFingerprint = Fingerprint(
+    definingClass = "Lg27;", name = "p4", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1350MessageObjectSensitiveWebFingerprint = Fingerprint(
+    definingClass = "Lh27;", name = "p4", returnType = "Z", parameters = emptyList(),
+)
+val Telegram1350ShowCantOpenAlertFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "n5", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Lorg/telegram/ui/ActionBar/e;"),
+)
+val Telegram1350SendHelperAndroidForwardFingerprint = Fingerprint(
+    definingClass = "Li5a;", name = "p0", returnType = "I",
+    parameters = listOf("Ljava/util/ArrayList;", "J", "Z", "Z", "Z", "I", "I", "Lg27;", "I", "J", "J", "Lr47;"),
+)
+val Telegram1350SendHelperWebForwardFingerprint = Fingerprint(
+    definingClass = "Lh6a;", name = "p0", returnType = "I",
+    parameters = listOf("Ljava/util/ArrayList;", "J", "Z", "Z", "Z", "I", "I", "Lh27;", "I", "J", "J", "Lr47;"),
+)
+val Telegram1350ApplicationOnCreateFingerprint = Fingerprint(
+    definingClass = "Lorg/telegram/messenger/a;", name = "onCreate", returnType = "V", parameters = emptyList(),
+)
