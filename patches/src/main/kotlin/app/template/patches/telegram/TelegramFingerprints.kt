@@ -1035,3 +1035,42 @@ val Telegram1350SecretChatDeleteQueueWebFingerprint = Fingerprint(
     definingClass = "Ljw9;", name = "m", returnType = "V", parameters = emptyList(),
     filters = listOf(fieldAccess(definingClass = "Ljw9;", name = "h", type = "Ljava/util/ArrayList;", opcode = Opcode.IGET_OBJECT)),
 )
+
+
+// Telegram / Telegram Web 13.5.0 BuildVars API credential storage.
+val Telegram1350BuildVarsAndroidStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Lvy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+    custom = { method, _ ->
+        val ins = method.implementation?.instructions?.toList().orEmpty()
+        ins.any { i ->
+            val f = (i as? ReferenceInstruction)?.reference as? FieldReference
+            i.opcode == Opcode.SPUT_BYTE && f?.definingClass == "Lvy0;" && f.name == "d" && f.type == "B"
+        } && ins.any { i ->
+            val f = (i as? ReferenceInstruction)?.reference as? FieldReference
+            i.opcode == Opcode.SPUT_OBJECT && f?.definingClass == "Lvy0;" && f.name == "e" && f.type == "Ljava/lang/String;"
+        } && ins.any { i ->
+            (i as? ReferenceInstruction)?.reference.let { (it as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string == "13.5.0" }
+        }
+    },
+)
+val Telegram1350BuildVarsWebStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Luy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+    custom = { method, _ ->
+        val ins = method.implementation?.instructions?.toList().orEmpty()
+        ins.any { i ->
+            val f = (i as? ReferenceInstruction)?.reference as? FieldReference
+            i.opcode == Opcode.SPUT_BYTE && f?.definingClass == "Luy0;" && f.name == "d" && f.type == "B"
+        } && ins.any { i ->
+            val f = (i as? ReferenceInstruction)?.reference as? FieldReference
+            i.opcode == Opcode.SPUT_OBJECT && f?.definingClass == "Luy0;" && f.name == "e" && f.type == "Ljava/lang/String;"
+        } && ins.any { i ->
+            (i as? ReferenceInstruction)?.reference.let { (it as? com.android.tools.smali.dexlib2.iface.reference.StringReference)?.string == "13.5.0" }
+        }
+    },
+)
+val Telegram1350BuildVarsApiIdReadAndroidFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Lvy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
+)
+val Telegram1350BuildVarsApiIdReadWebFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Luy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
+)

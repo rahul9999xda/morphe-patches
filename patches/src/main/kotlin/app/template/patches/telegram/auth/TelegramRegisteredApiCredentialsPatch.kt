@@ -13,17 +13,17 @@ import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
-private val telegram1346BuildVarsAndroidStaticInitializerFingerprint = Fingerprint(
-    definingClass = "Lfy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+private val Telegram1350BuildVarsAndroidStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Lvy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
     custom = { method, _ ->
         val instructions = method.implementation?.instructions?.toList().orEmpty()
         instructions.any { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lfy0;" &&
+            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lvy0;" &&
                 field.name == "d" && field.type == "B"
         } && instructions.any { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lfy0;" &&
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lvy0;" &&
                 field.name == "e" && field.type == "Ljava/lang/String;"
         } && instructions.any { instruction ->
             val string = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -31,17 +31,17 @@ private val telegram1346BuildVarsAndroidStaticInitializerFingerprint = Fingerpri
         }
     },
 )
-private val telegram1346BuildVarsWebStaticInitializerFingerprint = Fingerprint(
-    definingClass = "Lcy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
+private val Telegram1350BuildVarsWebStaticInitializerFingerprint = Fingerprint(
+    definingClass = "Luy0;", name = "<clinit>", returnType = "V", parameters = emptyList(),
     custom = { method, _ ->
         val instructions = method.implementation?.instructions?.toList().orEmpty()
         instructions.any { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Lcy0;" &&
+            instruction.opcode == Opcode.SPUT_BYTE && field?.definingClass == "Luy0;" &&
                 field.name == "d" && field.type == "B"
         } && instructions.any { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Lcy0;" &&
+            instruction.opcode == Opcode.SPUT_OBJECT && field?.definingClass == "Luy0;" &&
                 field.name == "e" && field.type == "Ljava/lang/String;"
         } && instructions.any { instruction ->
             val string = (instruction as? ReferenceInstruction)?.reference as? com.android.tools.smali.dexlib2.iface.reference.StringReference
@@ -49,11 +49,11 @@ private val telegram1346BuildVarsWebStaticInitializerFingerprint = Fingerprint(
         }
     },
 )
-private val telegram1346BuildVarsApiIdReadAndroidFingerprint = Fingerprint(
-    filters = listOf(fieldAccess(definingClass = "Lfy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
+private val Telegram1350BuildVarsApiIdReadAndroidFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Lvy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
 )
-private val telegram1346BuildVarsApiIdReadWebFingerprint = Fingerprint(
-    filters = listOf(fieldAccess(definingClass = "Lcy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
+private val Telegram1350BuildVarsApiIdReadWebFingerprint = Fingerprint(
+    filters = listOf(fieldAccess(definingClass = "Luy0;", name = "d", type = "B", opcode = Opcode.SGET_BYTE)),
 )
 
 @Suppress("unused")
@@ -101,13 +101,13 @@ val telegramRegisteredApiCredentialsPatch = patch(
             throw PatchException("apiHash must contain exactly 32 hexadecimal characters.")
         }
 
-        val android1346BuildVars = telegram1346BuildVarsAndroidStaticInitializerFingerprint.methodOrNull
-        val web1346BuildVars = telegram1346BuildVarsWebStaticInitializerFingerprint.methodOrNull
-        val matchedBuildVars = listOfNotNull(android1346BuildVars, web1346BuildVars)
+        val android1350BuildVars = Telegram1350BuildVarsAndroidStaticInitializerFingerprint.methodOrNull
+        val web1350BuildVars = Telegram1350BuildVarsWebStaticInitializerFingerprint.methodOrNull
+        val matchedBuildVars = listOfNotNull(android1350BuildVars, web1350BuildVars)
         if (matchedBuildVars.size != 1) {
-            throw PatchException("Expected exactly one Telegram 13.4.6 BuildVars initializer; found Android=${android1346BuildVars != null}, Web=${web1346BuildVars != null}.")
+            throw PatchException("Expected exactly one Telegram 13.5.0 BuildVars initializer; found Android=${android1350BuildVars != null}, Web=${web1350BuildVars != null}.")
         }
-        val buildVarsType = if (android1346BuildVars != null) "Lfy0;" else "Lcy0;"
+        val buildVarsType = if (android1350BuildVars != null) "Lvy0;" else "Luy0;"
         val buildVarsMethod = matchedBuildVars.single()
         val apiIdFieldType = "B"
         val apiIdWriteOpcode = Opcode.SPUT_BYTE
@@ -154,13 +154,13 @@ val telegramRegisteredApiCredentialsPatch = patch(
 
         // The 13.4.6 APP_ID field is a signed byte. Patch every verified read
         // with a full-width const so registered API IDs above 127 are preserved.
-        val apiIdReadFingerprint = if (android1346BuildVars != null)
-            telegram1346BuildVarsApiIdReadAndroidFingerprint
-        else telegram1346BuildVarsApiIdReadWebFingerprint
+        val apiIdReadFingerprint = if (android1350BuildVars != null)
+            Telegram1350BuildVarsApiIdReadAndroidFingerprint
+        else Telegram1350BuildVarsApiIdReadWebFingerprint
         val apiIdReadMatches = apiIdReadFingerprint.matchAllOrNull().orEmpty()
         val apiIdReadCount = apiIdReadMatches.sumOf { it.instructionMatches.size }
         if (apiIdReadCount != 6) {
-            throw PatchException("Expected exactly 6 Telegram 13.4.6 APP_ID byte reads; found $apiIdReadCount.")
+            throw PatchException("Expected exactly 6 Telegram 13.5.0 APP_ID byte reads; found $apiIdReadCount.")
         }
         apiIdReadMatches.forEach { match ->
             match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->
