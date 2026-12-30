@@ -25,8 +25,8 @@ private fun localCount(m: Method): Int =
         m.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
 
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
-    val fingerprint = if (android) Telegram1350TimedMediaStorageAndroidFingerprint
-        else Telegram1350TimedMediaStorageWebFingerprint
+    val fingerprint = if (android) TelegramAndroidTimedMediaStorageFingerprint
+        else TelegramWebTimedMediaStorageFingerprint
     val matches = requireNotNull(fingerprint.matchAllOrNull()) {
         "Telegram 13.5.0 timed-media storage cleanup runnable not found"
     }

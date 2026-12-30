@@ -4,8 +4,8 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.Telegram1350DocumentIsMusicAndroidFingerprint
-import app.template.patches.telegram.Telegram1350DocumentIsMusicWebFingerprint
+import app.template.patches.telegram.TelegramAndroidDocumentIsMusicFingerprint
+import app.template.patches.telegram.TelegramWebDocumentIsMusicFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
 /**
@@ -23,8 +23,8 @@ val telegramVoiceToMusicPatch = patch(
 
     execute {
         val methods = listOf(
-            Telegram1350DocumentIsMusicAndroidFingerprint.methodOrNull,
-            Telegram1350DocumentIsMusicWebFingerprint.methodOrNull,
+            TelegramAndroidDocumentIsMusicFingerprint.methodOrNull,
+            TelegramWebDocumentIsMusicFingerprint.methodOrNull,
         ).filterNotNull().distinct()
         require(methods.size == 1) {
             "Expected exactly one Telegram 13.5.0 Document.isMusic(Document)Z classifier, found ${methods.size}"
