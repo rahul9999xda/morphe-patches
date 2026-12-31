@@ -20,10 +20,6 @@ private const val TIMED_MEDIA_QUERY =
 private const val TIMED_MEDIA_RUNTIME =
     "Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;"
 
-private fun localCount(m: Method): Int =
-    m.implementation!!.registerCount - (if (m.accessFlags and 0x8 == 0) 1 else 0) -
-        m.parameterTypes.sumOf { if (it.toString() == "J" || it.toString() == "D") 2 else 1 }
-
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     val fingerprint = if (android) TelegramAndroidTimedMediaStorageFingerprint
         else TelegramWebTimedMediaStorageFingerprint
