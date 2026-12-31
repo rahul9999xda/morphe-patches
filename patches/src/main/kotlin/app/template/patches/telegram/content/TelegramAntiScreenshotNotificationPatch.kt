@@ -20,8 +20,7 @@ private fun telegram1350ScreenshotDispatchIndex(method: Method): Int? {
         val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
         val messageObject = if (method.definingClass == "Li5a;") "Lg27;" else "Lh27;"
         val sendHelper = if (method.definingClass == "Li5a;") "Lv4a;" else "Ls5a;"
-        instructions[index].opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
-            reference?.definingClass == method.definingClass &&
+        reference?.definingClass == method.definingClass &&
             reference.name == "M" && reference.returnType == "V" &&
             reference.parameterTypes.map { it.toString() } == listOf(
                 "Lorg/telegram/tgnet/TLMethod;", messageObject, "Ljava/lang/String;",

@@ -14,6 +14,7 @@ import com.android.tools.smali.dexlib2.Opcode
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
+import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
@@ -30,15 +31,18 @@ private fun telegram1350AppUpdateRequestIndex(method: Method): Int? {
         ?: return null
     val calls = instructions.indices.filter { index ->
         val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
-        val registers = instructions[index] as? FiveRegisterInstruction
-        instructions[index].opcode == Opcode.INVOKE_VIRTUAL &&
+        val requestArgument = when (val registers = instructions[index]) {
+            is FiveRegisterInstruction -> registers.registerD.takeIf { registers.registerCount == 3 }
+            is RegisterRangeInstruction -> (registers.startRegister + 1).takeIf { registers.registerCount == 3 }
+            else -> null
+        }
+        instructions[index].opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
             reference?.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
             reference.name == "sendRequest" &&
             reference.parameterTypes.map { it.toString() } ==
                 listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;") &&
             reference.returnType == "I" &&
-            registers?.registerCount == 3 &&
-            registers.registerD == requestRegister &&
+            requestArgument == requestRegister &&
             index > allocations.single() &&
             instructions.getOrNull(index + 1)?.opcode == Opcode.RETURN_VOID
     }
