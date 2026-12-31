@@ -7,7 +7,7 @@ import android.view.View;
 import java.lang.reflect.Field;
 import java.util.ArrayList;
 
-/** Native Telegram Settings row metadata and click bridge for Telegram 13.4.6. */
+/** Native Telegram Settings row metadata and click bridge for Telegram 13.5.0. */
 public final class MorpheSettingsEntry {
     private static final int SETTINGS_ROW_ID = 0x4d4f5250;
     private static final String SETTINGS_TITLE = "Morphe Settings";
