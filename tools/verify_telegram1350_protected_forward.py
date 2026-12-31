@@ -53,7 +53,7 @@ for app,p in profiles.items():
 
  account=(classes2/p["account_file"]).read_text()
  assert f".method public static a(I){p['account']}" in account
- params=(classes2/p["params_file"]).read_text()
+ params=(classes/p["params_file"]).read_text()
  assert f".method public static c(Ljava/lang/String;J{p['message']}{p['message']}" in params
 
  loader=(classes/p["loader_file"]).read_text()
