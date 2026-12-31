@@ -120,8 +120,8 @@ val telegramRegisteredApiCredentialsPatch = patch(
         else TelegramWebBuildVarsApiIdReadFingerprint
         val apiIdReadMatches = apiIdReadFingerprint.matchAllOrNull().orEmpty()
         val apiIdReadCount = apiIdReadMatches.sumOf { it.instructionMatches.size }
-        if (apiIdReadCount != 3) {
-            throw PatchException("Expected exactly 3 Telegram 13.5.0 APP_ID byte reads; found $apiIdReadCount.")
+        if (apiIdReadCount != 6) {
+            throw PatchException("Expected exactly 6 Telegram 13.5.0 APP_ID byte reads; found $apiIdReadCount.")
         }
         apiIdReadMatches.forEach { match ->
             match.instructionMatches.map { it.index }.distinct().sortedDescending().forEach { index ->

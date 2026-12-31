@@ -18,9 +18,12 @@ for app,p in profiles.items():
  init=body(base/p["build"],"<clinit>()V")
  assert "13.5.0" in init and "sput-byte" in init and "sput-object" in init
  reads=0
- for f in base.glob("classes*/*.smali"):
+ for d in base.glob("classes*"):
+  if not d.is_dir():
+   continue
+  for f in d.rglob("*.smali"):
   reads += len(re.findall(rf"sget-byte v\d+, {re.escape(p['build_owner'])}->d:B",f.read_text(errors="ignore")))
- assert reads==3,(app,"APP_ID byte reads",reads)
+ assert reads==6,(app,"APP_ID byte reads",reads)
  safety=body(base/p["safety"],p["safety_sig"])
  assert "basicIntegrity" in safety and "ctsProfileMatch" in safety and safety.count("optBoolean")>=2
  connection=(base/"classes/org/telegram/tgnet/ConnectionsManager.smali").read_text()
