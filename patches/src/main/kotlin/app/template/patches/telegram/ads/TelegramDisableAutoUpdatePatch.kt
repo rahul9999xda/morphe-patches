@@ -11,6 +11,7 @@ import app.template.patches.telegram.TelegramWebAppUpdateRequestFingerprint
 import app.template.patches.telegram.TelegramCheckPromoInfoInternalFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.Format
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
@@ -26,9 +27,6 @@ private fun telegram1350AppUpdateRequestIndex(method: Method): Int? {
         instructions[index].opcode == Opcode.NEW_INSTANCE &&
             type?.type in setOf("Lpid;", "Lpjd;")
     }
-    if (allocations.size != 1) return null
-    val requestRegister = (instructions[allocations.single()] as? OneRegisterInstruction)?.registerA
-        ?: return null
     val calls = instructions.indices.filter { index ->
         val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
         val requestArgument = when (val registers = instructions[index]) {
@@ -36,15 +34,19 @@ private fun telegram1350AppUpdateRequestIndex(method: Method): Int? {
             is RegisterRangeInstruction -> (registers.startRegister + 1).takeIf { registers.registerCount == 3 }
             else -> null
         }
+        val allocatedRequest = requestArgument != null && allocations.any { allocationIndex ->
+            allocationIndex < index &&
+                (instructions[allocationIndex] as? OneRegisterInstruction)?.registerA == requestArgument
+        }
         instructions[index].opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
             reference?.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
             reference.name == "sendRequest" &&
             reference.parameterTypes.map { it.toString() } ==
                 listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;") &&
             reference.returnType == "I" &&
-            requestArgument == requestRegister &&
-            index > allocations.single() &&
-            instructions.getOrNull(index + 1)?.opcode == Opcode.RETURN_VOID
+            allocatedRequest &&
+            index + 1 < instructions.size &&
+            instructions[index + 1].opcode == Opcode.RETURN_VOID
     }
     return calls.singleOrNull()
 }
@@ -70,7 +72,8 @@ val telegramDisableAutoUpdatePatch = patch(
             "Telegram 13.5.0 help.getAppUpdate sendRequest branch could not be isolated"
         }
         val invoke = requireNotNull(method.implementation).instructions.elementAt(requestIndex)
-        require(invoke.opcode == Opcode.INVOKE_VIRTUAL && invoke.opcode.format.size == 3) {
+        require(invoke.opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
+            invoke.opcode.format in setOf(Format.Format35c, Format.Format3rc)) {
             "Telegram 13.5.0 app-update request invoke width changed"
         }
         method.addInstructions(requestIndex, "nop\nnop")

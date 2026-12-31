@@ -8,6 +8,7 @@ import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.TelegramGetSponsoredMessagesFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.Format
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -46,7 +47,7 @@ val telegramRemoveAdsPatch = patch(
         }
         val requestIndex = requestIndexes.single()
         require(instructions[requestIndex].opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
-            instructions[requestIndex].opcode.format.size == 3) {
+            instructions[requestIndex].opcode.format in setOf(Format.Format35c, Format.Format3rc)) {
             "Telegram 13.5.0 sponsored-message request invoke is not a 35c instruction"
         }
         require(instructions.getOrNull(requestIndex + 1)?.opcode !in setOf(

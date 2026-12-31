@@ -8,6 +8,7 @@ import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
 import app.template.patches.telegram.TelegramAndroidStoriesReadReceiptFingerprint
 import app.template.patches.telegram.TelegramWebStoriesReadReceiptFingerprint
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.Format
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
@@ -47,7 +48,7 @@ val telegramHideStoriesReadPatch = patch(
             "Telegram Stories sender must contain exactly one sendRequest, found ${sendIndexes.size}"
         }
         val index = sendIndexes.single()
-        require(instructions[index].opcode.format.size == 3) {
+        require(instructions[index].opcode.format == Format.Format35c) {
             "Telegram Stories sendRequest is not the expected 35c invoke width"
         }
         method.addInstructions(index, "nop\nnop")

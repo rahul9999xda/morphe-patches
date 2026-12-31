@@ -10,6 +10,7 @@ import app.template.patches.telegram.TelegramAndroidScreenshotFingerprint
 import app.template.patches.telegram.TelegramWebScreenshotFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 import com.android.tools.smali.dexlib2.Opcode
+import com.android.tools.smali.dexlib2.Format
 import com.android.tools.smali.dexlib2.iface.Method
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.MethodReference
@@ -25,7 +26,7 @@ private fun telegram1350ScreenshotDispatchIndex(method: Method): Int? {
             reference.parameterTypes.map { it.toString() } == listOf(
                 "Lorg/telegram/tgnet/TLMethod;", messageObject, "Ljava/lang/String;",
                 sendHelper, "Ljava/lang/Object;", "Ljava/util/HashMap;", "Z",
-            ) && instructions[index].opcode.format.size == 3
+            ) &&  instructions[index].opcode.format in setOf(Format.Format35c, Format.Format3rc)
     }
     return calls.singleOrNull()
 }
@@ -54,7 +55,7 @@ val telegramAntiScreenshotNotificationPatch = patch(
         val instructions = requireNotNull(method.implementation) {
             "Telegram 13.5.0 screenshot action processor has no implementation"
         }.instructions.toList()
-        require(instructions[index].opcode.format.size == 3) {
+        require(instructions[index].opcode.format in setOf(Format.Format35c, Format.Format3rc)) {
             "Telegram 13.5.0 screenshot notification invoke is not a three-code-unit instruction"
         }
         method.addInstructions(index, "nop\nnop")
