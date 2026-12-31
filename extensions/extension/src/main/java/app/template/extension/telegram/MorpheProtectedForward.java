@@ -1223,13 +1223,9 @@ public final class MorpheProtectedForward {
             Object[] args = new Object[23];
             args[0] = accountInstance(); args[1] = path; args[2] = path; args[4] = dialog;
 
-            // Telegram 13.5.0 Y parameter order: AccountInstance, path, originalPath,
-            // Uri, dialogId, replyTo, params, captionEntitySource, captionEntities, masks, ...
-            // Slot 8 is a caption-source object (fr1/gr1); the first ArrayList is slot 9.
-            // Putting ArrayList in slot 8 causes IllegalArgumentException before send.
-            // Y's first ArrayList (slot 8) is caption entities; its second ArrayList
-            // (slot 9) is sticker data. Supplying entities in slot 9 makes Telegram
-            // treat MessageEntity objects as sticker inputs and aborts the send worker.
+            // Zero-based Java argument indices for Telegram 13.5.0 Y(...):
+            // 7 = caption source (fr1/gr1), 8 = caption entities, 9 = sticker data.
+            // Keep MessageEntity objects out of the sticker-data slot.
             args[7] = captionSource(sourceMessage, caption);
             args[8] = captionEntities(sourceMessage);
 
