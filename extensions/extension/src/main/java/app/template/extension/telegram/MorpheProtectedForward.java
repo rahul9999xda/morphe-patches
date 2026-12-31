@@ -1203,7 +1203,10 @@ public final class MorpheProtectedForward {
                 if (richText.length() == 0) return false;
                 Object accountObject = accountInstance();
                 Method composer = findNativeRichTextComposer(helper.getClass(), accountObject.getClass());
-                invokeOnMainThread(() -> composer.invoke(null, accountObject, richText, dialog, 0L, false, 0, 0));
+                // Telegram 13.5.0 Z(AccountInstance, CharSequence, topicId, dialogId, ...)
+                // takes the topic id first and destination dialog id second. Passing dialog
+                // in the first slot silently targets a topic lookup and leaves dialogId at 0.
+                invokeOnMainThread(() -> composer.invoke(null, accountObject, richText, 0L, dialog, false, 0, 0));
             }
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS,
                     "protected text queued with native rich-text composer on main thread; webpage=" + (webpage != null)
