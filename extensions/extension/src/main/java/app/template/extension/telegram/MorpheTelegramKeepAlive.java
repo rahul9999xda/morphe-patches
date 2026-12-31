@@ -378,7 +378,7 @@ public final class MorpheTelegramKeepAlive {
             @Override public void run() {
                 ClassLoader loader = context.getClassLoader();
                 try {
-                    // Telegram 13.4.6: Android ApplicationLoader.s()V, Web ApplicationLoader.w()V.
+                    // Telegram 13.5.0: Android ApplicationLoader.s()V, Web ApplicationLoader.w()V.
                     String currentMethod = "org.telegram.messenger.web".equals(context.getPackageName()) ? "w" : "s";
                     boolean invoked = invokeStaticNoArgs(loader, "org.telegram.messenger.a", currentMethod);
                     if (!invoked) Log.w(TAG, "Telegram startPushService method was not found");
@@ -392,10 +392,10 @@ public final class MorpheTelegramKeepAlive {
                     if (!telegram.getBoolean(KEEP_ALIVE, false)
                             || !telegram.getBoolean(BACKGROUND_CONNECTION, false)) return;
                     boolean web = "org.telegram.messenger.web".equals(context.getPackageName());
-                    Class<?> userConfig = Class.forName(web ? "e7c" : "a6c", false, loader);
-                    Field selectedAccount = findField(userConfig, "t0");
+                    Class<?> userConfig = Class.forName(web ? "sue" : "lte", false, loader);
+                    Field selectedAccount = findField(userConfig, "w0");
                     if (selectedAccount == null) {
-                        throw new NoSuchFieldException("Telegram 13.4.6 UserConfig.t0");
+                        throw new NoSuchFieldException("Telegram 13.5.0 UserConfig.w0");
                     }
                     selectedAccount.setAccessible(true);
                     int account = selectedAccount.getInt(null);
