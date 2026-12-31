@@ -82,17 +82,47 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String) {
     require(idsField) {
         "Telegram 13.5.0 storage runnable no longer stores message IDs in c:ArrayList"
     }
-    require(localCount(m) >= 1) { "Telegram 13.5.0 storage cleanup has no scratch register" }
+    require(m.implementation!!.registerCount == 24) {
+        "Telegram 13.5.0 storage cleanup register layout changed; refusing the audited v22 scratch mapping"
+    }
+    val scratchRegister = 22
+    val firstScratchUse = body.indices.firstOrNull { index ->
+        val instruction = body[index]
+        when (instruction) {
+            is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction ->
+                instruction.registerCount > 0 && instruction.registerC == scratchRegister ||
+                    instruction.registerCount > 1 && instruction.registerD == scratchRegister ||
+                    instruction.registerCount > 2 && instruction.registerE == scratchRegister ||
+                    instruction.registerCount > 3 && instruction.registerF == scratchRegister ||
+                    instruction.registerCount > 4 && instruction.registerG == scratchRegister
+            is com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction ->
+                scratchRegister in instruction.startRegister until (instruction.startRegister + instruction.registerCount)
+            is com.android.tools.smali.dexlib2.iface.instruction.ThreeRegisterInstruction ->
+                instruction.registerA == scratchRegister || instruction.registerB == scratchRegister ||
+                    instruction.registerC == scratchRegister
+            is com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction ->
+                instruction.registerA == scratchRegister || instruction.registerB == scratchRegister
+            is com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction ->
+                instruction.registerA == scratchRegister
+            else -> false
+        }
+    } ?: error("Telegram 13.5.0 storage cleanup has no verified scratch-register use")
+    require(firstScratchUse > start && body[firstScratchUse].opcode == Opcode.CONST_16 &&
+        (body[firstScratchUse] as? com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction)?.registerA == scratchRegister) {
+        "Telegram 13.5.0 storage cleanup v22 is no longer dead until its stock const/16 assignment"
+    }
 
     val first = m.getInstruction(start)
     m.addInstructions(
         start,
         """
-            move-object/from16 v0, p0
-            invoke-static {v0}, $keepRef
+            move-object/from16 v22, p0
+            invoke-static/range {v22 .. v22}, $keepRef
             move-result v0
             if-eqz v0, :morphe_timed_media_stock
             return-void
+            :morphe_timed_media_stock
+            move-object/from16 v0, v22
         """.trimIndent(),
         ExternalLabel("morphe_timed_media_stock", first),
     )
