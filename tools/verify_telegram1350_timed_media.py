@@ -58,6 +58,8 @@ for app, profile in profiles.items():
     expiry_lines = expiry.splitlines()
     expiry_label = f":{profile['expiry_label']}"
     label_index = next(i for i, line in enumerate(expiry_lines) if line.strip() == expiry_label)
+    callback_index = next(i for i, line in enumerate(expiry_lines) if "SecretMediaViewer;->r1:Ljava/lang/Runnable;" in line)
+    assert label_index > callback_index
     assert not any(re.search(r"\bv20\b", line) for line in expiry_lines[label_index + 1:])
 
     close = method(viewer_path, "c(ZZ)Z")
