@@ -100,9 +100,9 @@ public final class MorpheProtectedForward {
 
         boolean sendPhoto(int account, long dialog, String path, String caption, Object sourceMessage);
 
-        boolean sendVideo(int account, long dialog, String path, String caption);
+        boolean sendVideo(int account, long dialog, String path, String caption, Object sourceMessage);
 
-        boolean sendFile(int account, long dialog, String path, String mime, String caption);
+        boolean sendFile(int account, long dialog, String path, String mime, String caption, Object sourceMessage);
 
         /** The message's album, 0 when it isn't in one. */
         long album(Object message);
@@ -166,12 +166,12 @@ public final class MorpheProtectedForward {
             return MorpheProtectedForward.sendPhoto(account, dialog, path, caption, sourceMessage);
         }
 
-        @Override public boolean sendVideo(int account, long dialog, String path, String caption) {
-            return MorpheProtectedForward.sendVideo(account, dialog, path, caption);
+        @Override public boolean sendVideo(int account, long dialog, String path, String caption, Object sourceMessage) {
+            return MorpheProtectedForward.sendVideo(account, dialog, path, caption, sourceMessage);
         }
 
-        @Override public boolean sendFile(int account, long dialog, String path, String mime, String caption) {
-            return MorpheProtectedForward.sendFile(account, dialog, path, mime, caption);
+        @Override public boolean sendFile(int account, long dialog, String path, String mime, String caption, Object sourceMessage) {
+            return MorpheProtectedForward.sendFile(account, dialog, path, mime, caption, sourceMessage);
         }
 
         @Override public long album(Object message) {
@@ -548,10 +548,10 @@ public final class MorpheProtectedForward {
                 sent = telegram.sendPhoto(account, dialog, path, text, copy.message);
                 break;
             case VIDEO:
-                sent = telegram.sendVideo(account, dialog, path, text);
+                sent = telegram.sendVideo(account, dialog, path, text, copy.message);
                 break;
             default:
-                sent = telegram.sendFile(account, dialog, path, mimeOf(name), text);
+                sent = telegram.sendFile(account, dialog, path, mimeOf(name), text, copy.message);
         }
         if (sent) HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media queued with native composer");
         else progress.refused = true;
@@ -1227,11 +1227,11 @@ public final class MorpheProtectedForward {
             // Uri, dialogId, replyTo, params, captionEntitySource, captionEntities, masks, ...
             // Slot 8 is a caption-source object (fr1/gr1); the first ArrayList is slot 9.
             // Putting ArrayList in slot 8 causes IllegalArgumentException before send.
-            Object sourceOwner = owner(sourceMessage);
-            Object rawCaptionEntities = field(sourceOwner, "entities");
-            if (rawCaptionEntities instanceof List && !((List<?>) rawCaptionEntities).isEmpty()) {
-                args[9] = new ArrayList<>((List<?>) rawCaptionEntities);
-            }
+            // Y's first ArrayList (slot 8) is caption entities; its second ArrayList
+            // (slot 9) is sticker data. Supplying entities in slot 9 makes Telegram
+            // treat MessageEntity objects as sticker inputs and aborts the send worker.
+            args[7] = captionSource(sourceMessage, caption);
+            args[8] = captionEntities(sourceMessage);
 
             args[14] = true; args[17] = caption;
             args[19] = 0L; args[20] = 0L; args[21] = 0L;
@@ -1243,10 +1243,14 @@ public final class MorpheProtectedForward {
         }
     }
 
-    public static boolean sendVideo(int account, long dialog, String path, String caption) {
+    public static boolean sendVideo(int account, long dialog, String path, String caption, Object sourceMessage) {
         try {
             Object[] args = new Object[23];
-            args[2] = dialog; args[6] = accountInstance(); args[14] = caption; args[15] = path; args[20] = true;
+            args[2] = dialog; args[6] = accountInstance();
+            args[7] = captionSource(sourceMessage, caption);
+            args[14] = caption; args[15] = path;
+            args[17] = captionEntities(sourceMessage);
+            args[20] = true;
             invokeNativeSend("a0", args);
             return true;
         } catch (Throwable failure) {
@@ -1255,17 +1259,35 @@ public final class MorpheProtectedForward {
         }
     }
 
-    public static boolean sendFile(int account, long dialog, String path, String mime, String caption) {
+    public static boolean sendFile(int account, long dialog, String path, String mime, String caption, Object sourceMessage) {
         try {
             Object[] args = new Object[14];
             args[0] = accountInstance(); args[1] = path; args[2] = path; args[4] = mime;
-            args[5] = caption; args[6] = dialog; args[11] = true;
+            args[5] = caption; args[6] = dialog;
+            args[10] = captionSource(sourceMessage, caption);
+            args[11] = true;
             invokeNativeSend("S", args);
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected file send", failure);
             return false;
         }
+    }
+
+    /** Telegram 13.5.0 caption source factory: fr1.b / gr1.b(start, end, MessageObject). */
+    private static Object captionSource(Object sourceMessage, String caption) throws Exception {
+        if (sourceMessage == null || caption == null || caption.isEmpty()) return null;
+        ClassLoader loader = sourceMessage.getClass().getClassLoader();
+        Class<?> sourceType = Class.forName(androidVariant ? "fr1" : "gr1", true, loader);
+        Method factory = findMethod(sourceType, "b", 3, true);
+        return factory.invoke(null, 0, caption.length(), sourceMessage);
+    }
+
+    /** The first ArrayList in SendMessagesHelper's photo/video composer is caption entities. */
+    private static ArrayList<?> captionEntities(Object sourceMessage) {
+        Object raw = field(owner(sourceMessage), "entities");
+        if (raw instanceof List) return new ArrayList<>((List<?>) raw);
+        return new ArrayList<>();
     }
 
     public static Object owner(Object message) { return field(message, "k"); }
