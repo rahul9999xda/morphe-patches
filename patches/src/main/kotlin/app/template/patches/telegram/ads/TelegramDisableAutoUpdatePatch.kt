@@ -82,7 +82,7 @@ val telegramDisableAutoUpdatePatch = patch(
         val verified = requireNotNull(method.implementation).instructions.toList()
         require(verified.drop(requestIndex).take(3).let { block ->
             block.size == 3 && block.all { it.opcode == Opcode.NOP } &&
-                block.sumOf { it.opcode.format.size } == 3
+                block.sumOf { it.opcode.format.size } == invoke.opcode.format.size
         }) {
             "Telegram 13.5.0 update request suppression changed instruction width"
         }
