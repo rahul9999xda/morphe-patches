@@ -69,9 +69,8 @@ val telegramAntiDisappearingMediaPatch = patch(
             "Telegram 13.5.0 MessagesController.E3 has no implementation"
         }
 
-        // E3 marks media contents as read and sends messages.readMessageContents /
-        // channels.readMessageContents. Skip this only for received timed/view-once media.
-        // The SecretMediaViewer q0 Runnable is intentionally left untouched: it is UI teardown.
+        // E3 is Telegram 13.5.0's mark-content-as-read path, corresponding to the working 13.4.6
+        // played hook. Suppress it only for received timed/view-once media; viewer close/render stays stock.
         read.addInstructions(
             0,
             """
