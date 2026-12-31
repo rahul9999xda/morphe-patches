@@ -27,3 +27,17 @@ The 13.5.0 Android and Web APKs were inspected directly with baksmali 3.0.10.
 - Corrected the call to `Z(account, text, 0, dialog, ...)`. The rich-entity/webpage path through `SendMessageParams.c(...)` and `q0(...)` is unchanged. Photo/video/document paths, protected-content detection, album grouping and the native forward interception are unchanged.
 
 The repair is committed as `70cb3802845c28555f630f69ee5570e48715103e`. Telegram 13.5.0 Migration CI completed successfully and produced both MPP and ZIP artifacts. This verifies source compilation and artifact generation; it does not replace an on-device delivery test.
+
+
+## Native composer caption argument correction — 2026-12-31
+
+The Android 74941 and Web 74949 DEX show that the native photo composer \`Y(...)\` takes, in order, a caption-source object (\`fr1\` / \`gr1\`), a first \`ArrayList\` for caption entities, and a second \`ArrayList\` for sticker data. The previous runtime placed the \`MessageEntity\` list in the second list slot. Telegram later treats those entities as sticker records, so the photo send worker can fail before sending.
+
+The corrected mapping is:
+- \`args[7]\`: caption source from \`fr1.b(0, caption.length(), MessageObject)\` / \`gr1.b(...)\`.
+- \`args[8]\`: copied \`MessageEntity\` list.
+- \`args[9]\`: left unset for sticker data.
+
+The video composer \`a0(...)\` uses the corresponding caption-source slot \`args[7]\` and caption-entity list \`args[17]\`. The document composer \`S(...)\` receives the caption-source object at \`args[10]\`. All three paths now receive the source MessageObject so native caption formatting is retained.
+
+The existing rich-text/webpage path, protected-content detection, reference-send path, download fallback, album grouping and native send/update processing remain in place. The DEX signatures and list roles were verified in both Android and Web APKs. Device-level delivery still requires testing with the generated MPP.
