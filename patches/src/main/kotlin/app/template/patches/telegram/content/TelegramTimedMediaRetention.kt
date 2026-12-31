@@ -5,6 +5,7 @@ import app.template.patches.telegram.TelegramAndroidTimedMediaStorageFingerprint
 import app.template.patches.telegram.TelegramWebTimedMediaStorageFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
+import app.morphe.patcher.util.proxy.mutableTypes.ExternalLabel
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
@@ -14,6 +15,7 @@ import com.android.tools.smali.dexlib2.iface.instruction.OffsetInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.SwitchPayload
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
+import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.StringReference
 
 private const val TIMED_MEDIA_QUERY =
@@ -22,6 +24,9 @@ private const val TIMED_MEDIA_RUNTIME =
     "Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;"
 
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
+    installViewerOpenTracking(android)
+    installViewerExpiryGuard(android)
+
     val fingerprint = if (android) TelegramAndroidTimedMediaStorageFingerprint
         else TelegramWebTimedMediaStorageFingerprint
     val matches = requireNotNull(fingerprint.matchAllOrNull()) {
@@ -33,6 +38,162 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     injectStorageCleanup(
         matches.single().method,
         "$TIMED_MEDIA_RUNTIME->keepStoredTimedMedia1350(Ljava/lang/Object;)Z",
+    )
+}
+
+/**
+ * Track the actual SecretMediaViewer media-open entry point. Telegram 13.5.0 changed the
+ * 13.4.6 MessageObject+boolean timer factory into the viewer's h(MessageObject,...) entry.
+ * This is observational only: the viewer open/render implementation remains stock.
+ */
+private fun installViewerOpenTracking(android: Boolean) {
+    val messageObject = if (android) "Lg27;" else "Lh27;"
+    val parameters = if (android) {
+        listOf(messageObject, "Llp1;", "Lhj1;", "Lfc2;")
+    } else {
+        listOf(messageObject, "Lmp1;", "Ljj1;", "Lgc2;")
+    }
+    val fingerprint = Fingerprint(
+        definingClass = TIMED_MEDIA_VIEWER,
+        name = "h",
+        returnType = "V",
+        parameters = parameters,
+    )
+    val matches = requireNotNull(fingerprint.matchAllOrNull()) {
+        "Telegram 13.5.0 SecretMediaViewer.h(MessageObject,...) open method not found"
+    }
+    require(matches.size == 1) {
+        "Expected one Telegram 13.5.0 media viewer open method, found " + matches.size
+    }
+    val method = matches.single().method
+    require(method.accessFlags and 0x8 == 0 && method.implementation != null) {
+        "Telegram 13.5.0 SecretMediaViewer.h is no longer an instance method with code"
+    }
+    require(method.implementation!!.registerCount > 0) {
+        "Telegram 13.5.0 SecretMediaViewer.h has no scratch register for retention tracking"
+    }
+    method.addInstructions(
+        0,
+        """
+            move-object/from16 v0, p1
+            invoke-static/range {v0 .. v0}, $TIMED_MEDIA_RUNTIME->trackOpenedTimedMedia1350(Ljava/lang/Object;)V
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Telegram 13.5.0 folded the active-viewer expiry work into m97.run(). Skip only the destructive
+ * branch for tracked media; leave its ID in the cleanup list so the storage hook can filter that
+ * ID while allowing Telegram to clean unrelated IDs in the same batch.
+ */
+private fun installViewerExpiryGuard(android: Boolean) {
+    val messageObject = if (android) "Lg27;" else "Lh27;"
+    val fingerprint = Fingerprint(
+        definingClass = TIMED_MEDIA_EXPIRY_RUNNABLE,
+        name = "run",
+        returnType = "V",
+        parameters = emptyList(),
+        custom = { method, _ -> isTimedMediaExpiryRunnable(method, messageObject) },
+    )
+    val matches = requireNotNull(fingerprint.matchAllOrNull()) {
+        "Telegram 13.5.0 active-viewer timed-media expiry runnable m97.run()V not found"
+    }
+    require(matches.size == 1) {
+        "Expected one Telegram 13.5.0 active-viewer expiry runnable, found " + matches.size
+    }
+    injectViewerExpiryGuard(matches.single().method, android, messageObject)
+}
+
+private fun isTimedMediaExpiryRunnable(method: Method, messageObject: String): Boolean {
+    if (method.accessFlags and 0x8 != 0 || method.implementation == null ||
+        method.parameterTypes.isNotEmpty() || method.returnType != "V") return false
+    val instructions = method.implementation!!.instructions.toList()
+    val hasViewerMessage = instructions.any { instruction ->
+        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        instruction.opcode == Opcode.IGET_OBJECT &&
+            field?.definingClass == TIMED_MEDIA_VIEWER &&
+            field.name == "j0" && field.type == messageObject
+    }
+    val hasExpiryFlagWrite = instructions.any { instruction ->
+        val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+        instruction.opcode == Opcode.IPUT_BOOLEAN &&
+            field?.definingClass == messageObject && field.name == "I0" && field.type == "Z"
+    }
+    val hasControllerExpiry = instructions.any { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+            reference?.definingClass == "Lra7;" && reference.name == "T" &&
+            reference.parameterTypes == listOf("I", "J") && reference.returnType == "J"
+    }
+    val removeCount = instructions.count { instruction ->
+        val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+        instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+            reference?.definingClass == "Ljava/util/ArrayList;" && reference.name == "remove" &&
+            reference.parameterTypes == listOf("Ljava/lang/Object;") && reference.returnType == "Z"
+    }
+    return hasViewerMessage && hasExpiryFlagWrite && hasControllerExpiry &&
+        removeCount == 1 && instructions.any { it.opcode == Opcode.PACKED_SWITCH }
+}
+
+private fun injectViewerExpiryGuard(method: MutableMethod, android: Boolean, messageObject: String) {
+    val body = method.implementation!!.instructions.toList()
+    val removeIndices = body.indices.filter { index ->
+        val reference = (body[index] as? ReferenceInstruction)?.reference as? MethodReference
+        body[index].opcode == Opcode.INVOKE_VIRTUAL &&
+            reference?.definingClass == "Ljava/util/ArrayList;" && reference.name == "remove" &&
+            reference.parameterTypes == listOf("Ljava/lang/Object;") && reference.returnType == "Z"
+    }
+    require(removeIndices.size == 1) {
+        "Telegram 13.5.0 m97.run() no longer has one active message-ID removal point"
+    }
+    val removeIndex = removeIndices.single()
+
+    // Resolve the first forward conditional target after the destructive block. In both APKs this
+    // is the stock :cond_119 (Android) / :cond_116 (Web) continuation after I0/T/r1 handling.
+    val addresses = IntArray(body.size + 1)
+    for (index in body.indices) addresses[index + 1] = addresses[index] + body[index].codeUnits
+    val indexAtAddress = addresses.withIndex().associate { it.value to it.index }
+    val skipTargets = body.indices.mapNotNull { index ->
+        if (index >= removeIndex) return@mapNotNull null
+        val instruction = body[index]
+        if (instruction !is OffsetInstruction || !instruction.opcode.name.startsWith("IF_")) {
+            return@mapNotNull null
+        }
+        indexAtAddress[addresses[index] + instruction.codeOffset]?.takeIf { it > removeIndex }
+    }
+    val skipIndex = skipTargets.minOrNull()
+        ?: error("Telegram 13.5.0 m97.run() has no verified continuation after active expiry")
+
+    val forceExpiredIndex = body.indices.firstOrNull { index ->
+        val field = (body[index] as? ReferenceInstruction)?.reference as? FieldReference
+        index > removeIndex && body[index].opcode == Opcode.IPUT_BOOLEAN &&
+            field?.definingClass == messageObject && field.name == "I0" && field.type == "Z"
+    } ?: error("Telegram 13.5.0 m97.run() no longer writes MessageObject.I0 after ID removal")
+    val timerIndex = body.indices.firstOrNull { index ->
+        val reference = (body[index] as? ReferenceInstruction)?.reference as? MethodReference
+        index > removeIndex && reference?.definingClass == "Lra7;" &&
+            reference.name == "T" && reference.parameterTypes == listOf("I", "J") &&
+            reference.returnType == "J"
+    } ?: error("Telegram 13.5.0 m97.run() no longer invokes the active media expiry controller")
+    require(skipIndex > maxOf(forceExpiredIndex, timerIndex)) {
+        "Telegram 13.5.0 m97.run() expiry continuation no longer skips all destructive callbacks"
+    }
+
+    val scratch = 20
+    require(method.implementation!!.registerCount > scratch) {
+        "Telegram 13.5.0 m97.run() no longer has the audited v20 scratch register"
+    }
+    val activeMessageRegister = if (android) "v2" else "v3"
+    val skip = method.getInstruction(skipIndex)
+    method.addInstructions(
+        removeIndex,
+        """
+            move-object/from16 v$scratch, $activeMessageRegister
+            invoke-static/range {v$scratch .. v$scratch}, $TIMED_MEDIA_RUNTIME->shouldKeepTimedMediaExpiry1350(Ljava/lang/Object;)Z
+            move-result v$scratch
+            if-nez v$scratch, :morphe_timed_media_skip_expiry
+        """.trimIndent(),
+        ExternalLabel("morphe_timed_media_skip_expiry", skip),
     )
 }
 
