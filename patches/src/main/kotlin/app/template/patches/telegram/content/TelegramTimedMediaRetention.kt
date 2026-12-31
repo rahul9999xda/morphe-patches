@@ -85,7 +85,8 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String) {
         val instruction = body[index]
         when (instruction) {
             is com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction ->
-                instruction.registerCount > 0 && instruction.registerC == scratchRegister ||
+                instruction.registerA == scratchRegister || instruction.registerB == scratchRegister ||
+                    instruction.registerCount > 0 && instruction.registerC == scratchRegister ||
                     instruction.registerCount > 1 && instruction.registerD == scratchRegister ||
                     instruction.registerCount > 2 && instruction.registerE == scratchRegister ||
                     instruction.registerCount > 3 && instruction.registerF == scratchRegister ||
