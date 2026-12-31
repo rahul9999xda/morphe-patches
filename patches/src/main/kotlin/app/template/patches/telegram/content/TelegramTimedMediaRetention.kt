@@ -3,7 +3,6 @@ package app.template.patches.telegram.content
 import app.morphe.patcher.Fingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
-import app.morphe.patcher.util.smali.ExternalLabel
 import app.morphe.patcher.fieldAccess
 import app.morphe.patcher.string
 import com.android.tools.smali.dexlib2.Opcode
@@ -108,7 +107,6 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String) {
         "Telegram 13.5.0 storage cleanup v22 is no longer dead until its stock const/16 assignment"
     }
 
-    val first = m.getInstruction(start)
     m.addInstructions(
         start,
         """
@@ -120,7 +118,6 @@ private fun injectStorageCleanup(m: MutableMethod, keepRef: String) {
             :morphe_timed_media_stock
             move-object/from16 v0, v22
         """.trimIndent(),
-        ExternalLabel("morphe_timed_media_stock", first),
     )
 }
 
