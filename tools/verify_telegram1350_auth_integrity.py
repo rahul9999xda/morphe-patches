@@ -22,7 +22,7 @@ for app,p in profiles.items():
   if not d.is_dir():
    continue
   for f in d.rglob("*.smali"):
-   reads += len(re.findall(rf"sget-byte v\d+, {re.escape(p['build_owner'])}->d:B",f.read_text(errors="ignore")))
+   reads += len(re.findall(rf"sget-byte [vp]\d+, {re.escape(p['build_owner'])}->d:B",f.read_text(errors="ignore")))
  assert reads==6,(app,"APP_ID byte reads",reads)
  safety=body(base/p["safety"],p["safety_sig"])
  assert "basicIntegrity" in safety and "ctsProfileMatch" in safety and safety.count("optBoolean")>=2
