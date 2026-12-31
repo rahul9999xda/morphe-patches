@@ -22,11 +22,11 @@ def method_body(path: Path, signature: str) -> str:
 
 for app, profile in profiles.items():
     base = root / app
-    controller = method_body(base / profile["controller"], f"J2({profile['user']})Z")
+    controller = method_body(base / "classes" / profile["controller"], f"J2({profile['user']})Z")
     assert "premium:Z" in controller, (app, "controller no longer reads User.premium")
     assert f"O2({profile['user']})Z" in controller, (app, "controller eligibility helper changed")
 
-    config_path = base / profile["config"]
+    config_path = base / "classes" / profile["config"]
     is_premium = method_body(config_path, "p()Z")
     assert "premium:Z" in is_premium and "return p0" in is_premium, (
         app, "UserConfig.p() no longer returns the active user's Premium flag"
