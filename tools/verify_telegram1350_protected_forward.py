@@ -8,7 +8,10 @@ profiles={
  "web":{"helper":"h6a","message":"Lh27;","account":"Lh5;","params":"Lf6a;","loader":"q94","image":"Lfm5;","chat":"Lkjb;","updates":"Lwnc;","helper_file":"classes/h6a.smali","account_file":"classes2/h5.smali","params_file":"classes/f6a.smali","loader_file":"classes/q94.smali","image_file":"classes/fm5.smali","message_file":"classes2/h27.smali","chat_file":"classes/kjb.smali"},
 }
 for app,p in profiles.items():
- base=root/app
+ alias = "a" if app == "android" else "w"
+ candidates = [root/app, root/f"{alias}_smali", root/alias]
+ base = next((candidate for candidate in candidates if candidate.is_dir()), None)
+ assert base is not None, f"Missing {app} disassembly under {root}; tried {candidates}"
  helper=(base/p["helper_file"]).read_text()
  assert f".method public static B(I)L{p['helper']};" in helper
  assert f"p0(Ljava/util/ArrayList;JZZZII{p['message']}IJJLr47;)I" in helper
@@ -17,6 +20,21 @@ for app,p in profiles.items():
  assert f"Y({p['account']}Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;J{p['message']}{p['message']}" in helper
  assert f"a0(IIJJJJ{p['account']}" in helper
  assert f"S({p['account']}Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;Ljava/lang/String;Ljava/lang/String;J{p['message']}{p['message']}" in helper
+
+ # Y's first ArrayList is caption entities (worker.i); its second ArrayList is sticker data (worker.j).
+ y_start = helper.index(".method public static Y(")
+ y_body = helper[y_start:helper.index(".end method", y_start)]
+ worker = "h5a" if app == "android" else "g6a"
+ assert f"move-object/from16 v2, p9" in y_body
+ assert f"iput-object v2, v1, L{worker};->i:Ljava/util/ArrayList;" in y_body
+ assert f"move-object/from16 v0, p10" in y_body
+ assert f"iput-object v2, v1, L{worker};->j:Ljava/util/ArrayList;" in y_body
+
+ # Verify the caption-source factory used by the runtime exists in each APK.
+ source_class = "fr1" if app == "android" else "gr1"
+ source_file = base / f"classes2/{source_class}.smali"
+ source = source_file.read_text()
+ assert f".method public static b(IIL{p['message']})L{source_class};" in source
 
  controller=(base/"classes/ra7.smali").read_text()
  assert ".method public static w1(I)Lra7;" in controller
@@ -51,4 +69,13 @@ for app,p in profiles.items():
  application=(base/"classes/org/telegram/messenger/a.smali").read_text()
  assert ".method public final onCreate()V" in application
  print(f"PASS {app}: protected-forward, text/params, photo/document/story, controller, FileLoader and Chat/MessageObject mappings")
+
+# Check the runtime uses the verified zero-based Java argument slots.
+repo_root = Path(__file__).resolve().parents[1]
+runtime = (repo_root / "extensions/extension/src/main/java/app/template/extension/telegram/MorpheProtectedForward.java").read_text()
+assert "args[7] = captionSource(sourceMessage, caption);" in runtime
+assert "args[8] = captionEntities(sourceMessage);" in runtime
+assert "args[17] = captionEntities(sourceMessage);" in runtime
+assert "args[10] = captionSource(sourceMessage, caption);" in runtime
+
 print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings")
