@@ -4,19 +4,28 @@ import sys
 
 root=Path(sys.argv[1])
 profiles={
- "android":{"helper":"i5a","message":"Lg27;","account":"Lg5;","params":"Lg5a;","loader":"p94","image":"Lcm5;","chat":"Lnib;","updates":"Lymc;","helper_file":"classes/i5a.smali","account_file":"classes2/g5.smali","params_file":"classes/g5a.smali","loader_file":"classes/p94.smali","image_file":"classes/cm5.smali","message_file":"classes2/g27.smali","chat_file":"classes/nib.smali"},
- "web":{"helper":"h6a","message":"Lh27;","account":"Lh5;","params":"Lf6a;","loader":"q94","image":"Lfm5;","chat":"Lkjb;","updates":"Lwnc;","helper_file":"classes/h6a.smali","account_file":"classes2/h5.smali","params_file":"classes/f6a.smali","loader_file":"classes/q94.smali","image_file":"classes/fm5.smali","message_file":"classes2/h27.smali","chat_file":"classes/kjb.smali"},
+ "android":{"helper":"i5a","message":"Lg27;","account":"Lg5;","params":"Lg5a;","loader":"p94","image":"Lcm5;","chat":"Lnib;","updates":"Lymc;","helper_file":"i5a.smali","account_file":"g5.smali","params_file":"g5a.smali","loader_file":"p94.smali","image_file":"cm5.smali","message_file":"g27.smali","chat_file":"nib.smali","text_runnable":"z2a"},
+ "web":{"helper":"h6a","message":"Lh27;","account":"Lh5;","params":"Lf6a;","loader":"q94","image":"Lfm5;","chat":"Lkjb;","updates":"Lwnc;","helper_file":"h6a.smali","account_file":"h5.smali","params_file":"f6a.smali","loader_file":"q94.smali","image_file":"fm5.smali","message_file":"h27.smali","chat_file":"kjb.smali","text_runnable":"w3a"},
 }
 for app,p in profiles.items():
  alias = "a" if app == "android" else "w"
- candidates = [root/app, root/f"{alias}_smali", root/alias]
- base = next((candidate for candidate in candidates if candidate.is_dir()), None)
- assert base is not None, f"Missing {app} disassembly under {root}; tried {candidates}"
- helper=(base/p["helper_file"]).read_text()
+ candidates = [
+  (root/app/"classes", root/app/"classes2"),
+  (root/f"{alias}_classes1", root/f"{alias}_classes2"),
+ ]
+ dex_dirs = next(((one,two) for one,two in candidates if one.is_dir() and two.is_dir()),None)
+ assert dex_dirs is not None, f"Missing {app} classes.dex/classes2.dex disassembly under {root}"
+ classes,classes2 = dex_dirs
+ helper=(classes/p["helper_file"]).read_text()
  assert f".method public static B(I)L{p['helper']};" in helper
  assert f"p0(Ljava/util/ArrayList;JZZZII{p['message']}IJJLr47;)I" in helper
  assert f"q0({p['params']})V" in helper
  assert f"Z({p['account']}Ljava/lang/CharSequence;JJZII)V" in helper
+ # Verify the actual Z composer treats the first long as topicId and the second as dialogId.
+ text_runnable=(classes/p["text_runnable"]+".smali").read_text()
+ assert ".field public final synthetic d:J" in text_runnable
+ assert ".field public final synthetic e:J" in text_runnable
+ assert "iget-wide" in text_runnable and "->d:J" in text_runnable and "->e:J" in text_runnable
  assert f"Y({p['account']}Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;J{p['message']}{p['message']}" in helper
  assert f"a0(IIJJJJ{p['account']}" in helper
  assert f"S({p['account']}Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;Ljava/lang/String;Ljava/lang/String;J{p['message']}{p['message']}" in helper
@@ -32,22 +41,22 @@ for app,p in profiles.items():
 
  # Verify the caption-source factory used by the runtime exists in each APK.
  source_class = "fr1" if app == "android" else "gr1"
- source_file = base / f"classes2/{source_class}.smali"
+ source_file = classes2 / f"{source_class}.smali"
  source = source_file.read_text()
  assert f".method public static b(II{p['message']})L{source_class};" in source
 
- controller=(base/"classes/ra7.smali").read_text()
+ controller=(classes/"ra7.smali").read_text()
  assert ".method public static w1(I)Lra7;" in controller
  assert f".method public final y1(J){p['chat']}" in controller
  assert f".method public final q2({p['chat']})Z" in controller
  assert f".method public final f4({p['updates']}Z)V" in controller
 
- account=(base/p["account_file"]).read_text()
+ account=(classes2/p["account_file"]).read_text()
  assert f".method public static a(I){p['account']}" in account
- params=(base/p["params_file"]).read_text()
+ params=(classes/p["params_file"]).read_text()
  assert f".method public static c(Ljava/lang/String;J{p['message']}{p['message']}" in params
 
- loader=(base/p["loader_file"]).read_text()
+ loader=(classes/p["loader_file"]).read_text()
  for sig in (
   f"I(I)L{p['loader']};",
   "O(Lorg/telegram/tgnet/TLRPC$Message;)Ljava/io/File;",
@@ -59,14 +68,14 @@ for app,p in profiles.items():
   "y(Ljava/util/ArrayList;IZLorg/telegram/tgnet/TLRPC$PhotoSize;Z)Lorg/telegram/tgnet/TLRPC$PhotoSize;",
  ):
   assert sig in loader,(app,"FileLoader",sig)
- image=(base/p["image_file"]).read_text()
+ image=(classes/p["image_file"]).read_text()
  assert f".method public static i(Lorg/telegram/tgnet/TLRPC$PhotoSize;Lorg/telegram/tgnet/TLRPC$Photo;){p['image']}" in image
- message=(base/p["message_file"]).read_text()
+ message=(classes2/p["message_file"]).read_text()
  assert ".field public k:Lorg/telegram/tgnet/TLRPC$Message;" in message
  assert ".field public v:Ljava/lang/CharSequence;" in message
- chat=(base/p["chat_file"]).read_text()
+ chat=(classes/p["chat_file"]).read_text()
  assert ".field public noforwards:Z" in chat
- application=(base/"classes/org/telegram/messenger/a.smali").read_text()
+ application=(classes/"org/telegram/messenger/a.smali").read_text()
  assert ".method public final onCreate()V" in application
  print(f"PASS {app}: protected-forward, text/params, photo/document/story, controller, FileLoader and Chat/MessageObject mappings")
 
@@ -77,5 +86,9 @@ assert "args[7] = captionSource(sourceMessage, caption);" in runtime
 assert "args[8] = captionEntities(sourceMessage);" in runtime
 assert "args[17] = captionEntities(sourceMessage);" in runtime
 assert "args[10] = captionSource(sourceMessage, caption);" in runtime
+assert "composer.invoke(null, accountObject, richText, 0L, dialog, false, 0, 0)" in runtime
+assert 'Class.forName("org.telegram.messenger.a")' in runtime
+assert 'findField(applicationLoader, "b")' in runtime
+assert "Protected-forward hook reached" in runtime
 
 print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings")
