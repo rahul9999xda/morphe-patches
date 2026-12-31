@@ -40,12 +40,22 @@ public final class TelegramAntiDisappearingRuntime {
     }
 
     /**
-     * Called at MessagesController.E3(MessageObject), immediately before Telegram marks media
-     * contents as read and sends messages.readMessageContents / channels.readMessageContents.
-     * Blocking this operation for received timed/view-once media prevents Telegram from starting
-     * the server-side expiry timer while leaving the SecretMediaViewer close animation untouched.
+     * Called when SecretMediaViewer opens a media message. This mirrors the tracking step from
+     * the working 13.4.6 implementation without cancelling Telegram's viewer or rendering path.
+     */
+    public static void trackOpenedTimedMedia1350(Object messageObject) {
+        retainReceivedTimedMedia1350(messageObject, "viewer-open");
+    }
+
+    /**
+     * Equivalent of the 13.4.6 markMessageContentAsRead hook. Only received timed/view-once media
+     * is retained; normal messages, outgoing media and paid media keep Telegram's stock behavior.
      */
     public static boolean shouldSuppressTimedMediaRead1350(Object messageObject) {
+        return retainReceivedTimedMedia1350(messageObject, "read-content");
+    }
+
+    private static boolean retainReceivedTimedMedia1350(Object messageObject, String source) {
         if (messageObject == null) return false;
         try {
             Field ownerField = findField(messageObject.getClass(), "k");
@@ -60,30 +70,50 @@ public final class TelegramAntiDisappearingRuntime {
                 return false;
             }
 
-            // g6 is Telegram's media-TTL classifier, but also returns true for paid media;
-            // paid media is explicitly excluded above. Keep finite TTL and secret view-once
-            // checks separate so the MAX_VALUE no-expiry sentinel is never retained.
+            // g6 is Telegram 13.5.0's MessageObject timed/view-once classifier. It explicitly
+            // excludes paid media and the MAX_VALUE no-expiry sentinel.
             boolean telegramTimed = invokeStaticBoolean(messageObject.getClass(), "g6", message);
             boolean mediaTtl = hasMediaOwnedTtl(message);
             long messageTtl = readLong(message, "ttl");
             boolean secretViewOnce = message.getClass().getName().endsWith("$TL_message_secret")
                     && messageTtl > 0L && messageTtl <= 60L && telegramTimed;
-            if (!mediaTtl && !secretViewOnce) return false;
-            if (!telegramTimed) return false;
+            if ((!mediaTtl && !secretViewOnce) || !telegramTimed) return false;
 
             long dialogId = invokeStaticLong(messageObject.getClass(), "E0", message);
             long messageId = readLong(message, "id");
             if (dialogId == 0L || messageId == 0L) {
-                android.util.Log.w(TAG, "Timed-media read has no stable dialog/message IDs; preserving stock read");
+                android.util.Log.w(TAG, "Timed-media retention has no stable dialog/message IDs; preserving stock behavior");
                 return false;
             }
             rememberRetainedTimedMedia(dialogId, messageId, messageObject.getClass().getClassLoader());
-            android.util.Log.i(TAG, "Blocked read-content request for received timed media; dialog="
-                    + dialogId + ", message=" + messageId + ", mediaTtl=" + mediaTtl
-                    + ", secretViewOnce=" + secretViewOnce);
+            android.util.Log.i(TAG, "Retained received timed media at " + source
+                    + "; mediaTtl=" + mediaTtl + ", secretViewOnce=" + secretViewOnce);
             return true;
         } catch (Throwable error) {
-            android.util.Log.w(TAG, "Telegram 13.5.0 timed-media read classification failed; preserving stock read", error);
+            android.util.Log.w(TAG, "Telegram 13.5.0 timed-media classification failed; preserving stock behavior", error);
+            return false;
+        }
+    }
+
+    /**
+     * Guard the m97.run() active-viewer expiry branch. It is intentionally a lookup, not a new
+     * classification: only a message already recorded by the open/read hooks may skip expiry.
+     */
+    public static boolean shouldKeepTimedMediaExpiry1350(Object messageObject) {
+        if (messageObject == null) return false;
+        try {
+            Field ownerField = findField(messageObject.getClass(), "k");
+            Object message = ownerField == null ? null : ownerField.get(messageObject);
+            if (message == null) return false;
+            long dialogId = invokeStaticLong(messageObject.getClass(), "E0", message);
+            long messageId = readLong(message, "id");
+            if (dialogId == 0L || messageId == 0L) return false;
+            String key = dialogId + ":" + messageId;
+            if (RETAINED_TIMED_MEDIA.contains(key)) return true;
+            SharedPreferences preferences = retentionPreferences(messageObject.getClass().getClassLoader());
+            return preferences != null && preferences.getBoolean(key, false);
+        } catch (Throwable error) {
+            android.util.Log.w(TAG, "Telegram 13.5.0 active expiry lookup failed; preserving stock expiry", error);
             return false;
         }
     }
