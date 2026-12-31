@@ -22,6 +22,8 @@ private const val TIMED_MEDIA_QUERY =
     "SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN ("
 private const val TIMED_MEDIA_RUNTIME =
     "Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;"
+private const val TIMED_MEDIA_VIEWER = "Lorg/telegram/ui/SecretMediaViewer;"
+private const val TIMED_MEDIA_EXPIRY_RUNNABLE = "Lm97;"
 
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     installViewerOpenTracking(android)
