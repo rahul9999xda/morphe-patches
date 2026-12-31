@@ -13,8 +13,8 @@ profiles = {
 def method_body(path: Path, signature: str) -> str:
     source = path.read_text()
     match = re.search(
-        r"(?ms)^\\.method [^\\n]* " + re.escape(signature) +
-        r"\\n(.*?)^\\.end method",
+        r"(?ms)^\.method [^\n]* " + re.escape(signature) +
+        r"\n(.*?)^\.end method",
         source,
     )
     assert match, f"Missing {signature} in {path}"
