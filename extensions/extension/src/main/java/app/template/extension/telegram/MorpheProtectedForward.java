@@ -256,6 +256,8 @@ public final class MorpheProtectedForward {
         if (helper == null || messages == null || messages.isEmpty() || context() == null) return messages;
         CURRENT_HELPER.set(helper);
         try {
+            Log.i(TAG, "Protected-forward hook reached; messageCount=" + messages.size()
+                    + ", helper=" + helper.getClass().getName());
             // The Manager-selected patch is the enable switch.
             if (telegram.secret(dialog)) return messages;
             ArrayList<Object> rest = new ArrayList<>(messages.size());
@@ -265,8 +267,13 @@ public final class MorpheProtectedForward {
                 if (kind != null && telegram.restricted(message)) copies.add(new Copy(message, kind));
                 else rest.add(message);
             }
-            if (copies.isEmpty()) return messages;
+            if (copies.isEmpty()) {
+                Log.d(TAG, "Protected-forward hook found no protected messages in this batch");
+                return messages;
+            }
             int account = telegram.account(copies.get(0).message);
+            Log.i(TAG, "Intercepting protected-forward batch; protectedCount=" + copies.size()
+                    + ", stockCount=" + rest.size());
             work.execute(() -> sendAll(helper, account, dialog, copies));
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward queued for re-send");
             return rest.isEmpty() ? null : rest;
@@ -971,9 +978,35 @@ public final class MorpheProtectedForward {
     private static final ThreadLocal<Object> CURRENT_HELPER = new ThreadLocal<>();
 
     public static void install(Object application) {
-        if (application instanceof Context) applicationContext = ((Context) application).getApplicationContext();
+        if (application instanceof Context) {
+            applicationContext = ((Context) application).getApplicationContext();
+            Log.i(TAG, "Protected-forward runtime installed");
+        } else {
+            Log.w(TAG, "Protected-forward install received no Android Context");
+        }
     }
-    private static Context context() { return applicationContext; }
+
+    /**
+     * Application.onCreate is the normal install point. Resolve Telegram's own static application
+     * context as a fallback as well, so a startup-hook ordering change cannot silently disable the
+     * entire protected-forward interception.
+     */
+    private static Context context() {
+        Context current = applicationContext;
+        if (current != null) return current;
+        try {
+            Class<?> applicationLoader = Class.forName("org.telegram.messenger.a");
+            Field contextField = findField(applicationLoader, "b");
+            Object value = contextField == null ? null : contextField.get(null);
+            if (value instanceof Context) {
+                current = ((Context) value).getApplicationContext();
+                applicationContext = current;
+            }
+        } catch (Throwable failure) {
+            Log.w(TAG, "Could not resolve Telegram application context", failure);
+        }
+        return current;
+    }
 
     public static boolean secret(long dialog) { return dialog != 0 && (int) dialog == 0; }
 
