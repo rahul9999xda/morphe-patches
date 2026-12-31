@@ -41,3 +41,20 @@ The corrected mapping is:
 The video composer \`a0(...)\` uses the corresponding caption-source slot \`args[7]\` and caption-entity list \`args[17]\`. The document composer \`S(...)\` receives the caption-source object at \`args[10]\`. All three paths now receive the source MessageObject so native caption formatting is retained.
 
 The existing rich-text/webpage path, protected-content detection, reference-send path, download fallback, album grouping and native send/update processing remain in place. The DEX signatures and list roles were verified in both Android and Web APKs. Device-level delivery still requires testing with the generated MPP.
+
+
+## 13.4.6 working baseline carried forward
+
+The protected-forward worker and request/fallback flow are retained from the working 13.4.6 test/main implementation. The 13.5.0 changes are restricted to verified DEX API mappings:
+
+- Send helper: Android i5a; Web h6a.
+- Text composer Z: the first long is topic ID and the second long is destination dialog ID. The runtime therefore supplies 0L, dialog for a non-topic destination. The helper's Runnable confirms the two fields are consumed in that order.
+- Photo composer Y: Java argument 7 is the caption-source object, argument 8 is caption entities, and argument 9 is sticker data.
+- Video composer a0: argument 2 is destination dialog ID; argument 7 is caption source; argument 17 is caption entities.
+- Document composer S: argument 6 is destination dialog ID and argument 10 is caption source.
+- File loading and path resolution use Android p94 / cm5 and Web q94 / fm5.
+- The 13.5.0 MessagesController mappings are w1 (instance), y1 (chat lookup), j1 (InputPeer), and f4 (process Updates).
+
+The runtime now logs installation, hook entry, protected-message interception, and send/fallback outcomes. It also resolves Telegram's ApplicationLoader context lazily if startup-hook ordering changes, rather than silently returning the original restricted messages when the cached context is unset.
+
+The diagnostics are intentional: the next device log will distinguish a missing hook, a failed restricted-message classification, a reference-send rejection, a download failure, and a native composer failure.
