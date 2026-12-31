@@ -18,31 +18,35 @@ def method(path, signature):
 
 for app, profile in profiles.items():
     alias = "a" if app == "android" else "w"
-    candidates = [root / app, root / f"{alias}_smali", root / alias]
-    base = next((candidate for candidate in candidates if candidate.is_dir()), None)
-    assert base is not None, f"Missing {app} disassembly under {root}; tried {candidates}"
-    message_path = base / f"classes2/{profile['message']}.smali"
+    candidates = [
+        (root / app / "classes", root / app / "classes2"),
+        (root / f"{alias}_classes1", root / f"{alias}_classes2"),
+    ]
+    dex_dirs = next(((one, two) for one, two in candidates if one.is_dir() and two.is_dir()), None)
+    assert dex_dirs is not None, f"Missing {app} classes.dex/classes2.dex disassembly under {root}"
+    classes, classes2 = dex_dirs
+    message_path = classes2 / f"{profile['message']}.smali"
     classifier = method(message_path, "g6(Lorg/telegram/tgnet/TLRPC$Message;)Z")
     dialog_id = method(message_path, "E0(Lorg/telegram/tgnet/TLRPC$Message;)J")
     assert "ttl_seconds" in classifier and "TL_message_secret" in classifier
     assert "TL_messageMediaPaidMedia" in classifier
     assert "dialog_id:J" in dialog_id and "peer_id:" in dialog_id
 
-    controller_path = base / "classes/ra7.smali"
+    controller_path = classes / "ra7.smali"
     read_contents = method(controller_path, f"E3(L{profile['message']};)V")
     assert f"new-instance" in read_contents
     assert f"L{profile['read_normal']};" in read_contents
     assert f"L{profile['read_channel']};" in read_contents
     assert "sendRequest" in read_contents
 
-    viewer_path = base / "classes2/org/telegram/ui/SecretMediaViewer.smali"
+    viewer_path = classes2 / "org/telegram/ui/SecretMediaViewer.smali"
     viewer = viewer_path.read_text()
     assert f".field public j0:L{profile['message']};" in viewer
     viewer_open = method(viewer_path, profile["viewer_open"])
     assert "->B5()Z" in viewer_open
     assert "->r1:Ljava/lang/Runnable;" in viewer_open
 
-    expiry_path = base / "classes/m97.smali"
+    expiry_path = classes / "m97.smali"
     expiry = method(expiry_path, "run()V")
     assert f"SecretMediaViewer;->j0:L{profile['message']};" in expiry
     assert f"->I0:Z" in expiry and f"Lra7;->T(IJ)J" in expiry
@@ -67,13 +71,13 @@ for app, profile in profiles.items():
             and "->q0:Ljava/lang/Runnable;" in lines[i + 1]]
     assert len(runs) == 1, (app, "q0 stock UI teardown callback", len(runs))
 
-    raw = (base / "classes/org/telegram/tgnet/TLRPC$Message.smali").read_text()
+    raw = (classes / "org/telegram/tgnet/TLRPC$Message.smali").read_text()
     assert ".field public out:Z" in raw and ".field public id:I" in raw
     assert ".field public media:Lorg/telegram/tgnet/TLRPC$MessageMedia;" in raw
-    media = (base / "classes/org/telegram/tgnet/TLRPC$MessageMedia.smali").read_text()
+    media = (classes / "org/telegram/tgnet/TLRPC$MessageMedia.smali").read_text()
     assert ".field public ttl_seconds:I" in media
 
-    worker_path = base / f"classes/{profile['storage']}.smali"
+    worker_path = classes / f"{profile['storage']}.smali"
     worker = method(worker_path, "run()V")
     assert worker.count("SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN (") == 1
     assert f"L{profile['storage']};->d:J" in worker
