@@ -50,7 +50,7 @@ jobs:
       - name: Build complete Telegram MPP
         run: |
           chmod +x ./gradlew
-          ./gradlew :patches:buildTelegramMpp --no-daemon --stacktrace
+          ./gradlew :patches:buildAndroid --no-daemon --stacktrace
 
       - name: Prepare artifacts
         shell: bash
