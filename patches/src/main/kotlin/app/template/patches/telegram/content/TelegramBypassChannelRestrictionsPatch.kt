@@ -160,7 +160,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebSendHelperDocumentFingerprint.methodOrNull,
             TelegramWebSendHelperStoryFingerprint.methodOrNull,
         )
-        require(staticProtectedForwardMethods.size == if (isAndroid) 15 else 14) {
+        require(staticProtectedForwardMethods.size == 15) {
             "Telegram 13.5.0 protected-forward static API mapping is incomplete"
         }
         staticProtectedForwardMethods.forEach { method ->
