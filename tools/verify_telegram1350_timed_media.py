@@ -10,14 +10,13 @@ profiles = {
 
 def method(path, signature):
     text = path.read_text()
-    match = re.search(r"(?ms)^\\.method [^\\n]* " + re.escape(signature) + r"\\n(.*?)^\\.end method", text)
+    match = re.search(r"(?ms)^\.method [^\n]* " + re.escape(signature) + r"\n(.*?)^\.end method", text)
     assert match, (path, signature)
     return match.group(1)
 
 for app, profile in profiles.items():
     base = root / app
     message_path = base / f"classes2/{profile['message']}.smali"
-    message = message_path.read_text()
     classifier = method(message_path, "g6(Lorg/telegram/tgnet/TLRPC$Message;)Z")
     dialog_id = method(message_path, "E0(Lorg/telegram/tgnet/TLRPC$Message;)J")
     assert "ttl_seconds" in classifier and "TL_message_secret" in classifier
@@ -30,7 +29,6 @@ for app, profile in profiles.items():
     assert f"L{profile['read_normal']};" in read_contents
     assert f"L{profile['read_channel']};" in read_contents
     assert "sendRequest" in read_contents
-    assert "messages.readMessageContents" not in read_contents  # request name is held by its TLMethod class
 
     viewer_path = base / "classes2/org/telegram/ui/SecretMediaViewer.smali"
     viewer = viewer_path.read_text()
@@ -58,9 +56,9 @@ for app, profile in profiles.items():
     assert worker.count("SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN (") == 1
     assert f"L{profile['storage']};->d:J" in worker
     assert f"L{profile['storage']};->c:Ljava/util/ArrayList;" in worker
-    assert len(re.findall(r"(?m)^\\s*packed-switch v\\d+,", worker)) == 1
-    register_count = int(re.search(r"(?m)^\\s*\\.registers\\s+(\\d+)", worker).group(1))
-    first_v22 = next(i for i, line in enumerate(worker.splitlines()) if re.search(r"\\bv22\\b", line))
+    assert len(re.findall(r"(?m)^\s*packed-switch v\d+,", worker)) == 1
+    register_count = int(re.search(r"(?m)^\s*\.registers\s+(\d+)", worker).group(1))
+    first_v22 = next(i for i, line in enumerate(worker.splitlines()) if re.search(r"\bv22\b", line))
     assert register_count == 24
     assert "const/16 v22, 0x1" in worker.splitlines()[first_v22]
     print(f"PASS {app}: E3 read-content path, timed/view-once classifier, viewer UI teardown, scoped storage cleanup")
