@@ -82,13 +82,13 @@ public final class TelegramAntiDisappearingRuntime {
             if (!(value instanceof ArrayList)) return false;
 
             boolean retainedAny = false;
+            SharedPreferences preferences = retentionPreferences(runnable.getClass().getClassLoader());
             Iterator<?> iterator = ((ArrayList<?>) value).iterator();
             while (iterator.hasNext()) {
                 Object item = iterator.next();
                 if (!(item instanceof Number)) continue;
                 long messageId = ((Number) item).longValue();
                 String key = dialogId + ":" + messageId;
-                SharedPreferences preferences = retentionPreferences(runnable.getClass().getClassLoader());
                 if (RETAINED_TIMED_MEDIA.contains(key)
                         || (preferences != null && preferences.getBoolean(key, false))) {
                     iterator.remove();
