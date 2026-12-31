@@ -373,8 +373,8 @@ val TelegramWebUserConfigHasPremiumOnAccountsFingerprint = Fingerprint(
 )
 
 
-// Telegram 13.5.0 SecretMediaViewer close callback.
-// q0 is the expiry/mark-read Runnable in c(ZZ)Z; r1 is a separate callback and is not patched.
+// Telegram 13.5.0 SecretMediaViewer close callback (reference only).
+// q0 is the close/animation completion Runnable in c(ZZ)Z, not the media read/expiry request.
 val TelegramSecretMediaViewerCloseFingerprint = Fingerprint(
     definingClass = "Lorg/telegram/ui/SecretMediaViewer;",
     name = "c", returnType = "Z", parameters = listOf("Z", "Z"),
