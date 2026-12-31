@@ -34,7 +34,7 @@ for app,p in profiles.items():
  source_class = "fr1" if app == "android" else "gr1"
  source_file = base / f"classes2/{source_class}.smali"
  source = source_file.read_text()
- assert f".method public static b(IIL{p['message']})L{source_class};" in source
+ assert f".method public static b(II{p['message']})L{source_class};" in source
 
  controller=(base/"classes/ra7.smali").read_text()
  assert ".method public static w1(I)Lra7;" in controller
