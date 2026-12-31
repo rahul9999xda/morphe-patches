@@ -40,7 +40,7 @@ val telegramVoiceToMusicPatch = patch(
         // remains the fall-through for every other document and MIME type.
         method.addInstructions(0, """
             if-eqz p0, :morphe_voice_music_original
-            iget-object v0, p0, Lorg/telegram/tgnet/TLRPC$Document;->attributes:Ljava/util/ArrayList;
+            iget-object v0, p0, Lorg/telegram/tgnet/TLRPC\$Document;->attributes:Ljava/util/ArrayList;
             if-eqz v0, :morphe_voice_music_original
             const/4 v1, 0x0
             :morphe_voice_music_loop
@@ -49,9 +49,9 @@ val telegramVoiceToMusicPatch = patch(
             if-ge v1, v2, :morphe_voice_music_original
             invoke-virtual {v0, v1}, Ljava/util/ArrayList;->get(I)Ljava/lang/Object;
             move-result-object v2
-            instance-of v3, v2, Lorg/telegram/tgnet/TLRPC$TL_documentAttributeAudio;
+            instance-of v3, v2, Lorg/telegram/tgnet/TLRPC\$TL_documentAttributeAudio;
             if-eqz v3, :morphe_voice_music_next
-            iget-boolean v3, v2, Lorg/telegram/tgnet/TLRPC$DocumentAttribute;->voice:Z
+            iget-boolean v3, v2, Lorg/telegram/tgnet/TLRPC\$DocumentAttribute;->voice:Z
             if-eqz v3, :morphe_voice_music_original
             const/4 v0, 0x1
             return v0

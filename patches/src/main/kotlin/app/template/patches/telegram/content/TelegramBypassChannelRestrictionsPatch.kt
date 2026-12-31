@@ -18,10 +18,6 @@ import app.template.patches.telegram.TelegramAndroidMessagesControllerGetChatFin
 import app.template.patches.telegram.TelegramWebMessagesControllerGetChatFingerprint
 import app.template.patches.telegram.TelegramAndroidMessagesControllerProcessUpdatesFingerprint
 import app.template.patches.telegram.TelegramWebMessagesControllerProcessUpdatesFingerprint
-import app.template.patches.telegram.TelegramAndroidMessageObjectOwnerFieldFingerprint
-import app.template.patches.telegram.TelegramWebMessageObjectOwnerFieldFingerprint
-import app.template.patches.telegram.TelegramAndroidMessageObjectTextFieldFingerprint
-import app.template.patches.telegram.TelegramWebMessageObjectTextFieldFingerprint
 import app.template.patches.telegram.TelegramAndroidFileLoaderGetInstanceFingerprint
 import app.template.patches.telegram.TelegramWebFileLoaderGetInstanceFingerprint
 import app.template.patches.telegram.TelegramAndroidFileLoaderGetMessagePathFingerprint
@@ -103,8 +99,6 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramAndroidSendHelperPhotoFingerprint.methodOrNull,
             TelegramAndroidSendHelperDocumentFingerprint.methodOrNull,
             TelegramAndroidSendHelperStoryFingerprint.methodOrNull,
-            TelegramAndroidMessageObjectOwnerFieldFingerprint.methodOrNull,
-            TelegramAndroidMessageObjectTextFieldFingerprint.methodOrNull,
             TelegramAndroidChatNoForwardsFingerprint.methodOrNull,
         ) else listOfNotNull(
             TelegramMessagesControllerGetInstanceFingerprint.methodOrNull,
@@ -128,12 +122,10 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebSendHelperPhotoFingerprint.methodOrNull,
             TelegramWebSendHelperDocumentFingerprint.methodOrNull,
             TelegramWebSendHelperStoryFingerprint.methodOrNull,
-            TelegramWebMessageObjectOwnerFieldFingerprint.methodOrNull,
-            TelegramWebMessageObjectTextFieldFingerprint.methodOrNull,
             TelegramWebChatNoForwardsFingerprint.methodOrNull,
         )
-        require(protectedForwardRuntimeMethods.size == 24) {
-            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}/24 required API fingerprints"
+        require(protectedForwardRuntimeMethods.size == 22) {
+            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}/22 required API fingerprints"
         }
 
         val staticProtectedForwardMethods = if (isAndroid) listOfNotNull(

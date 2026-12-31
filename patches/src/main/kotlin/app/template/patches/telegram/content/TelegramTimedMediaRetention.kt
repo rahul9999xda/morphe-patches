@@ -1,6 +1,8 @@
 package app.template.patches.telegram.content
 
 import app.morphe.patcher.Fingerprint
+import app.template.patches.telegram.TelegramAndroidTimedMediaStorageFingerprint
+import app.template.patches.telegram.TelegramWebTimedMediaStorageFingerprint
 import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.fieldAccess
