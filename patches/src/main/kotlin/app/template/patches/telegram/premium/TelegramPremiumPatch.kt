@@ -9,6 +9,9 @@ import app.template.patches.telegram.TelegramWebPremiumUserFingerprint
 import app.template.patches.telegram.TelegramAndroidUserConfigPremiumFingerprint
 import app.template.patches.telegram.TelegramWebUserConfigPremiumFingerprint
 import app.template.patches.telegram.TelegramAndroidUserConfigHasPremiumOnAccountsFingerprint
+import app.template.patches.telegram.TelegramTranslationsAutoFingerprint
+import app.template.patches.telegram.TelegramAndroidDevicePerformanceClassFingerprint
+import app.template.patches.telegram.TelegramWebDevicePerformanceClassFingerprint
 import app.template.patches.telegram.TelegramWebUserConfigHasPremiumOnAccountsFingerprint
 import app.template.patches.telegram.signature.telegramSpoofDependency
 
@@ -52,6 +55,41 @@ val telegramPremiumPatch = patch(
         }
         accountMethods.single().addInstructions(0, """
             const/4 v0, 0x1
+            return v0
+        """)
+
+        // The 13.5.0 automatic-translation gate reads the shared translations_auto_enabled
+        // preference (Lis/Lks.b3) and returns false only when its value is "disabled".
+        val translationsAuto = requireNotNull(TelegramTranslationsAutoFingerprint.methodOrNull) {
+            "Missing Telegram 13.5.0 automatic-translation entitlement gate"
+        }
+        require(translationsAuto.definingClass == "Lra7;" &&
+            translationsAuto.name == "Q2" &&
+            translationsAuto.parameterTypes.isEmpty() &&
+            translationsAuto.returnType == "Z") {
+            "Telegram 13.5.0 automatic-translation fingerprint resolved to an unexpected method"
+        }
+        translationsAuto.addInstructions(0, """
+            const/4 v0, 0x1
+            return v0
+        """)
+
+        // Device performance class: return the highest supported local class, preserving
+        // the existing Premium convenience behavior for both Android and Web.
+        val androidPerformanceClass = TelegramAndroidDevicePerformanceClassFingerprint.methodOrNull
+        val webPerformanceClass = TelegramWebDevicePerformanceClassFingerprint.methodOrNull
+        val performanceMethods = listOfNotNull(androidPerformanceClass, webPerformanceClass).distinct()
+        require(performanceMethods.size == 1) {
+            "Expected exactly one Telegram 13.5.0 device-performance-class accessor, found ${performanceMethods.size}"
+        }
+        val performanceMethod = performanceMethods.single()
+        require(performanceMethod.name == "o" &&
+            performanceMethod.parameterTypes.isEmpty() &&
+            performanceMethod.returnType == "I") {
+            "Telegram 13.5.0 device-performance-class fingerprint resolved to an unexpected method"
+        }
+        performanceMethod.addInstructions(0, """
+            const/4 v0, 0x2
             return v0
         """)
     }

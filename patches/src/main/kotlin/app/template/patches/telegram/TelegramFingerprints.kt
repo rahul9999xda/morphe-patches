@@ -734,3 +734,19 @@ val TelegramWebSendHelperStoryFingerprint = Fingerprint(
     definingClass = "Lh6a;", name = "S", returnType = "V",
     parameters = listOf("Lh5;", "Ljava/lang/String;", "Ljava/lang/String;", "Landroid/net/Uri;", "Ljava/lang/String;", "Ljava/lang/String;", "J", "Lh27;", "Lh27;", "Lorg/telegram/tgnet/tl/TL_stories$StoryItem;", "Lgr1;", "Z", "Ldn4;", "Lr3a;"),
 )
+
+ 
+// Telegram 13.5.0 automatic-translation entitlement gate.
+// Android and Web share the exact owner, method name, parameters and return type.
+val TelegramTranslationsAutoFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "Q2", returnType = "Z", parameters = emptyList(),
+)
+
+// Telegram 13.5.0 device-performance-class accessor.
+// The implementations are semantically identical but live in distinct obfuscated owners.
+val TelegramAndroidDevicePerformanceClassFingerprint = Fingerprint(
+    definingClass = "Liba;", name = "o", returnType = "I", parameters = emptyList(),
+)
+val TelegramWebDevicePerformanceClassFingerprint = Fingerprint(
+    definingClass = "Lgca;", name = "o", returnType = "I", parameters = emptyList(),
+)
