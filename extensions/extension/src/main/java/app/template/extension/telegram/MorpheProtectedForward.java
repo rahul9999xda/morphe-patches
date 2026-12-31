@@ -1497,7 +1497,28 @@ public final class MorpheProtectedForward {
     private static void invokeNativeSend(String name, Object[] args) throws Exception {
         Object helper = CURRENT_HELPER.get();
         if (helper == null) throw new IllegalStateException("Telegram SendMessagesHelper unavailable");
-        Method method = findMethod(helper.getClass(), name, args.length, true);
+        List<Method> candidates = new ArrayList<>();
+        for (Class<?> current = helper.getClass(); current != null; current = current.getSuperclass()) {
+            for (Method candidate : current.getDeclaredMethods()) {
+                if (!candidate.getName().equals(name) || candidate.getParameterTypes().length != args.length
+                        || !Modifier.isStatic(candidate.getModifiers())) continue;
+                Class<?>[] parameterTypes = candidate.getParameterTypes();
+                boolean compatible = true;
+                for (int i = 0; i < parameterTypes.length; i++) {
+                    if (args[i] != null && !accepts(parameterTypes[i], args[i])) {
+                        compatible = false;
+                        break;
+                    }
+                }
+                if (compatible) candidates.add(candidate);
+            }
+        }
+        if (candidates.size() != 1) {
+            throw new NoSuchMethodException("Telegram native " + name + "/" + args.length
+                    + " compatible overloads=" + candidates.size());
+        }
+        Method method = candidates.get(0);
+        method.setAccessible(true);
         Class<?>[] types = method.getParameterTypes();
         for (int i = 0; i < types.length; i++) {
             if (args[i] != null || !types[i].isPrimitive()) continue;
@@ -1511,6 +1532,18 @@ public final class MorpheProtectedForward {
             else if (types[i] == char.class) args[i] = (char) 0;
         }
         method.invoke(null, args);
+    }
+
+    private static boolean accepts(Class<?> parameter, Object value) {
+        if (!parameter.isPrimitive()) return parameter.isInstance(value);
+        return parameter == boolean.class ? value instanceof Boolean
+                : parameter == byte.class ? value instanceof Byte
+                : parameter == short.class ? value instanceof Short
+                : parameter == int.class ? value instanceof Integer
+                : parameter == long.class ? value instanceof Long
+                : parameter == float.class ? value instanceof Float
+                : parameter == double.class ? value instanceof Double
+                : parameter == char.class && value instanceof Character;
     }
 
     private static final String TAG = "MorpheProtectedForward";
