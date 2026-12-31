@@ -46,7 +46,7 @@ for app, profile in profiles.items():
 
     connections = (base / "classes" / "org/telegram/tgnet/ConnectionsManager.smali").read_text()
     assert ".method public static getInstance(I)Lorg/telegram/tgnet/ConnectionsManager;" in connections
-    assert ".method public final setPushConnectionEnabled(Z)V" in connections
+    assert ".method public setPushConnectionEnabled(Z)V" in connections
 
     application = (base / "classes" / "org/telegram/messenger/a.smali").read_text()
     start_sig = f"{profile['start']}()V"
