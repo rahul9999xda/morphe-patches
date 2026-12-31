@@ -391,6 +391,17 @@ val TelegramSecretMediaViewerCloseFingerprint = Fingerprint(
 )
 
 
+// Telegram 13.5.0 MessagesController read-message-content path.
+// E3(MessageObject) updates local read state and sends messages.readMessageContents
+// or channels.readMessageContents. This is the operation that starts media TTL.
+val TelegramAndroidTimedMediaReadFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "E3", returnType = "V", parameters = listOf("Lg27;"),
+)
+val TelegramWebTimedMediaReadFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "E3", returnType = "V", parameters = listOf("Lh27;"),
+)
+
+
 // Telegram 13.5.0 timed-media storage cleanup runnable.
 // Android Lnc7 and Web Loc7 both hold dialog id in d:J and message IDs in c:ArrayList.
 val TelegramAndroidTimedMediaStorageFingerprint = Fingerprint(
