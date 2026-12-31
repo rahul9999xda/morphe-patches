@@ -37,7 +37,7 @@ val telegramRemoveAdsPatch = patch(
             val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
             reference?.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
                 reference.name == "sendRequest" &&
-                reference.parameterTypes == listOf(
+                reference.parameterTypes.map { it.toString() } == listOf(
                     "Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;",
                 ) && reference.returnType == "I"
         }
@@ -45,7 +45,7 @@ val telegramRemoveAdsPatch = patch(
             "Expected exactly one Telegram 13.5.0 sponsored-message request, found ${requestIndexes.size}"
         }
         val requestIndex = requestIndexes.single()
-        require(instructions[requestIndex].opcode == Opcode.INVOKE_VIRTUAL &&
+        require(instructions[requestIndex].opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
             instructions[requestIndex].opcode.format.size == 3) {
             "Telegram 13.5.0 sponsored-message request invoke is not a 35c instruction"
         }

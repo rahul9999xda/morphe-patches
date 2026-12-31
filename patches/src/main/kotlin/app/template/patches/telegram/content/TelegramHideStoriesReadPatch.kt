@@ -33,7 +33,7 @@ val telegramHideStoriesReadPatch = patch(
         }.instructions.toList()
         val sendIndexes = instructions.mapIndexedNotNull { index, instruction ->
             val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-            if (instruction.opcode == Opcode.INVOKE_VIRTUAL &&
+            if (instruction.opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
                 reference?.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
                 reference.name == "sendRequest" &&
                 reference.returnType == "I" &&
