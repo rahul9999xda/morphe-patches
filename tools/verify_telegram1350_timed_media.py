@@ -15,7 +15,10 @@ def method(path, signature):
     return match.group(1)
 
 for app, profile in profiles.items():
-    base = root / app
+    alias = "a" if app == "android" else "w"
+    candidates = [root / app, root / f"{alias}_smali", root / alias]
+    base = next((candidate for candidate in candidates if candidate.is_dir()), None)
+    assert base is not None, f"Missing {app} disassembly under {root}; tried {candidates}"
     message_path = base / f"classes2/{profile['message']}.smali"
     classifier = method(message_path, "g6(Lorg/telegram/tgnet/TLRPC$Message;)Z")
     dialog_id = method(message_path, "E0(Lorg/telegram/tgnet/TLRPC$Message;)J")
