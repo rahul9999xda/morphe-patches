@@ -1223,13 +1223,14 @@ public final class MorpheProtectedForward {
             Object[] args = new Object[23];
             args[0] = accountInstance(); args[1] = path; args[2] = path; args[4] = dialog;
 
-            // Telegram 13.5.0 Y accepts the caption's original MessageEntity list
-            // in Java argument slot 8 (the first ArrayList parameter). Pass a defensive
-            // copy so Telegram's native media composer serializes the source entities.
+            // Telegram 13.5.0 Y parameter order: AccountInstance, path, originalPath,
+            // Uri, dialogId, replyTo, params, captionEntitySource, captionEntities, masks, ...
+            // Slot 8 is a caption-source object (fr1/gr1); the first ArrayList is slot 9.
+            // Putting ArrayList in slot 8 causes IllegalArgumentException before send.
             Object sourceOwner = owner(sourceMessage);
             Object rawCaptionEntities = field(sourceOwner, "entities");
             if (rawCaptionEntities instanceof List && !((List<?>) rawCaptionEntities).isEmpty()) {
-                args[8] = new ArrayList<>((List<?>) rawCaptionEntities);
+                args[9] = new ArrayList<>((List<?>) rawCaptionEntities);
             }
 
             args[14] = true; args[17] = caption;
