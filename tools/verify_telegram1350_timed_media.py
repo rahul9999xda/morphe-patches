@@ -53,7 +53,7 @@ for app, profile in profiles.items():
     expiry_lines = expiry.splitlines()
     expiry_label = f":{profile['expiry_label']}"
     label_index = next(i for i, line in enumerate(expiry_lines) if line.strip() == expiry_label)
-    assert not any(re.search(r"\\bv20\\b", line) for line in expiry_lines[label_index + 1:])
+    assert not any(re.search(r"\bv20\b", line) for line in expiry_lines[label_index + 1:])
 
     close = method(viewer_path, "c(ZZ)Z")
     lines = [x.strip() for x in close.splitlines() if x.strip() and not x.strip().startswith(".line")]
