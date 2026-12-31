@@ -28,6 +28,10 @@ for app, p in profiles.items():
 
     dialog = (base / "classes" / f"{p['dialog']}.smali").read_text()
     assert ".field public id:J" in dialog and ".field public peer:" in dialog
+    tl_dialog = (base / "classes" / "org/telegram/tgnet/TLRPC$TL_dialog_layer223.smali").read_text()
+    assert f".super L{('cmb' if app == 'android' else 'zmb')};" in tl_dialog
+    dialog_parent = (base / "classes" / f"{('cmb' if app == 'android' else 'zmb')}.smali").read_text()
+    assert f".super L{p['dialog']};" in dialog_parent
 
     user = (base / "classes" / f"{p['user']}.smali").read_text()
     for field in ("first_name:Ljava/lang/String;", "last_name:Ljava/lang/String;", "username:Ljava/lang/String;"):
