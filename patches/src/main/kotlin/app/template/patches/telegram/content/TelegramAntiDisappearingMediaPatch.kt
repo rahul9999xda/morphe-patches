@@ -1,6 +1,6 @@
 package app.template.patches.telegram.content
 
-import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
+import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
@@ -16,7 +16,7 @@ import app.template.patches.telegram.TelegramWebTimedMediaStorageFingerprint
 @Suppress("unused")
 val telegramAntiDisappearingMediaPatch = patch(
     name = "Anti-disappearing media",
-    description = "Retains received timed and view-once media by suppressing only the verified SecretMediaViewer expiry callback; pair with Anti-delete for remote deletion updates.",
+    description = "Retains received timed and view-once media by blocking Telegram's read-content expiry request and protecting the corresponding local media cleanup; pair with Anti-delete for remote deletion updates.",
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
 
@@ -42,7 +42,7 @@ val telegramAntiDisappearingMediaPatch = patch(
             "Missing Telegram 13.5.0 MessageObject.g6(Message) timed-media classifier"
         }.also { method ->
             require(method.accessFlags and 0x8 != 0 &&
-                method.parameterTypes == listOf("Lorg/telegram/tgnet/TLRPC$Message;") &&
+                method.parameterTypes == listOf("Lorg/telegram/tgnet/TLRPC\$Message;") &&
                 method.returnType == "Z") {
                 "Telegram 13.5.0 MessageObject.g6(Message) descriptor/access changed"
             }
@@ -51,7 +51,7 @@ val telegramAntiDisappearingMediaPatch = patch(
             "Missing Telegram 13.5.0 MessageObject.E0(Message) dialog-id resolver"
         }.also { method ->
             require(method.accessFlags and 0x8 != 0 &&
-                method.parameterTypes == listOf("Lorg/telegram/tgnet/TLRPC$Message;") &&
+                method.parameterTypes == listOf("Lorg/telegram/tgnet/TLRPC\$Message;") &&
                 method.returnType == "J") {
                 "Telegram 13.5.0 MessageObject.E0(Message) descriptor/access changed"
             }
