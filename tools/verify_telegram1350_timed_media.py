@@ -38,6 +38,11 @@ for app,(message_class,storage_class) in profiles.items():
  assert worker.count("SELECT data, mid, date, uid, custom_params FROM messages_v2 WHERE mid IN (")==1
  assert f"L{storage_class};->d:J" in worker and f"L{storage_class};->c:Ljava/util/ArrayList;" in worker
  assert len(re.findall(r"(?m)^\s*packed-switch v\d+,",worker))==1
- print(f"PASS {app}: g6/E0, viewer j0/q0 expiry callback, raw message fields, media TTL and scoped storage cleanup")
+ # v22 is the audited scratch register: its first use is the stock const/16
+ # after the injected guard, so the receiver in v0 can be restored safely.
+ register_count=int(re.search(r"(?m)^\s*\.registers\s+(\d+)",worker).group(1))
+ first_v22=next(i for i,line in enumerate(worker.splitlines()) if re.search(r"\bv22\b",line))
+ assert register_count==24 and "const/16 v22, 0x1" in worker.splitlines()[first_v22]
+ print(f"PASS {app}: g6/E0, viewer j0/q0 expiry callback, raw message fields, media TTL, scoped cleanup and safe v22 scratch")
 
 print("PASS Telegram 13.5.0 timed-media retention Android/Web DEX mappings")
