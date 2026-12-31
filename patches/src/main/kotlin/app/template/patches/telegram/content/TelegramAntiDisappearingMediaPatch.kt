@@ -16,7 +16,7 @@ import app.template.patches.telegram.TelegramWebTimedMediaStorageFingerprint
 @Suppress("unused")
 val telegramAntiDisappearingMediaPatch = patch(
     name = "Anti-disappearing media",
-    description = "Retains received timed and view-once media by blocking Telegram's read-content expiry request and protecting the corresponding local media cleanup; pair with Anti-delete for remote deletion updates.",
+    description = "Retains received timed and view-once media using viewer-open tracking, targeted expiry suppression, and scoped local media cleanup; pair with Anti-delete for remote deletion updates.",
 ) {
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
 
