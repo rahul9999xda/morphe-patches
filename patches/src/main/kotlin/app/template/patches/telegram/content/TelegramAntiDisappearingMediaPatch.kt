@@ -76,6 +76,7 @@ val telegramAntiDisappearingMediaPatch = patch(
             "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runTelegramSecretMediaCloseCallback1350(Ljava/lang/Object;Ljava/lang/Runnable;)V",
         )
 
+        }
 
         val androidStorage = TelegramAndroidTimedMediaStorageFingerprint.methodOrNull
         val webStorage = TelegramWebTimedMediaStorageFingerprint.methodOrNull
