@@ -178,7 +178,13 @@ private fun injectViewerExpiryGuard(method: MutableMethod, android: Boolean, mes
             reference.name == "T" && reference.parameterTypes == listOf("I", "J") &&
             reference.returnType == "J"
     } ?: error("Telegram 13.5.0 m97.run() no longer invokes the active media expiry controller")
-    require(skipIndex > maxOf(forceExpiredIndex, timerIndex)) {
+    val viewerCallbackIndex = body.indices.firstOrNull { index ->
+        val field = (body[index] as? ReferenceInstruction)?.reference as? FieldReference
+        index > removeIndex && body[index].opcode == Opcode.IPUT_OBJECT &&
+            field?.definingClass == TIMED_MEDIA_VIEWER && field.name == "r1" &&
+            field.type == "Ljava/lang/Runnable;"
+    } ?: error("Telegram 13.5.0 m97.run() no longer schedules the viewer expiry callback")
+    require(skipIndex > maxOf(forceExpiredIndex, timerIndex, viewerCallbackIndex)) {
         "Telegram 13.5.0 m97.run() expiry continuation no longer skips all destructive callbacks"
     }
 
