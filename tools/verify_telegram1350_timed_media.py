@@ -4,8 +4,10 @@ import re, sys
 
 root = Path(sys.argv[1])
 profiles = {
-    "android": {"message": "g27", "storage": "nc7", "read_normal": "dpd", "read_channel": "zed"},
-    "web": {"message": "h27", "storage": "oc7", "read_normal": "dqd", "read_channel": "zfd"},
+    "android": {"message": "g27", "storage": "nc7", "read_normal": "dpd", "read_channel": "zed",
+                "viewer_open": "h(Lg27;Llp1;Lhj1;Lfc2;)V", "expiry_label": "cond_119", "active_register": "v2"},
+    "web": {"message": "h27", "storage": "oc7", "read_normal": "dqd", "read_channel": "zfd",
+            "viewer_open": "h(Lh27;Lmp1;Ljj1;Lgc2;)V", "expiry_label": "cond_116", "active_register": "v3"},
 }
 
 def method(path, signature):
@@ -36,6 +38,23 @@ for app, profile in profiles.items():
     viewer_path = base / "classes2/org/telegram/ui/SecretMediaViewer.smali"
     viewer = viewer_path.read_text()
     assert f".field public j0:L{profile['message']};" in viewer
+    viewer_open = method(viewer_path, profile["viewer_open"])
+    assert "->B5()Z" in viewer_open
+    assert "->r1:Ljava/lang/Runnable;" in viewer_open
+
+    expiry_path = base / "classes/m97.smali"
+    expiry = method(expiry_path, "run()V")
+    assert f"SecretMediaViewer;->j0:L{profile['message']};" in expiry
+    assert f"->I0:Z" in expiry and f"Lra7;->T(IJ)J" in expiry
+    assert "ArrayList;->remove(Ljava/lang/Object;)Z" in expiry
+    assert "packed-switch" in expiry
+    assert f"if-eqz {profile['active_register']}, :" not in expiry
+
+    expiry_lines = expiry.splitlines()
+    expiry_label = f":{profile['expiry_label']}"
+    label_index = next(i for i, line in enumerate(expiry_lines) if line.strip() == expiry_label)
+    assert not any(re.search(r"\\bv20\\b", line) for line in expiry_lines[label_index + 1:])
+
     close = method(viewer_path, "c(ZZ)Z")
     lines = [x.strip() for x in close.splitlines() if x.strip() and not x.strip().startswith(".line")]
     reads = [i for i, x in enumerate(lines)
@@ -64,6 +83,6 @@ for app, profile in profiles.items():
     first_v22 = next(i for i, line in enumerate(worker.splitlines()) if re.search(r"\bv22\b", line))
     assert register_count == 24
     assert "const/16 v22, 0x1" in worker.splitlines()[first_v22]
-    print(f"PASS {app}: E3 read-content path, timed/view-once classifier, viewer UI teardown, scoped storage cleanup")
+    print(f"PASS {app}: viewer-open tracking target, active-viewer expiry branch, E3 read path, UI teardown, scoped storage cleanup")
 
 print("PASS Telegram 13.5.0 timed-media retention Android/Web DEX mappings")
