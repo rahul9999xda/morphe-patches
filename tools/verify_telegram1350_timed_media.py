@@ -50,6 +50,7 @@ for app, profile in profiles.items():
     expiry = method(expiry_path, "run()V")
     assert f"SecretMediaViewer;->j0:L{profile['message']};" in expiry
     assert f"->I0:Z" in expiry and f"Lra7;->T(IJ)J" in expiry
+    assert "SecretMediaViewer;->r1:Ljava/lang/Runnable;" in expiry
     assert "ArrayList;->remove(Ljava/lang/Object;)Z" in expiry
     assert "packed-switch" in expiry
     assert f"invoke-virtual {{{profile['active_register']}}}, L{profile['message']};->j1()I" in expiry
