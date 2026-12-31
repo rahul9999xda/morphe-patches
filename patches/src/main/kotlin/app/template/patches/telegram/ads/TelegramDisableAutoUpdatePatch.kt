@@ -22,11 +22,6 @@ import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private fun telegram1350AppUpdateRequestIndex(method: Method): Int? {
     val instructions = method.implementation?.instructions?.toList() ?: return null
-    val allocations = instructions.indices.filter { index ->
-        val type = (instructions[index] as? ReferenceInstruction)?.reference as? TypeReference
-        instructions[index].opcode == Opcode.NEW_INSTANCE &&
-            type?.type in setOf("Lpid;", "Lpjd;")
-    }
     val calls = instructions.indices.filter { index ->
         val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
         val requestArgument = when (val registers = instructions[index]) {
@@ -34,9 +29,15 @@ private fun telegram1350AppUpdateRequestIndex(method: Method): Int? {
             is RegisterRangeInstruction -> (registers.startRegister + 1).takeIf { registers.registerCount == 3 }
             else -> null
         }
-        val allocatedRequest = requestArgument != null && allocations.any { allocationIndex ->
-            allocationIndex < index &&
-                (instructions[allocationIndex] as? OneRegisterInstruction)?.registerA == requestArgument
+        val requestAllocation = requestArgument?.let { register ->
+            instructions.indices.lastOrNull { allocationIndex ->
+                allocationIndex < index &&
+                    instructions[allocationIndex].opcode == Opcode.NEW_INSTANCE &&
+                    (instructions[allocationIndex] as? OneRegisterInstruction)?.registerA == register
+            }
+        }
+        val allocatedRequestType = requestAllocation?.let { allocationIndex ->
+            ((instructions[allocationIndex] as? ReferenceInstruction)?.reference as? TypeReference)?.type
         }
         instructions[index].opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
             reference?.definingClass == "Lorg/telegram/tgnet/ConnectionsManager;" &&
@@ -44,7 +45,7 @@ private fun telegram1350AppUpdateRequestIndex(method: Method): Int? {
             reference.parameterTypes.map { it.toString() } ==
                 listOf("Lorg/telegram/tgnet/TLMethod;", "Lorg/telegram/tgnet/RequestDelegate;") &&
             reference.returnType == "I" &&
-            allocatedRequest &&
+            allocatedRequestType in setOf("Lpid;", "Lpjd;") &&
             index + 1 < instructions.size &&
             instructions[index + 1].opcode == Opcode.RETURN_VOID
     }
