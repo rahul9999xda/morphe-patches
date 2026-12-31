@@ -619,11 +619,12 @@ public final class MorpheSettingsActivity extends Activity {
             throw new IllegalStateException("Telegram 13.5.0 MessagesController.w1(" + account + ") returned null");
         }
 
-        Class<?> dialogBase = Class.forName("org.telegram.tgnet.TLRPC$Dialog", false, cl);
+        String dialogBaseName = web ? "pmb" : "slb";
+        Class<?> dialogBase = Class.forName(dialogBaseName, false, cl);
         Field idField = findField(dialogBase, "id");
         Field peerField = findField(dialogBase, "peer");
         if (idField == null || peerField == null) {
-            throw new NoSuchFieldException("Telegram 13.5.0 Dialog.id/peer");
+            throw new NoSuchFieldException("Telegram 13.5.0 dialog base id/peer");
         }
         idField.setAccessible(true);
         peerField.setAccessible(true);
