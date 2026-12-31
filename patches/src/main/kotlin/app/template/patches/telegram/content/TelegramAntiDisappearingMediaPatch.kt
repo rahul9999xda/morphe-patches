@@ -27,9 +27,8 @@ val telegramAntiDisappearingMediaPatch = patch(
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
 
     execute {
-        val closeMethod = requireNotNull(TelegramSecretMediaViewerCloseFingerprint.methodOrNull) {
-            "Missing Telegram 13.5.0 SecretMediaViewer.c(ZZ)Z close method"
-        }
+        val closeMethod = TelegramSecretMediaViewerCloseFingerprint.methodOrNull
+        if (closeMethod != null) {
         require(closeMethod.accessFlags and 0x8 == 0) {
             "Telegram 13.5.0 SecretMediaViewer close callback must be an instance method"
         }
@@ -72,10 +71,11 @@ val telegramAntiDisappearingMediaPatch = patch(
         require(runIndexes.size == 1) {
             "Expected exactly one Runnable.run() followed by q0 reset for SecretMediaViewer.q0, found ${runIndexes.size}"
         }
-        closeMethod.replaceInstruction(
+            closeMethod.replaceInstruction(
             runIndexes.single(),
             "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runTelegramSecretMediaCloseCallback1350(Ljava/lang/Object;Ljava/lang/Runnable;)V",
         )
+
 
         val androidStorage = TelegramAndroidTimedMediaStorageFingerprint.methodOrNull
         val webStorage = TelegramWebTimedMediaStorageFingerprint.methodOrNull

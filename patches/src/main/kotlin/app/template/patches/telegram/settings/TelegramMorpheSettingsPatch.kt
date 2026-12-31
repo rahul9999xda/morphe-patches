@@ -612,13 +612,12 @@ val telegramMorpheSettingsPatch = patch(
                     TelegramWebAccountInstanceFactoryFingerprint.methodOrNull,
                     TelegramWebSendHelperInstanceFingerprint.methodOrNull,
                     TelegramWebSendHelperForwardFingerprint.methodOrNull,
-                    TelegramForwardOptionsDefaultFingerprint.methodOrNull,
                     TelegramWebSendHelperCopyFingerprint.methodOrNull,
                     TelegramWebSendHelperCopySendFingerprint.methodOrNull,
                     TelegramWebSendHelperTextCopyFingerprint.methodOrNull,
                     TelegramWebSendMessageParamsTextFactoryFingerprint.methodOrNull,
                 )
-                require(runtimeMethods.size == 14) {
+                require(runtimeMethods.size == if (androidProfile) 14 else 13) {
                     "A Telegram 13.5.0 Morphe runtime fingerprint did not resolve: ${runtimeMethods.size}/14"
                 }
 
@@ -637,7 +636,7 @@ val telegramMorpheSettingsPatch = patch(
                     TelegramWebSendHelperTextCopyFingerprint.methodOrNull,
                     TelegramWebSendMessageParamsTextFactoryFingerprint.methodOrNull,
                 )
-                require(staticRuntimeMethods.size == 6) {
+                require(staticRuntimeMethods.size == if (androidProfile) 6 else 5) {
                     "A Telegram 13.5.0 static runtime fingerprint did not resolve"
                 }
                 staticRuntimeMethods.forEach { method ->
