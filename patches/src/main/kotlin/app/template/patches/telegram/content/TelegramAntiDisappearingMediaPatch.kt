@@ -75,7 +75,8 @@ val telegramAntiDisappearingMediaPatch = patch(
         read.addInstructions(
             0,
             """
-                invoke-static {p1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->shouldSuppressTimedMediaRead1350(Ljava/lang/Object;)Z
+                move-object/from16 v0, p1
+                invoke-static {v0}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->shouldSuppressTimedMediaRead1350(Ljava/lang/Object;)Z
                 move-result v0
                 if-eqz v0, :morphe_timed_media_stock_read
                 return-void
