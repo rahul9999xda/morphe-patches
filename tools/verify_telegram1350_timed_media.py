@@ -48,7 +48,7 @@ for app, profile in profiles.items():
     assert f"->I0:Z" in expiry and f"Lra7;->T(IJ)J" in expiry
     assert "ArrayList;->remove(Ljava/lang/Object;)Z" in expiry
     assert "packed-switch" in expiry
-    assert f"if-eqz {profile['active_register']}, :" not in expiry
+    assert f"invoke-virtual {{{profile['active_register']}}}, L{profile['message']};->j1()I" in expiry
 
     expiry_lines = expiry.splitlines()
     expiry_label = f":{profile['expiry_label']}"
