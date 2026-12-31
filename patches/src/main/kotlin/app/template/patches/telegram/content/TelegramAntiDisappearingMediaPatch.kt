@@ -27,8 +27,9 @@ val telegramAntiDisappearingMediaPatch = patch(
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
 
     execute {
-        val closeMethod = TelegramSecretMediaViewerCloseFingerprint.methodOrNull
-        if (closeMethod != null) {
+        val closeMethod = requireNotNull(TelegramSecretMediaViewerCloseFingerprint.methodOrNull) {
+            "Missing Telegram 13.5.0 SecretMediaViewer.c(ZZ)Z expiry callback in Android/Web APK"
+        }
         require(closeMethod.accessFlags and 0x8 == 0) {
             "Telegram 13.5.0 SecretMediaViewer close callback must be an instance method"
         }
@@ -76,8 +77,6 @@ val telegramAntiDisappearingMediaPatch = patch(
             "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runTelegramSecretMediaCloseCallback1350(Ljava/lang/Object;Ljava/lang/Runnable;)V",
         )
 
-        }
-
         val androidStorage = TelegramAndroidTimedMediaStorageFingerprint.methodOrNull
         val webStorage = TelegramWebTimedMediaStorageFingerprint.methodOrNull
         require((androidStorage != null).xor(webStorage != null)) {
@@ -102,6 +101,15 @@ val telegramAntiDisappearingMediaPatch = patch(
             require(method.accessFlags and 0x8 != 0) {
                 "Telegram 13.5.0 MessageObject.E0(Message) must be static"
             }
+        }
+        val expectedMessageObject = if (androidStorage != null) "Lg27;" else "Lh27;"
+        require(closeMethod.implementation!!.instructions.any { instruction ->
+            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+            instruction.opcode == Opcode.IGET_OBJECT &&
+                field?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
+                field.name == "j0" && field.type == expectedMessageObject
+        }) {
+            "Telegram 13.5.0 SecretMediaViewer.j0 does not resolve to the active $expectedMessageObject MessageObject"
         }
 
         installTelegramTimedMediaRetentionHooks(androidStorage != null)
