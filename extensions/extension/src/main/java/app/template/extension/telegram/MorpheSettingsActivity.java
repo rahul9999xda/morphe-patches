@@ -558,14 +558,14 @@ public final class MorpheSettingsActivity extends Activity {
     }
 
     /**
-     * Telegram 13.4.6 stores loaded dialogs in MessagesController.w,
+     * Telegram 13.5.0 stores loaded dialogs in MessagesController.w,
      * a SparseArray of folder dialog lists. Read every folder, including
      * archived and custom folders; do not fall back to unrelated lists.
      */
     private static ArrayList<Object> readDialogObjects(Object controller, Class<?> dialogBase) throws Exception {
         Field folderMapField = findField(controller.getClass(), "w");
         if (folderMapField == null) {
-            throw new NoSuchFieldException("Telegram 13.4.6 MessagesController.w");
+            throw new NoSuchFieldException("Telegram 13.5.0 MessagesController.w");
         }
         folderMapField.setAccessible(true);
         Object folderMap = folderMapField.get(controller);
@@ -574,7 +574,7 @@ public final class MorpheSettingsActivity extends Activity {
         java.lang.reflect.Method size = findMethod(folderMap.getClass(), "size");
         java.lang.reflect.Method valueAt = findMethod(folderMap.getClass(), "valueAt", int.class);
         if (size == null || valueAt == null) {
-            throw new NoSuchMethodException("Telegram 13.4.6 dialogsByFolder SparseArray.size/valueAt");
+            throw new NoSuchMethodException("Telegram 13.5.0 dialogsByFolder SparseArray.size/valueAt");
         }
         size.setAccessible(true);
         valueAt.setAccessible(true);
@@ -590,17 +590,17 @@ public final class MorpheSettingsActivity extends Activity {
         return dialogs;
     }
 
-    /** Reads the selected account's native Telegram 13.4.6 dialog collection. */
+    /** Reads the selected account's native Telegram 13.5.0 dialog collection. */
     private List<ChatChoice> readTelegramDialogs() throws Exception {
         ClassLoader cl = getClassLoader();
         boolean web = "org.telegram.messenger.web".equals(getPackageName());
-        String userConfigName = web ? "e7c" : "a6c";
-        String messagesControllerName = web ? "d97" : "x87";
+        String userConfigName = web ? "sue" : "lte";
+        String messagesControllerName = "ra7";
 
         Class<?> userConfigClass = Class.forName(userConfigName, false, cl);
-        Field selectedAccountField = findField(userConfigClass, "t0");
+        Field selectedAccountField = findField(userConfigClass, "w0");
         if (selectedAccountField == null || !java.lang.reflect.Modifier.isStatic(selectedAccountField.getModifiers())) {
-            throw new NoSuchFieldException("Telegram 13.4.6 " + userConfigName + ".t0 selectedAccount");
+            throw new NoSuchFieldException("Telegram 13.5.0 " + userConfigName + ".w0 selectedAccount");
         }
         selectedAccountField.setAccessible(true);
         int account = selectedAccountField.getInt(null);
@@ -609,28 +609,28 @@ public final class MorpheSettingsActivity extends Activity {
         }
 
         Class<?> controllerClass = Class.forName(messagesControllerName, false, cl);
-        java.lang.reflect.Method getInstance = findMethod(controllerClass, "s1", int.class);
+        java.lang.reflect.Method getInstance = findMethod(controllerClass, "w1", int.class);
         if (getInstance == null || !java.lang.reflect.Modifier.isStatic(getInstance.getModifiers())) {
-            throw new NoSuchMethodException("Telegram 13.4.6 " + messagesControllerName + ".s1(int)");
+            throw new NoSuchMethodException("Telegram 13.5.0 " + messagesControllerName + ".w1(int)");
         }
         getInstance.setAccessible(true);
         Object controller = getInstance.invoke(null, account);
         if (controller == null) {
-            throw new IllegalStateException("Telegram 13.4.6 MessagesController.s1(" + account + ") returned null");
+            throw new IllegalStateException("Telegram 13.5.0 MessagesController.w1(" + account + ") returned null");
         }
 
         Class<?> dialogBase = Class.forName("org.telegram.tgnet.TLRPC$Dialog", false, cl);
         Field idField = findField(dialogBase, "id");
         Field peerField = findField(dialogBase, "peer");
         if (idField == null || peerField == null) {
-            throw new NoSuchFieldException("Telegram 13.4.6 Dialog.id/peer");
+            throw new NoSuchFieldException("Telegram 13.5.0 Dialog.id/peer");
         }
         idField.setAccessible(true);
         peerField.setAccessible(true);
-        java.lang.reflect.Method getUser = findMethod(controllerClass, "X1", Long.class);
-        java.lang.reflect.Method getChat = findMethod(controllerClass, "M0", Long.class);
+        java.lang.reflect.Method getUser = findMethod(controllerClass, "b2", Long.class);
+        java.lang.reflect.Method getChat = findMethod(controllerClass, "O0", Long.class);
         if (getUser == null || getChat == null) {
-            throw new NoSuchMethodException("Telegram 13.4.6 MessagesController X1(Long)/M0(Long)");
+            throw new NoSuchMethodException("Telegram 13.5.0 MessagesController b2(Long)/O0(Long)");
         }
         getUser.setAccessible(true);
         getChat.setAccessible(true);
@@ -880,7 +880,7 @@ public final class MorpheSettingsActivity extends Activity {
 
     /**
      * Resolve names for rule IDs even when a chat has left Telegram's visible dialog list.
-     * Telegram 13.4.6 keeps user/chat objects in MessagesController caches; this is a local
+     * Telegram 13.5.0 keeps user/chat objects in MessagesController caches; this is a local
      * lookup only and never performs a network request. If a peer is no longer cached, retain
      * the numeric ID rather than guessing or changing the stored rule.
      */
@@ -889,14 +889,14 @@ public final class MorpheSettingsActivity extends Activity {
         try {
             ClassLoader cl = getClassLoader();
             boolean web = "org.telegram.messenger.web".equals(getPackageName());
-            String userConfigName = web ? "e7c" : "a6c";
-            String messagesControllerName = web ? "d97" : "x87";
+            String userConfigName = web ? "sue" : "lte";
+            String messagesControllerName = "ra7";
 
             Class<?> userConfigClass = Class.forName(userConfigName, false, cl);
-            Field selectedAccountField = findField(userConfigClass, "t0");
+            Field selectedAccountField = findField(userConfigClass, "w0");
             if (selectedAccountField == null ||
                     !java.lang.reflect.Modifier.isStatic(selectedAccountField.getModifiers())) {
-                throw new NoSuchFieldException("Telegram 13.4.6 " + userConfigName + ".t0");
+                throw new NoSuchFieldException("Telegram 13.5.0 " + userConfigName + ".w0");
             }
             selectedAccountField.setAccessible(true);
             int account = selectedAccountField.getInt(null);
@@ -905,12 +905,12 @@ public final class MorpheSettingsActivity extends Activity {
             }
 
             Class<?> controllerClass = Class.forName(messagesControllerName, false, cl);
-            java.lang.reflect.Method getInstance = findMethod(controllerClass, "s1", int.class);
-            java.lang.reflect.Method getUser = findMethod(controllerClass, "X1", Long.class);
-            java.lang.reflect.Method getChat = findMethod(controllerClass, "M0", Long.class);
+            java.lang.reflect.Method getInstance = findMethod(controllerClass, "w1", int.class);
+            java.lang.reflect.Method getUser = findMethod(controllerClass, "b2", Long.class);
+            java.lang.reflect.Method getChat = findMethod(controllerClass, "O0", Long.class);
             if (getInstance == null || getUser == null || getChat == null ||
                     !java.lang.reflect.Modifier.isStatic(getInstance.getModifiers())) {
-                throw new NoSuchMethodException("Telegram 13.4.6 account/user/chat cache accessors");
+                throw new NoSuchMethodException("Telegram 13.5.0 account/user/chat cache accessors");
             }
             getInstance.setAccessible(true);
             getUser.setAccessible(true);
