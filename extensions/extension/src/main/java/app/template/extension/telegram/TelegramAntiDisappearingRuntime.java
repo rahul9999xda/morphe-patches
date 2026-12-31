@@ -12,7 +12,7 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * Telegram 13.5.0 runtime bridge for SecretMediaViewer expiry and messages_v2 cleanup.
+ * Telegram 13.5.0 runtime bridge for read-content expiry interception and messages_v2 media-file cleanup.
  * The active MessageObject and its TLRPC.Message are resolved from the running APK,
  * avoiding profile-specific class names in Java.
  */
