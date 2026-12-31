@@ -4,20 +4,14 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.patch
 import app.template.patches.shared.Constants.TELEGRAM_COMPATIBILITY
 import app.template.patches.shared.Constants.TELEGRAM_WEB_COMPATIBILITY
-import app.template.patches.telegram.TelegramSecretMediaViewerCloseFingerprint
+import app.template.patches.telegram.TelegramAndroidTimedMediaReadFingerprint
+import app.template.patches.telegram.TelegramWebTimedMediaReadFingerprint
 import app.template.patches.telegram.TelegramAndroidMessageObjectTimedMediaClassifierFingerprint
 import app.template.patches.telegram.TelegramWebMessageObjectTimedMediaClassifierFingerprint
 import app.template.patches.telegram.TelegramAndroidMessageObjectDialogIdFingerprint
 import app.template.patches.telegram.TelegramWebMessageObjectDialogIdFingerprint
 import app.template.patches.telegram.TelegramAndroidTimedMediaStorageFingerprint
 import app.template.patches.telegram.TelegramWebTimedMediaStorageFingerprint
-import com.android.tools.smali.dexlib2.Opcode
-import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
-import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
-import com.android.tools.smali.dexlib2.iface.reference.FieldReference
-import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 
 @Suppress("unused")
 val telegramAntiDisappearingMediaPatch = patch(
@@ -27,91 +21,68 @@ val telegramAntiDisappearingMediaPatch = patch(
     compatibleWith(TELEGRAM_COMPATIBILITY, TELEGRAM_WEB_COMPATIBILITY)
 
     execute {
-        val closeMethod = requireNotNull(TelegramSecretMediaViewerCloseFingerprint.methodOrNull) {
-            "Missing Telegram 13.5.0 SecretMediaViewer.c(ZZ)Z expiry callback in Android/Web APK"
-        }
-        require(closeMethod.accessFlags and 0x8 == 0) {
-            "Telegram 13.5.0 SecretMediaViewer close callback must be an instance method"
-        }
-        val implementation = requireNotNull(closeMethod.implementation) {
-            "Telegram 13.5.0 SecretMediaViewer close method has no implementation"
-        }
-        val instructions = implementation.instructions.toList()
-        val callbackReads = instructions.mapIndexedNotNull { index, instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            val registers = instruction as? TwoRegisterInstruction
-            index.takeIf {
-                instruction.opcode == Opcode.IGET_OBJECT &&
-                    registers?.registerA == 1 && registers.registerB == 0 &&
-                    field?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
-                    field.name == "q0" && field.type == "Ljava/lang/Runnable;"
-            }
-        }
-        require(callbackReads.size == 1) {
-            "Expected exactly one SecretMediaViewer.q0 close-callback read, found ${callbackReads.size}"
-        }
-        val callbackRead = callbackReads.single()
-        val runIndexes = instructions.indices.filter { index ->
-            val reference = (instructions[index] as? ReferenceInstruction)?.reference as? MethodReference
-            val receiver = when (val instruction = instructions[index]) {
-                is FiveRegisterInstruction -> instruction.registerC.takeIf { instruction.registerCount > 0 }
-                is RegisterRangeInstruction -> instruction.startRegister.takeIf { instruction.registerCount > 0 }
-                else -> null
-            }
-            val clearInstruction = instructions.getOrNull(index + 1)
-            val clearField = (clearInstruction as? ReferenceInstruction)?.reference as? FieldReference
-            val clearRegisters = clearInstruction as? TwoRegisterInstruction
-            reference?.definingClass == "Ljava/lang/Runnable;" &&
-                reference.name == "run" && reference.parameterTypes.isEmpty() &&
-                reference.returnType == "V" && index > callbackRead && receiver == 1 &&
-                clearInstruction?.opcode == Opcode.IPUT_OBJECT &&
-                clearField?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
-                clearField.name == "q0" && clearField.type == "Ljava/lang/Runnable;" &&
-                clearRegisters?.registerB == 0
-        }
-        require(runIndexes.size == 1) {
-            "Expected exactly one Runnable.run() followed by q0 reset for SecretMediaViewer.q0, found ${runIndexes.size}"
-        }
-            closeMethod.replaceInstruction(
-            runIndexes.single(),
-            "invoke-static {v0, v1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->runTelegramSecretMediaCloseCallback1350(Ljava/lang/Object;Ljava/lang/Runnable;)V",
-        )
-
         val androidStorage = TelegramAndroidTimedMediaStorageFingerprint.methodOrNull
         val webStorage = TelegramWebTimedMediaStorageFingerprint.methodOrNull
         require((androidStorage != null).xor(webStorage != null)) {
             "Expected exactly one Telegram 13.5.0 timed-media storage cleanup runnable; Android=${androidStorage != null}, Web=${webStorage != null}"
         }
-        val messageClassifier = if (androidStorage != null)
+        val androidProfile = androidStorage != null
+
+        val readMethod = if (androidProfile)
+            TelegramAndroidTimedMediaReadFingerprint.methodOrNull
+        else TelegramWebTimedMediaReadFingerprint.methodOrNull
+        val messageClassifier = if (androidProfile)
             TelegramAndroidMessageObjectTimedMediaClassifierFingerprint.methodOrNull
         else TelegramWebMessageObjectTimedMediaClassifierFingerprint.methodOrNull
-        val messageDialogId = if (androidStorage != null)
+        val messageDialogId = if (androidProfile)
             TelegramAndroidMessageObjectDialogIdFingerprint.methodOrNull
         else TelegramWebMessageObjectDialogIdFingerprint.methodOrNull
+
         requireNotNull(messageClassifier) {
             "Missing Telegram 13.5.0 MessageObject.g6(Message) timed-media classifier"
         }.also { method ->
-            require(method.accessFlags and 0x8 != 0) {
-                "Telegram 13.5.0 MessageObject.g6(Message) must be static"
+            require(method.accessFlags and 0x8 != 0 &&
+                method.parameterTypes == listOf("Lorg/telegram/tgnet/TLRPC$Message;") &&
+                method.returnType == "Z") {
+                "Telegram 13.5.0 MessageObject.g6(Message) descriptor/access changed"
             }
         }
         requireNotNull(messageDialogId) {
             "Missing Telegram 13.5.0 MessageObject.E0(Message) dialog-id resolver"
         }.also { method ->
-            require(method.accessFlags and 0x8 != 0) {
-                "Telegram 13.5.0 MessageObject.E0(Message) must be static"
+            require(method.accessFlags and 0x8 != 0 &&
+                method.parameterTypes == listOf("Lorg/telegram/tgnet/TLRPC$Message;") &&
+                method.returnType == "J") {
+                "Telegram 13.5.0 MessageObject.E0(Message) descriptor/access changed"
             }
         }
-        val expectedMessageObject = if (androidStorage != null) "Lg27;" else "Lh27;"
-        require(closeMethod.implementation!!.instructions.any { instruction ->
-            val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            instruction.opcode == Opcode.IGET_OBJECT &&
-                field?.definingClass == "Lorg/telegram/ui/SecretMediaViewer;" &&
-                field.name == "j0" && field.type == expectedMessageObject
-        }) {
-            "Telegram 13.5.0 SecretMediaViewer.j0 does not resolve to the active $expectedMessageObject MessageObject"
+
+        val expectedMessageObject = if (androidProfile) "Lg27;" else "Lh27;"
+        val read = requireNotNull(readMethod) {
+            "Missing Telegram 13.5.0 MessagesController.E3($expectedMessageObject) read-content path"
+        }
+        require(read.accessFlags and 0x8 == 0 && read.parameterTypes == listOf(expectedMessageObject) &&
+            read.returnType == "V") {
+            "Telegram 13.5.0 MessagesController.E3 signature changed; refusing to intercept the wrong method"
+        }
+        require(read.implementation != null) {
+            "Telegram 13.5.0 MessagesController.E3 has no implementation"
         }
 
-        installTelegramTimedMediaRetentionHooks(androidStorage != null)
+        // E3 marks media contents as read and sends messages.readMessageContents /
+        // channels.readMessageContents. Skip this only for received timed/view-once media.
+        // The SecretMediaViewer q0 Runnable is intentionally left untouched: it is UI teardown.
+        read.addInstructions(
+            0,
+            """
+                invoke-static {p1}, Lapp/template/extension/telegram/TelegramAntiDisappearingRuntime;->shouldSuppressTimedMediaRead1350(Ljava/lang/Object;)Z
+                move-result v0
+                if-eqz v0, :morphe_timed_media_stock_read
+                return-void
+                :morphe_timed_media_stock_read
+            """.trimIndent(),
+        )
+
+        installTelegramTimedMediaRetentionHooks(androidProfile)
     }
 }
