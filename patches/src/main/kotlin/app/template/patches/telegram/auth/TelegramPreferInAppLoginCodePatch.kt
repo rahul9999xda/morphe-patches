@@ -38,6 +38,7 @@ val telegramPreferInAppLoginCodePatch = patch(
         val target = if (androidMethod != null) "Telegram 13.5.0" else "Telegram Web 13.5.0"
         val instructions = method.implementation?.instructions?.toList()
             ?: throw PatchException("$target CodeSettings builder has no implementation.")
+        val expectedWrites = if (androidMethod != null) 1 else 2
         val writes = instructions.mapIndexedNotNull { index, instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
             index.takeIf {
@@ -45,15 +46,19 @@ val telegramPreferInAppLoginCodePatch = patch(
                     field?.name == ALLOW_FIREBASE && field.type == "Z"
             }
         }
-        if (writes.size != 2) {
-            throw PatchException("Unexpected $target allow_firebase write count: ${writes.size}.")
+        if (writes.size != expectedWrites) {
+            throw PatchException(
+                "Unexpected $target allow_firebase write count: ${writes.size}; expected $expectedWrites."
+            )
         }
         val firstIndex = writes.first()
         val write = instructions[firstIndex] as? TwoRegisterInstruction
             ?: throw PatchException("Unexpected $target allow_firebase instruction format.")
         val settingsRegister = write.registerB
         val settingsType = ((instructions[firstIndex] as ReferenceInstruction).reference as FieldReference).definingClass
-        val zeroRegister = 8
+        // Android LaunchActivity.U initializes v13 to zero; the Web Lbg6.h
+        // builder initializes v8 to zero before the first allow_firebase write.
+        val zeroRegister = if (androidMethod != null) 13 else 8
         val zeroInitialized = instructions.take(firstIndex).any { instruction ->
             instruction.opcode == Opcode.CONST_4 &&
                 (instruction as? OneRegisterInstruction)?.registerA == zeroRegister &&
