@@ -106,5 +106,14 @@ assert 'if (target == null) target = field(location, "v");' in runtime
 # A non-zero cacheType routes the download to a different cache path from FileLoader.O(message).
 assert 'invoke(loader, location, message, "jpg", 0, 0);' in runtime
 assert 'invoke(loader, location, message, "jpg", 3, 0);' not in runtime
+# The runtime must not select same-name/same-arity overloads by reflection order.
+assert 'findExactMethod(loader.getClass(), "Y", false, location.getClass(), Object.class,' in runtime
+assert 'findExactMethod(loader.getClass(), "a0", false,' in runtime
+assert 'findExactMethod(Class.forName(fileLoaderClassName()), "u", true,' in runtime
+assert 'findExactMethod(loader.getClass(), "V", false, String.class)' in runtime
+assert 'findExactMethod(loaderClass, "y", true, ArrayList.class, int.class,' in runtime
+assert 'findExactMethod(preferences, "b1", true, boolean.class)' in runtime
+assert 'return active || complete;' in runtime
+assert 'private static Method findExactMethod(Class<?> type, String name, boolean isStatic,' in runtime
 
 print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings, including native photo cache mode and FileLoader key parity")
