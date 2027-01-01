@@ -259,6 +259,8 @@ public final class MorpheProtectedForward {
         try {
             Log.i(TAG, "Protected-forward hook reached; messageCount=" + messages.size()
                     + ", helper=" + helper.getClass().getName());
+            MorpheDiagnostics.record("protected-forward", "hook-entry", "OK",
+                    "messageCount=" + messages.size() + "; profile=" + (androidVariant ? "android" : "web"));
             // The Manager-selected patch is the enable switch.
             if (telegram.secret(dialog)) return messages;
             ArrayList<Object> rest = new ArrayList<>(messages.size());
@@ -275,11 +277,14 @@ public final class MorpheProtectedForward {
             int account = telegram.account(copies.get(0).message);
             Log.i(TAG, "Intercepting protected-forward batch; protectedCount=" + copies.size()
                     + ", stockCount=" + rest.size());
+            MorpheDiagnostics.record("protected-forward", "batch-classification", "INTERCEPTED",
+                    "protectedCount=" + copies.size() + "; stockCount=" + rest.size());
             work.execute(() -> sendAll(helper, account, dialog, copies));
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward queued for re-send");
             return rest.isEmpty() ? null : rest;
         } catch (Throwable failure) {
             HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward", failure);
+            MorpheDiagnostics.failure("protected-forward", "hook-dispatch", failure);
             return messages;
         } finally {
             CURRENT_HELPER.remove();
@@ -574,11 +579,14 @@ public final class MorpheProtectedForward {
         File file = telegram.file(message);
         if (file != null) {
             Log.d(TAG, "Protected media cache hit: complete local file, bytes=" + file.length());
+            MorpheDiagnostics.record("protected-forward", "download-cache", "HIT", "bytes=" + file.length());
             return file;
         }
         boolean started = telegram.load(message);
-        Log.d(TAG, "Protected media download request: started=" + started
-                + ", mediaKind=" + (field(field(owner(message), "media"), "photo") != null ? "photo" : "document"));
+        String mediaKind = field(field(owner(message), "media"), "photo") != null ? "photo" : "document";
+        Log.d(TAG, "Protected media download request: started=" + started + ", mediaKind=" + mediaKind);
+        MorpheDiagnostics.record("protected-forward", "download-start", started ? "STARTED" : "REJECTED",
+                "media=" + mediaKind + "; nativeCacheMode=3");
         if (!started) {
             progress.nothingToLoad = true;
             return null;
@@ -594,6 +602,7 @@ public final class MorpheProtectedForward {
             file = telegram.file(message);
             if (file != null) {
                 Log.d(TAG, "Protected media download completed: bytes=" + file.length());
+                MorpheDiagnostics.record("protected-forward", "download-complete", "OK", "bytes=" + file.length());
                 return file;
             }
             if (System.currentTimeMillis() >= until) break;
@@ -602,11 +611,16 @@ public final class MorpheProtectedForward {
             } else if (++idle >= IDLE_POLLS) {
                 if (restarts++ >= MAX_RESTARTS) break;
                 idle = 0;
-                telegram.load(message);
+                boolean restarted = telegram.load(message);
+                MorpheDiagnostics.record("protected-forward", "download-retry", restarted ? "RESTARTED" : "REJECTED",
+                        "media=" + mediaKind + "; retry=" + (restarts + 1) + "; activeBeforeRetry=false");
             }
             Thread.sleep(pollMs);
         }
         progress.loadFailed = true;
+        MorpheDiagnostics.warning("protected-forward", "download-timeout",
+                "media=" + mediaKind + "; timeoutMs=" + waitMs + "; retries=" + restarts
+                        + "; activeAtTimeout=" + telegram.loading(message) + "; completeFile=false");
         return null;
     }
 
@@ -990,9 +1004,11 @@ public final class MorpheProtectedForward {
     public static void install(Object application) {
         if (application instanceof Context) {
             applicationContext = ((Context) application).getApplicationContext();
-            Log.i(TAG, "Protected-forward runtime installed");
+            MorpheDiagnostics.install(applicationContext, "protected-forward");
+            MorpheDiagnostics.record("protected-forward", "runtime-install", "OK", "Protected-forward runtime installed");
         } else {
             Log.w(TAG, "Protected-forward install received no Android Context");
+            MorpheDiagnostics.warning("protected-forward", "runtime-install", "Application hook supplied no Android Context");
         }
     }
 
@@ -1202,6 +1218,7 @@ public final class MorpheProtectedForward {
             return active || complete;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected media download", failure);
+            MorpheDiagnostics.failure("protected-forward", "download-request", failure);
             return false;
         }
     }
