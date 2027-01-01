@@ -87,3 +87,17 @@ The protected-forward worker and request/fallback flow are retained from the wor
 The runtime now logs installation, hook entry, protected-message interception, and send/fallback outcomes. It also resolves Telegram's ApplicationLoader context lazily if startup-hook ordering changes, rather than silently returning the original restricted messages when the cached context is unset.
 
 The diagnostics are intentional: the next device log will distinguish a missing hook, a failed restricted-message classification, a reference-send rejection, a download failure, and a native composer failure.
+
+## Exact Telegram download-overload resolution repair — 2027-01-01
+
+The latest device log still shows started=true followed by no completion record. In the runtime, the photo loader previously treated a successful reflective invocation of the void FileLoader.Y(...) method as proof that a download had started. The generic resolver selected methods only by obfuscated name, parameter count and static/instance status; it did not verify the full JVM parameter descriptor. That is not a stable contract when Telegram exposes overloads with the same name and arity.
+
+Concrete source repair:
+- Added findExactMethod(...), which resolves one method only when the complete parameter-type array and static/instance status match. It throws on missing or ambiguous matches instead of silently choosing the first reflected declaration.
+- The protected photo loader now resolves FileLoader.Y(ImageLocation, Object, String, int, int) by its full signature.
+- The document loader now resolves FileLoader.a0(TLRPC.Document, Object, int, int) by its full signature.
+- Photo-size selection now resolves FileLoader.y(ArrayList, int, boolean, TLRPC.PhotoSize, boolean) and gm.b1(boolean) exactly.
+- Download-key generation and in-flight checks now resolve FileLoader.u(TLObject) and FileLoader.V(String) exactly.
+- A photo load is no longer reported as started merely because the void reflective call returned. The runtime checks whether the exact native download key is active or the complete message file is already available. This avoids treating a no-op/wrong-overload invocation as a successful download request.
+
+The Android/Web DEX verifier now asserts these exact runtime resolution paths. This is a source-level repair plus static verifier update. The new migration CI must still compile it, and a fresh device log must confirm active=true or complete=true, followed by Protected media download completed and native media composer handoff. No device-level success is claimed yet.
