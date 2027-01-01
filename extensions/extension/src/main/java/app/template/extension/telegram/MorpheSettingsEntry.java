@@ -116,7 +116,9 @@ public final class MorpheSettingsEntry {
             MorpheDiagnostics.record("settings-entry", "open-activity", "OK", "Morphe Settings Activity launched");
         } catch (Throwable error) {
             MorpheDiagnostics.failure("settings-entry", "open-activity", error);
-            throw error;
+            if (error instanceof RuntimeException) throw (RuntimeException) error;
+            if (error instanceof Error) throw (Error) error;
+            throw new IllegalStateException("Could not open Morphe Settings Activity", error);
         }
     }
 
