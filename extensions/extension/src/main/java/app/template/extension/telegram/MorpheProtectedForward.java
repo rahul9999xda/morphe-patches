@@ -1208,8 +1208,22 @@ public final class MorpheProtectedForward {
         Object media = field(messageOwner, "media");
         Object target = field(media, "document");
         if (target == null) {
+            // FileLoader.Y() does not track a photo under PhotoSize itself. It builds the
+            // in-flight key from ImageLocation's internal file-location object (fm5.v / cm5.v).
+            // Passing PhotoSize to FileLoader.u() produces a different key, so loading()
+            // falsely reports "not downloading" and the queue repeatedly restarts the request.
             Object photo = field(media, "photo");
-            target = selectedPhotoSizeQuietly(photo);
+            Object size = selectedPhotoSizeQuietly(photo);
+            if (size == null || photo == null) return null;
+            try {
+                Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
+                Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass())
+                        .invoke(null, size, photo);
+                target = field(location, "v");
+            } catch (Throwable failure) {
+                Log.e(TAG, "Protected photo download key", failure);
+                return null;
+            }
         }
         if (target == null) return null;
         try {
