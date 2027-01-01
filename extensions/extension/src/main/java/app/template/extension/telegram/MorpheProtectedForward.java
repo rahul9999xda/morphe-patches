@@ -1133,7 +1133,8 @@ public final class MorpheProtectedForward {
         Object document = field(media, "document");
         if (document == null) return null;
         try {
-            Method name = findMethod(Class.forName(fileLoaderClassName()), "u", 1, true);
+            Method name = findExactMethod(Class.forName(fileLoaderClassName()), "u", true,
+                    Class.forName("org.telegram.tgnet.TLObject"));
             Object value = name.invoke(null, document);
             if (value != null && !String.valueOf(value).isEmpty()) return String.valueOf(value);
         } catch (Throwable ignored) {}
@@ -1180,7 +1181,9 @@ public final class MorpheProtectedForward {
             Object document = field(media, "document");
             Object loader = fileLoader(account(message));
             if (document != null) {
-                findMethod(loader.getClass(), "a0", 4, false).invoke(loader, document, message, 0, 0);
+                findExactMethod(loader.getClass(), "a0", false,
+                        Class.forName("org.telegram.tgnet.TLRPC$Document"), Object.class,
+                        int.class, int.class).invoke(loader, document, message, 0, 0);
                 return true;
             }
             Object photo = field(media, "photo");
@@ -1188,8 +1191,15 @@ public final class MorpheProtectedForward {
             if (size == null) return false;
             Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
-            findMethod(loader.getClass(), "Y", 5, false).invoke(loader, location, message, "jpg", 0, 0);
-            return true;
+            findExactMethod(loader.getClass(), "Y", false, location.getClass(), Object.class,
+                    String.class, int.class, int.class).invoke(loader, location, message, "jpg", 0, 0);
+            // FileLoader.Y is void: reaching its return only proves reflection succeeded.
+            // Confirm that Telegram registered the exact native cache key or already wrote
+            // the complete message file before reporting a successful start.
+            boolean active = loading(message);
+            boolean complete = telegram.file(message) != null;
+            Log.d(TAG, "Protected media download accepted: active=" + active + ", complete=" + complete);
+            return active || complete;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected media download", failure);
             return false;
@@ -1242,7 +1252,8 @@ public final class MorpheProtectedForward {
             String name = loadingFileName(message);
             if (name == null || name.isEmpty()) return false;
             Object loader = fileLoader(account(message));
-            return invokeBoolean(loader, "V", name);
+            return Boolean.TRUE.equals(findExactMethod(loader.getClass(), "V", false, String.class)
+                    .invoke(loader, name));
         } catch (Throwable ignored) {
             return false;
         }
@@ -1433,6 +1444,34 @@ public final class MorpheProtectedForward {
         return null;
     }
 
+    /**
+     * Resolve a Telegram runtime method by its complete JVM parameter signature.
+     * Obfuscated Telegram builds can expose same-name/same-arity overloads; reflection
+     * declaration order is not a stable API and must never choose a download method.
+     */
+    private static Method findExactMethod(Class<?> type, String name, boolean isStatic,
+                                          Class<?>... parameterTypes) throws Exception {
+        Method match = null;
+        for (Class<?> current = type; current != null; current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                if (!method.getName().equals(name)
+                        || Modifier.isStatic(method.getModifiers()) != isStatic
+                        || !java.util.Arrays.equals(method.getParameterTypes(), parameterTypes)) continue;
+                if (match != null) {
+                    throw new NoSuchMethodException("Ambiguous Telegram method "
+                            + type.getName() + "." + name + "/" + parameterTypes.length);
+                }
+                match = method;
+            }
+        }
+        if (match == null) {
+            throw new NoSuchMethodException(type.getName() + "." + name
+                    + java.util.Arrays.toString(parameterTypes));
+        }
+        match.setAccessible(true);
+        return match;
+    }
+
     private static Method findMethod(Class<?> type, String name, int parameterCount, boolean isStatic) throws Exception {
         for (Class<?> current = type; current != null; current = current.getSuperclass()) {
             for (Method method : current.getDeclaredMethods()) {
@@ -1531,7 +1570,8 @@ public final class MorpheProtectedForward {
         if (!(rawSizes instanceof ArrayList) || ((ArrayList<?>) rawSizes).isEmpty()) return null;
         Class<?> loaderClass = Class.forName(fileLoaderClassName());
         Class<?> sizeClass = Class.forName("org.telegram.tgnet.TLRPC$PhotoSize");
-        Method selector = findMethod(loaderClass, "y", 5, true);
+        Method selector = findExactMethod(loaderClass, "y", true, ArrayList.class, int.class,
+                boolean.class, sizeClass, boolean.class);
 
         // Do not hard-code a 1280 px target here. FileLoader.O(message) uses the
         // current Telegram image-size policy from gm.b1(false), then passes that exact
@@ -1540,7 +1580,7 @@ public final class MorpheProtectedForward {
         // O(message) can refer to different variants of the same photo. That leaves
         // the protected-forward waiter looking for a file Telegram never writes.
         Class<?> preferences = Class.forName("gm");
-        Object targetValue = findMethod(preferences, "b1", 1, true).invoke(null, false);
+        Object targetValue = findExactMethod(preferences, "b1", true, boolean.class).invoke(null, false);
         if (!(targetValue instanceof Number)) {
             throw new IllegalStateException("Telegram image-size policy returned a non-numeric target");
         }
