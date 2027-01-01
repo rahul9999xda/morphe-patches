@@ -253,7 +253,7 @@ public final class MorpheProtectedForward {
             synchronized (DOWNLOAD_PARENTS) {
                 key = DOWNLOAD_PARENT_KEYS.get(parent);
             }
-            if (key == null || !MEDIA_DOWNLOADS.containsKey(key)) return;
+            if (key == null || (!MEDIA_DOWNLOADS.containsKey(key) && !NATIVE_DOWNLOADS.containsKey(key))) return;
             String nativeReason = reason(String.valueOf(rawText));
             if ("UNKNOWN".equals(nativeReason)) return;
             DOWNLOAD_FAILURES.put(key, nativeReason);
