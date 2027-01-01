@@ -26,6 +26,14 @@ private const val TIMED_MEDIA_RUNTIME =
 private const val TIMED_MEDIA_VIEWER = "Lorg/telegram/ui/SecretMediaViewer;"
 private const val TIMED_MEDIA_EXPIRY_RUNNABLE = "Lm97;"
 
+/**
+ * Match dexlib2 conditional opcodes by enum, not their display mnemonic.
+ */
+private val CONDITIONAL_BRANCH_OPCODES = setOf(
+    Opcode.IF_EQ, Opcode.IF_NE, Opcode.IF_LT, Opcode.IF_GE, Opcode.IF_GT, Opcode.IF_LE,
+    Opcode.IF_EQZ, Opcode.IF_NEZ, Opcode.IF_LTZ, Opcode.IF_GEZ, Opcode.IF_GTZ, Opcode.IF_LEZ,
+)
+
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     installViewerOpenTracking(android)
     installViewerExpiryGuard(android)
@@ -159,7 +167,7 @@ private fun injectViewerExpiryGuard(method: MutableMethod, android: Boolean, mes
     val skipTargets = body.indices.mapNotNull { index ->
         if (index >= removeIndex) return@mapNotNull null
         val instruction = body[index]
-        if (instruction !is OffsetInstruction || !instruction.opcode.name.startsWith("IF_")) {
+        if (instruction !is OffsetInstruction || instruction.opcode !in CONDITIONAL_BRANCH_OPCODES) {
             return@mapNotNull null
         }
         indexAtAddress[addresses[index] + instruction.codeOffset]?.takeIf { it > removeIndex }
