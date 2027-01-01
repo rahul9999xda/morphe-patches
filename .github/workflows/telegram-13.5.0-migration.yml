@@ -32,6 +32,12 @@ jobs:
           java-version: "21"
           cache: gradle
 
+      - name: Verify persistent runtime diagnostics coverage
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 tools/verify_telegram1350_runtime_diagnostics.py 2>&1 | tee -a migration-diagnostics.log
+
       - name: Set migration version
         shell: bash
         run: |
@@ -50,9 +56,20 @@ jobs:
           echo "Building ${VERSION}"
 
       - name: Build complete Telegram MPP
+        shell: bash
         run: |
+          set -o pipefail
           chmod +x ./gradlew
-          ./gradlew :patches:buildAndroid --no-daemon --stacktrace
+          ./gradlew :patches:buildAndroid --no-daemon --stacktrace 2>&1 | tee -a migration-diagnostics.log
+
+      - name: Upload migration diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: telegram-13.5.0-diagnostics-${{ github.run_number }}
+          path: migration-diagnostics.log
+          if-no-files-found: ignore
+          retention-days: 14
 
       - name: Prepare artifacts
         shell: bash
