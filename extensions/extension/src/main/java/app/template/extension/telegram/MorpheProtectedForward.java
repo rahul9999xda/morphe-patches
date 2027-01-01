@@ -1530,8 +1530,20 @@ public final class MorpheProtectedForward {
         Class<?> loaderClass = Class.forName(fileLoaderClassName());
         Class<?> sizeClass = Class.forName("org.telegram.tgnet.TLRPC$PhotoSize");
         Method selector = findMethod(loaderClass, "y", 5, true);
-        // Telegram 13.5.0 selects the full-resolution photo size using a 1280 px target.
-        Object selected = selector.invoke(null, rawSizes, 1280, false, null, true);
+
+        // Do not hard-code a 1280 px target here. FileLoader.O(message) uses the
+        // current Telegram image-size policy from gm.b1(false), then passes that exact
+        // target to y(sizes, target, false, null, false). If our target differs, the
+        // ImageLocation used to start Y() and the PhotoSize/path later selected by
+        // O(message) can refer to different variants of the same photo. That leaves
+        // the protected-forward waiter looking for a file Telegram never writes.
+        Class<?> preferences = Class.forName("gm");
+        Object targetValue = findMethod(preferences, "b1", 1, true).invoke(null, false);
+        if (!(targetValue instanceof Number)) {
+            throw new IllegalStateException("Telegram image-size policy returned a non-numeric target");
+        }
+        int target = ((Number) targetValue).intValue();
+        Object selected = selector.invoke(null, rawSizes, target, false, null, false);
         if (selected != null && !sizeClass.isInstance(selected)) {
             throw new IllegalStateException("Telegram selected an unexpected photo-size type");
         }
