@@ -5,11 +5,6 @@ on:
     branches:
       - telegram-13.5.0-migration
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Build label suffix"
-        required: true
-        default: "13.5.0"
 
 permissions:
   contents: read
@@ -41,8 +36,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          SUFFIX="${{ inputs.version || '13.5.0' }}"
-          VERSION="test.${SUFFIX}"
+          # Run 88 is the first versioned migration artifact (test.1.0.1).
+          # Each subsequent workflow run increments the patch version automatically.
+          FIRST_VERSIONED_RUN=88
+          RELEASE_PATCH=$((GITHUB_RUN_NUMBER - FIRST_VERSIONED_RUN + 1))
+          if (( RELEASE_PATCH < 1 )); then
+            echo "Invalid release sequence for workflow run ${GITHUB_RUN_NUMBER}" >&2
+            exit 1
+          fi
+          VERSION="test.1.0.${RELEASE_PATCH}"
           sed -i -E "s/^version = .*/version = ${VERSION}/" gradle.properties
           echo "VERSION=${VERSION}" >> "$GITHUB_ENV"
           echo "Building ${VERSION}"
