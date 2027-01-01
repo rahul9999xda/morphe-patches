@@ -1014,17 +1014,47 @@ public final class MorpheProtectedForward {
         try {
             Object messageOwner = owner(message);
             if (messageOwner == null) return false;
-            if (Boolean.TRUE.equals(field(messageOwner, "noforwards"))) return true;
+            boolean messageRestricted = Boolean.TRUE.equals(field(messageOwner, "noforwards"));
+            if (messageRestricted) {
+                Log.d(TAG, "Protected restriction check: message noforwards=true");
+                return true;
+            }
+
             long source = sourceDialog(messageOwner);
-            if (source == 0) return false;
+            if (source == 0 || source > 0) {
+                Log.d(TAG, "Protected restriction check: no message flag and no source chat restriction candidate");
+                return false;
+            }
+
             Object controller = controller(account(message));
-            if (source >= 0) return false;
-            Object chat = findMethod(controller.getClass(), "y1", 1, false).invoke(controller, Math.abs(source));
-            if (chat == null) return false;
-            // Read the source Chat's noforwards flag directly. The patch intentionally
-            // gates MessagesController.q2() behind isStockQuery(), so calling q2 here
-            // would always report false outside Telegram's own stock-forwardability query.
-            return Boolean.TRUE.equals(field(chat, "noforwards"));
+            long chatId = Math.abs(source);
+
+            // O0(Long) returns the original source Chat. y1(long) may instead resolve
+            // a linked monoforum Chat, so it must not be used as the primary source lookup.
+            Object sourceChat = findMethod(controller.getClass(), "O0", 1, false)
+                    .invoke(controller, Long.valueOf(chatId));
+            if (sourceChat == null) {
+                Log.d(TAG, "Protected restriction check: source Chat is not cached");
+                return false;
+            }
+
+            // BypassContentRestrictions gates q2(Chat) behind isStockQuery(). The caller
+            // enters through telegram.restricted(), which sets STOCK_ANSWERS for this check.
+            Method noForwards = findMethod(controller.getClass(), "q2", 1, false);
+            boolean sourceRestricted = Boolean.TRUE.equals(noForwards.invoke(controller, sourceChat));
+            if (sourceRestricted) {
+                Log.d(TAG, "Protected restriction check: source Chat is protected");
+                return true;
+            }
+
+            // Preserve linked-monoforum behavior without substituting it for the source Chat.
+            Object linkedChat = findMethod(controller.getClass(), "y1", 1, false)
+                    .invoke(controller, chatId);
+            boolean linkedRestricted = linkedChat != null &&
+                    Boolean.TRUE.equals(noForwards.invoke(controller, linkedChat));
+            Log.d(TAG, "Protected restriction check: sourceProtected=false, linkedChat=" +
+                    (linkedChat != null) + ", linkedProtected=" + linkedRestricted);
+            return linkedRestricted;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected restriction check", failure);
             return false;
