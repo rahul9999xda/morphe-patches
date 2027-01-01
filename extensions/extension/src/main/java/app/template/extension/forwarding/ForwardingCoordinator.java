@@ -72,6 +72,8 @@ public final class ForwardingCoordinator {
                         return;
                     }
                     boolean matchedAnyRule = false;
+                    app.template.extension.telegram.MorpheDiagnostics.record("forwarding-coordinator",
+                            "incoming-event", "RECEIVED", "loadedRules=" + rules.size());
                     Log.i(TAG, "RULE evaluation account=" + message.getAccountId()
                             + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
                             + " loadedRules=" + rules.size());
@@ -92,6 +94,10 @@ public final class ForwardingCoordinator {
                             final boolean matches = ForwardingRuleMatcher.matches(rule, message);
                             if (!matches) continue;
                             matchedAnyRule = true;
+                            app.template.extension.telegram.MorpheDiagnostics.record("forwarding-coordinator",
+                                    "rule-match", "MATCHED", "deliveryMode=" + rule.getDeliveryMode()
+                                            + "; destinationCount=" + (rule.getDestinationChatIds() == null
+                                                ? 0 : rule.getDestinationChatIds().size()));
                             Log.i(TAG, "RULE matched account=" + message.getAccountId()
                                     + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
                                     + " rule=" + rule.getId() + " mode=" + rule.getDeliveryMode()
@@ -145,6 +151,8 @@ public final class ForwardingCoordinator {
                         }
                     }
                     if (!matchedAnyRule) {
+                        app.template.extension.telegram.MorpheDiagnostics.record("forwarding-coordinator",
+                                "rule-match", "NO_MATCH", "loadedRules=" + rules.size());
                         Log.i(TAG, "RULE no-match account=" + message.getAccountId()
                                 + " source=" + message.getSourceChatId() + " message=" + message.getMessageId()
                                 + " captionChars=" + message.getText().length());
