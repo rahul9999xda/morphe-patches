@@ -5,6 +5,7 @@
 package app.template.extension.telegram;
 
 import android.content.Context;
+import android.graphics.BitmapFactory;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -571,8 +572,14 @@ public final class MorpheProtectedForward {
      */
     private static File fetch(Progress progress, Object message) throws InterruptedException {
         File file = telegram.file(message);
-        if (file != null) return file;
-        if (!telegram.load(message)) {
+        if (file != null) {
+            Log.d(TAG, "Protected media cache hit: complete local file, bytes=" + file.length());
+            return file;
+        }
+        boolean started = telegram.load(message);
+        Log.d(TAG, "Protected media download request: started=" + started
+                + ", mediaKind=" + (field(field(owner(message), "media"), "photo") != null ? "photo" : "document"));
+        if (!started) {
             progress.nothingToLoad = true;
             return null;
         }
@@ -585,7 +592,10 @@ public final class MorpheProtectedForward {
         int restarts = 0;
         while (true) {
             file = telegram.file(message);
-            if (file != null) return file;
+            if (file != null) {
+                Log.d(TAG, "Protected media download completed: bytes=" + file.length());
+                return file;
+            }
             if (System.currentTimeMillis() >= until) break;
             if (telegram.loading(message)) {
                 idle = 0;
@@ -1514,7 +1524,12 @@ public final class MorpheProtectedForward {
         return selected;
     }
 
-    /** A FileLoader path can exist as a zero-length/partial placeholder while its download is pending. */
+    /**
+     * A FileLoader path can exist as a zero-length/partial placeholder while its download is
+     * pending. PhotoSize.size is not populated consistently for every server-side photo, so a
+     * positive cached thumbnail can otherwise be mistaken for the full-resolution download.
+     * Validate both the advertised byte size (when available) and the selected PhotoSize geometry.
+     */
     private static boolean isCompleteMediaFile(File file, Object message) {
         if (file == null || !file.isFile() || file.length() <= 0) return false;
         Object media = field(owner(message), "media");
@@ -1523,8 +1538,26 @@ public final class MorpheProtectedForward {
         if (document != null) {
             expectedValue = field(document, "size");
         } else {
-            Object size = selectedPhotoSizeQuietly(field(media, "photo"));
+            Object photo = field(media, "photo");
+            Object size = selectedPhotoSizeQuietly(photo);
+            if (size == null) return false;
             expectedValue = field(size, "size");
+
+            Object expectedWidthValue = field(size, "w");
+            Object expectedHeightValue = field(size, "h");
+            int expectedWidth = expectedWidthValue instanceof Number
+                    ? ((Number) expectedWidthValue).intValue() : 0;
+            int expectedHeight = expectedHeightValue instanceof Number
+                    ? ((Number) expectedHeightValue).intValue() : 0;
+            if (expectedWidth > 0 && expectedHeight > 0) {
+                BitmapFactory.Options bounds = new BitmapFactory.Options();
+                bounds.inJustDecodeBounds = true;
+                BitmapFactory.decodeFile(file.getAbsolutePath(), bounds);
+                if (bounds.outWidth <= 0 || bounds.outHeight <= 0
+                        || bounds.outWidth < expectedWidth || bounds.outHeight < expectedHeight) {
+                    return false;
+                }
+            }
         }
         if (expectedValue instanceof Number) {
             long expected = ((Number) expectedValue).longValue();
