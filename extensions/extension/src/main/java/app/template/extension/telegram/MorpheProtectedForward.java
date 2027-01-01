@@ -1188,7 +1188,7 @@ public final class MorpheProtectedForward {
             if (size == null) return false;
             Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
-            findMethod(loader.getClass(), "Y", 5, false).invoke(loader, location, message, "jpg", 3, 0);
+            findMethod(loader.getClass(), "Y", 5, false).invoke(loader, location, message, "jpg", 0, 0);
             return true;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected media download", failure);
