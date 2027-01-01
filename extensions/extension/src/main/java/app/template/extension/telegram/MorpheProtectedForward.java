@@ -1271,7 +1271,7 @@ public final class MorpheProtectedForward {
                 boolean active = loading(message);
                 boolean complete = telegram.file(message) != null;
                 MorpheDiagnostics.record("protected-forward", "download-request", active || complete ? "ACCEPTED" : "NOT-REGISTERED",
-                        "media=document; nativeCacheMode=3; active=" + active + "; complete=" + complete);
+                        "media=document; nativeCacheMode=3; parent=isolated; active=" + active + "; complete=" + complete);
                 if (!active && !complete) releaseDownloadParent(message);
                 return active || complete;
             }
@@ -1292,6 +1292,7 @@ public final class MorpheProtectedForward {
             if (!active && !complete) releaseDownloadParent(message);
             return active || complete;
         } catch (Throwable failure) {
+            releaseDownloadParent(message);
             Log.e(TAG, "Protected media download", failure);
             MorpheDiagnostics.failure("protected-forward", "download-request", failure);
             return false;
