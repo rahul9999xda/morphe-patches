@@ -79,6 +79,13 @@ assert '"download-file-reference-expired"' in protected
 assert '"reason=file-reference-expired"' in protected
 assert "referenceRefresh.isDone()" in protected
 assert "The stale native operation has ended" in protected
+patch_source = read("patches/src/main/kotlin/app/template/patches/telegram/content/TelegramBypassChannelRestrictionsPatch.kt")
+fingerprints = read("patches/src/main/kotlin/app/template/patches/telegram/TelegramFingerprints.kt")
+assert 'recordFileReferenceExpired(Ljava/lang/Object;)V' in patch_source
+assert "TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint" in patch_source
+assert "TelegramWebFileLoadOperationFileReferenceExpiredFingerprint" in patch_source
+assert "TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint" in fingerprints
+assert "TelegramWebFileLoadOperationFileReferenceExpiredFingerprint" in fingerprints
 # Repeated SendMessagesHelper hook entries for the same account/destination/message batch
 # must not start multiple sendAll workers and multiple native downloads.
 assert "ConcurrentHashMap<String, Boolean> ACTIVE_FORWARD_BATCHES" in protected

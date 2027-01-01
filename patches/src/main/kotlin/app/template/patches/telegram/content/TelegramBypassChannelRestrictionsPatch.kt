@@ -107,6 +107,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramAndroidFileLoaderLoadDocumentFingerprint.methodOrNull,
             TelegramAndroidFileLoaderLoadPhotoFingerprint.methodOrNull,
             TelegramAndroidFileLoadOperationErrorFingerprint.methodOrNull,
+            TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint.methodOrNull,
             TelegramAndroidFileLoaderSelectPhotoSizeFingerprint.methodOrNull,
             TelegramAndroidImageLocationPhotoFingerprint.methodOrNull,
             TelegramAndroidSendMessageParamsTextFactoryFingerprint.methodOrNull,
@@ -133,6 +134,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebFileLoaderLoadDocumentFingerprint.methodOrNull,
             TelegramWebFileLoaderLoadPhotoFingerprint.methodOrNull,
             TelegramWebFileLoadOperationErrorFingerprint.methodOrNull,
+            TelegramWebFileLoadOperationFileReferenceExpiredFingerprint.methodOrNull,
             TelegramWebFileLoaderSelectPhotoSizeFingerprint.methodOrNull,
             TelegramWebImageLocationPhotoFingerprint.methodOrNull,
             TelegramWebSendMessageParamsTextFactoryFingerprint.methodOrNull,
@@ -141,8 +143,8 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebSendHelperStoryFingerprint.methodOrNull,
             TelegramWebChatNoForwardsFingerprint.methodOrNull,
         )
-        require(protectedForwardRuntimeMethods.size == if (isAndroid) 26 else 25) {
-            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}; expected ${if (isAndroid) 26 else 25} API fingerprints"
+        require(protectedForwardRuntimeMethods.size == if (isAndroid) 27 else 26) {
+            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}; expected ${if (isAndroid) 27 else 26} API fingerprints"
         }
 
         val staticProtectedForwardMethods = if (isAndroid) listOfNotNull(
@@ -198,6 +200,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramAndroidFileLoaderLoadDocumentFingerprint.methodOrNull,
             TelegramAndroidFileLoaderLoadPhotoFingerprint.methodOrNull,
             TelegramAndroidFileLoadOperationErrorFingerprint.methodOrNull,
+            TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint.methodOrNull,
             TelegramAndroidChatNoForwardsFingerprint.methodOrNull,
         ) else listOfNotNull(
             TelegramWebMessagesControllerGetChatFingerprint.methodOrNull,
@@ -210,9 +213,10 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebFileLoaderLoadDocumentFingerprint.methodOrNull,
             TelegramWebFileLoaderLoadPhotoFingerprint.methodOrNull,
             TelegramWebFileLoadOperationErrorFingerprint.methodOrNull,
+            TelegramWebFileLoadOperationFileReferenceExpiredFingerprint.methodOrNull,
             TelegramWebChatNoForwardsFingerprint.methodOrNull,
         )
-        require(instanceProtectedForwardMethods.size == 11) {
+        require(instanceProtectedForwardMethods.size == 12) {
             "Telegram 13.5.0 protected-forward instance API mapping is incomplete"
         }
         instanceProtectedForwardMethods.forEach { method ->
@@ -249,6 +253,18 @@ val telegramBypassChannelRestrictionsPatch = patch(
             if-eqz v0, :morphe_allow_file_cancel
             return-void
             :morphe_allow_file_cancel
+        """)
+
+        val fileReferenceExpired = requireNotNull(
+            if (isAndroid) TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint.methodOrNull
+            else TelegramWebFileLoadOperationFileReferenceExpiredFingerprint.methodOrNull,
+        ) { "Telegram 13.5.0 FileLoadOperation file-reference-expired callback was not found" }
+        require(fileReferenceExpired.accessFlags and 0x8 == 0) {
+            "Telegram 13.5.0 FileLoadOperation file-reference-expired callback must be an instance method"
+        }
+        fileReferenceExpired.addInstructions(0, """
+            move-object/from16 v0, p0
+            invoke-static {v0}, Lapp/template/extension/telegram/MorpheProtectedForward;->recordFileReferenceExpired(Ljava/lang/Object;)V
         """)
 
         val startup = requireNotNull(TelegramApplicationOnCreateFingerprint.methodOrNull) {
