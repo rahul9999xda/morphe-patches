@@ -185,6 +185,11 @@ public final class ForwardingCoordinator {
     }
 
     private void reportFailure(String ruleId, String message, Throwable error) {
+        if (error != null) {
+            app.template.extension.telegram.MorpheDiagnostics.failure("forwarding-coordinator", "rule-delivery", error);
+        } else {
+            app.template.extension.telegram.MorpheDiagnostics.warning("forwarding-coordinator", "rule-delivery", message);
+        }
         String detail = message;
         if (error != null) detail += " (" + error.getClass().getSimpleName() + ")";
         if (store instanceof app.template.extension.telegram.SharedPreferencesForwardingRuleStore) {
