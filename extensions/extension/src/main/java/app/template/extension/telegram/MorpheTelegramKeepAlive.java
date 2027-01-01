@@ -57,6 +57,7 @@ public final class MorpheTelegramKeepAlive {
                 return context.startService(intent);
             } catch (Throwable error) {
                 Log.w(TAG, "Telegram's normal NotificationsService start was refused", error);
+                MorpheDiagnostics.failure("keep-alive", "normal-service-start", error);
                 return null;
             }
         }
@@ -74,10 +75,12 @@ public final class MorpheTelegramKeepAlive {
             intent.removeExtra(IN_FRONT);
             waiting = intent.getComponent();
             Log.w(TAG, "Android refused Telegram background foreground-service start; will retry on resume", refused);
+            MorpheDiagnostics.failure("keep-alive", "foreground-service-start", refused);
             try {
                 return context.startService(intent);
             } catch (Throwable fallbackError) {
                 Log.w(TAG, "Telegram normal service fallback was also refused; retry will occur on next resume", fallbackError);
+                MorpheDiagnostics.failure("keep-alive", "normal-service-fallback", fallbackError);
                 return null;
             }
         }
@@ -99,6 +102,7 @@ public final class MorpheTelegramKeepAlive {
             }
         } catch (Throwable error) {
             Log.e(TAG, "Could not promote Telegram NotificationsService", error);
+            MorpheDiagnostics.failure("keep-alive", "telegram-service-promotion", error);
         }
     }
 
@@ -185,6 +189,7 @@ public final class MorpheTelegramKeepAlive {
             applyInTelegram(context);
         } catch (Throwable error) {
             Log.e(TAG, "Could not enable Telegram's own background connection", error);
+            MorpheDiagnostics.failure("keep-alive", "enable-telegram-connection", error);
         }
     }
 
@@ -237,6 +242,7 @@ public final class MorpheTelegramKeepAlive {
             }
         } catch (Throwable error) {
             Log.e(TAG, "Could not restore Telegram's original background connection settings", error);
+            MorpheDiagnostics.failure("keep-alive", "restore-telegram-connection", error);
         }
     }
 
