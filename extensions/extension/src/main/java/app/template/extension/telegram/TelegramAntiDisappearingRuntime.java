@@ -33,6 +33,7 @@ public final class TelegramAntiDisappearingRuntime {
             callback.run();
         } catch (Throwable error) {
             android.util.Log.e(TAG, "Telegram 13.5.0 stock media viewer callback failed", error);
+            MorpheDiagnostics.failure("anti-disappearing", "stock-viewer-callback", error);
             if (error instanceof RuntimeException) throw (RuntimeException) error;
             if (error instanceof Error) throw (Error) error;
             throw new RuntimeException(error);
@@ -117,6 +118,7 @@ public final class TelegramAntiDisappearingRuntime {
             return true;
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Telegram 13.5.0 timed-media classification failed; preserving stock behavior", error);
+            MorpheDiagnostics.failure("anti-disappearing", "timed-media-classification", error);
             return false;
         }
     }
@@ -150,6 +152,7 @@ public final class TelegramAntiDisappearingRuntime {
             return retained;
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Telegram 13.5.0 active expiry lookup failed; preserving stock expiry", error);
+            MorpheDiagnostics.failure("anti-disappearing", "active-expiry-lookup", error);
             return false;
         }
     }
@@ -190,6 +193,7 @@ public final class TelegramAntiDisappearingRuntime {
             return retainedAny && ((ArrayList<?>) value).isEmpty();
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Telegram 13.5.0 storage retention check failed; preserving stock cleanup", error);
+            MorpheDiagnostics.failure("anti-disappearing", "storage-retention-check", error);
             return false;
         }
     }
