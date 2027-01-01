@@ -35,6 +35,11 @@ private val CONDITIONAL_BRANCH_OPCODES = setOf(
 )
 
 internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
+    // These are the actual Telegram lifecycle entry points: Qb/Pb starts a timed-media
+    // destroy timer and sends the opened mark; Pb/Ob marks view-once media expired.
+    // Viewer-open and m97 guards remain as defensive fallbacks for already queued timers.
+    installTimedMediaOpenGuard(android)
+    installViewOnceExpiryGuard(android)
     installViewerOpenTracking(android)
     installViewerExpiryGuard(android)
 
@@ -49,6 +54,123 @@ internal fun installTelegramTimedMediaRetentionHooks(android: Boolean) {
     injectStorageCleanup(
         matches.single().method,
         "$TIMED_MEDIA_RUNTIME->keepStoredTimedMedia1350(Ljava/lang/Object;)Z",
+    )
+}
+
+/**
+ * Telegram's chat-level timed-media opener. Android 13.5.0 uses Lor1.Qb(MessageObject,Z)
+ * and Web uses Lpr1.Pb(MessageObject,Z). This is the point that writes Message.destroyTime
+ * and calls MessagesController.D3(...), so returning null here prevents both the local timer
+ * and the server's media-open mark. A viewer-open observer alone is too late.
+ */
+private fun installTimedMediaOpenGuard(android: Boolean) {
+    val messageObject = if (android) "Lg27;" else "Lh27;"
+    val fingerprint = Fingerprint(
+        definingClass = if (android) "Lor1;" else "Lpr1;",
+        name = if (android) "Qb" else "Pb",
+        returnType = if (android) "Lhj1;" else "Ljj1;",
+        parameters = listOf(messageObject, "Z"),
+        custom = { method, _ ->
+            val instructions = method.implementation?.instructions?.toList().orEmpty()
+            val hasDestroyTime = instructions.any { instruction ->
+                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                instruction.opcode == Opcode.IPUT && field?.definingClass == "Lorg/telegram/tgnet/TLRPC\$Message;" &&
+                    field.name == "destroyTime" && field.type == "I"
+            }
+            val hasTtl = instructions.any { instruction ->
+                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                instruction.opcode == Opcode.IGET && field?.definingClass == "Lorg/telegram/tgnet/TLRPC\$Message;" &&
+                    field.name == "ttl" && field.type == "I"
+            }
+            val channel = if (android) "Lbqb;" else "Lyqb;"
+            val startsServerTimer = instructions.any { instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_VIRTUAL && reference?.definingClass == "Lra7;" &&
+                    reference.name == "D3" &&
+                    reference.parameterTypes == listOf("J", "I", channel, "I", "J", "Z") &&
+                    reference.returnType == "V"
+            }
+            hasDestroyTime && hasTtl && startsServerTimer
+        },
+    )
+    val matches = requireNotNull(fingerprint.matchAllOrNull()) {
+        "Telegram 13.5.0 timed-media timer opener was not found"
+    }
+    require(matches.size == 1) {
+        "Expected one Telegram 13.5.0 timed-media timer opener, found ${matches.size}"
+    }
+    val method = matches.single().method
+    require(method.accessFlags and 0x8 == 0 && method.implementation != null) {
+        "Telegram 13.5.0 timed-media timer opener is no longer an instance method with code"
+    }
+    method.addInstructions(
+        0,
+        """
+            move-object/from16 v0, p1
+            invoke-static {v0}, $TIMED_MEDIA_RUNTIME->shouldSuppressTimedMediaOpen1350(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :morphe_timed_media_stock_open
+            const/4 v0, 0x0
+            return-object v0
+            :morphe_timed_media_stock_open
+        """.trimIndent(),
+    )
+}
+
+/**
+ * Telegram has a separate view-once path. Android Lor1.Pb(MessageObject) and Web
+ * Lpr1.Ob(MessageObject) set MessageObject.I0 and queue the delete-show-once task.
+ * Return null before those side effects for eligible received media.
+ */
+private fun installViewOnceExpiryGuard(android: Boolean) {
+    val messageObject = if (android) "Lg27;" else "Lh27;"
+    val fingerprint = Fingerprint(
+        definingClass = if (android) "Lor1;" else "Lpr1;",
+        name = if (android) "Pb" else "Ob",
+        returnType = if (android) "Lfc2;" else "Lgc2;",
+        parameters = listOf(messageObject),
+        custom = { method, _ ->
+            val instructions = method.implementation?.instructions?.toList().orEmpty()
+            val hasForceExpired = instructions.any { instruction ->
+                val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
+                instruction.opcode == Opcode.IPUT_BOOLEAN && field?.definingClass == messageObject &&
+                    field.name == "I0" && field.type == "Z"
+            }
+            val schedulesExpiry = instructions.any { instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_VIRTUAL && reference?.definingClass == "Lra7;" &&
+                    reference.name == "T" && reference.parameterTypes == listOf("I", "J") &&
+                    reference.returnType == "J"
+            }
+            val checksViewOnce = instructions.any { instruction ->
+                val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
+                instruction.opcode == Opcode.INVOKE_VIRTUAL && reference?.definingClass == messageObject &&
+                    reference.name == "x4" && reference.parameterTypes.isEmpty() && reference.returnType == "Z"
+            }
+            hasForceExpired && schedulesExpiry && checksViewOnce
+        },
+    )
+    val matches = requireNotNull(fingerprint.matchAllOrNull()) {
+        "Telegram 13.5.0 view-once expiry method was not found"
+    }
+    require(matches.size == 1) {
+        "Expected one Telegram 13.5.0 view-once expiry method, found ${matches.size}"
+    }
+    val method = matches.single().method
+    require(method.accessFlags and 0x8 == 0 && method.implementation != null) {
+        "Telegram 13.5.0 view-once expiry method is no longer an instance method with code"
+    }
+    method.addInstructions(
+        0,
+        """
+            move-object/from16 v0, p1
+            invoke-static {v0}, $TIMED_MEDIA_RUNTIME->shouldSuppressViewOnceExpiry1350(Ljava/lang/Object;)Z
+            move-result v0
+            if-eqz v0, :morphe_view_once_stock_expiry
+            const/4 v0, 0x0
+            return-object v0
+            :morphe_view_once_stock_expiry
+        """.trimIndent(),
     )
 }
 
