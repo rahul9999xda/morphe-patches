@@ -223,6 +223,32 @@ public final class MorpheProtectedForward {
      */
     private static final ConcurrentHashMap<String, FutureTask<File>> MEDIA_DOWNLOADS = new ConcurrentHashMap<>();
 
+    /** Native FileLoader failures for active protected-forward requests, keyed by account/cache name. */
+    private static final ConcurrentHashMap<String, String> DOWNLOAD_FAILURES = new ConcurrentHashMap<>();
+
+    /**
+     * Called from Telegram 13.5.0 FileLoadOperation's exact error callback in both APK variants.
+     * Keep only the symbolic TL_error reason; never persist cache paths, message IDs or raw request data.
+     */
+    public static void recordFileLoaderFailure(Object operation, Object error) {
+        try {
+            Object rawName = field(operation, "r");
+            Object rawAccount = field(operation, "Q");
+            Object rawText = field(error, "text");
+            if (rawName == null || !(rawAccount instanceof Number) || rawText == null) return;
+            String name = String.valueOf(rawName);
+            String key = ((Number) rawAccount).intValue() + ":" + name;
+            if (name.isEmpty() || !MEDIA_DOWNLOADS.containsKey(key)) return;
+            String nativeReason = reason(String.valueOf(rawText));
+            if ("UNKNOWN".equals(nativeReason)) return;
+            DOWNLOAD_FAILURES.put(key, nativeReason);
+            MorpheDiagnostics.warning("protected-forward", "download-native-failure",
+                    "reason=" + nativeReason + "; mediaKeyMatched=true");
+        } catch (Throwable ignored) {
+            // A diagnostics callback must never interfere with Telegram's native FileLoader error path.
+        }
+    }
+
     private static String mediaDownloadKey(Object message) {
         String name = loadingFileName(message);
         if (name == null || name.isEmpty()) {
@@ -661,6 +687,8 @@ public final class MorpheProtectedForward {
             MorpheDiagnostics.record("protected-forward", "download-cache", "HIT", "bytes=" + file.length());
             return file;
         }
+        String failureKey = mediaDownloadKey(message);
+        DOWNLOAD_FAILURES.remove(failureKey);
         boolean alreadyLoading = telegram.loading(message);
         boolean started = alreadyLoading || telegram.load(message);
         String mediaKind = field(field(owner(message), "media"), "photo") != null ? "photo" : "document";
@@ -684,6 +712,7 @@ public final class MorpheProtectedForward {
         int activePolls = 0;
         int inactivePolls = 0;
         boolean wasActive = false;
+        boolean referenceRefreshed = false;
         boolean restartLimitReached = false;
         while (true) {
             file = telegram.file(message);
@@ -693,6 +722,7 @@ public final class MorpheProtectedForward {
                         "bytes=" + file.length() + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
                                 + "; activePolls=" + activePolls + "; inactivePolls=" + inactivePolls
                                 + "; retries=" + restarts);
+                DOWNLOAD_FAILURES.remove(failureKey);
                 releaseDownloadParent(message);
                 return file;
             }
@@ -708,6 +738,27 @@ public final class MorpheProtectedForward {
                 idle = 0;
             } else {
                 inactivePolls++;
+                String nativeFailure = DOWNLOAD_FAILURES.remove(failureKey);
+                if (nativeFailure != null) {
+                    MorpheDiagnostics.warning("protected-forward", "download-native-failure",
+                            "reason=" + nativeFailure + "; media=" + mediaKind);
+                    if (!referenceRefreshed && staleReference(nativeFailure)) {
+                        referenceRefreshed = true;
+                        boolean refreshed = telegram.refresh(account(message),
+                                java.util.Collections.singletonList(message));
+                        MorpheDiagnostics.record("protected-forward", "download-reference-refresh",
+                                refreshed ? "REFRESHED" : "FAILED", "reason=" + nativeFailure);
+                        if (refreshed) {
+                            idle = 0;
+                            wasActive = false;
+                            boolean restarted = telegram.load(message);
+                            MorpheDiagnostics.record("protected-forward", "download-retry",
+                                    restarted ? "RESTARTED" : "REJECTED",
+                                    "reason=refreshed-file-reference; retry=" + restarts);
+                            if (restarted) continue;
+                        }
+                    }
+                }
                 if (wasActive) {
                     MorpheDiagnostics.warning("protected-forward", "download-inactive",
                             "FileLoader removed the in-flight key before a complete file appeared; media="
@@ -734,6 +785,7 @@ public final class MorpheProtectedForward {
             }
         }
         progress.loadFailed = true;
+        DOWNLOAD_FAILURES.remove(failureKey);
         boolean activeAtTimeout = telegram.loading(message);
         releaseDownloadParent(message);
         MorpheDiagnostics.warning("protected-forward",

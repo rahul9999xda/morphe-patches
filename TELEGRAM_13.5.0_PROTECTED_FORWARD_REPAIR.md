@@ -209,3 +209,18 @@ The defect was introduced when the previous repair changed the ImageLocation res
 **Concrete correction:** resolve the declared `TLRPC$PhotoSize` and `TLRPC$Photo` classes from the photo object's class loader, validate both runtime objects with `isInstance()`, then resolve `ImageLocation.i(PhotoSize, Photo)` using those declared base types. This retains exact method matching and does not fall back to an ambiguous overload. The runtime verifier now asserts this base-type resolution and rejects the old runtime-subclass lookup.
 
 The current log establishes this reflection-resolution failure. It does not establish whether the subsequent native FileLoader transfer will complete after this correction; that still requires CI compilation and a fresh device test showing `download-complete` and `media-composer-handoff`.
+
+## Native FileLoader failure classification and stale-reference retry — 2027-01-01
+
+The latest 23:27–23:29 device trace shows the photo request is accepted and becomes active, then its FileLoader in-flight key disappears without a complete file. The persistent diagnostics did not include the underlying Telegram network error, so the previous log alone could not distinguish an expired file reference from a transport failure.
+
+The supplied Telegram 13.5.0 Android and Web APKs were disassembled independently. Their FileLoadOperation error callbacks are:
+
+- Android: `a94.n(z84, TLRPC.TL_error): boolean`.
+- Web: `b94.n(a94, TLRPC.TL_error): boolean`.
+
+Both callbacks expose the operation's cache key and account, and the `TL_error.text` field contains Telegram's native failure reason. The migration patch now hooks only these exact variant-specific signatures. The runtime records the symbolic error only when its account/cache key matches an active protected-forward single-flight download; it does not persist raw paths, message IDs, media content or request payloads.
+
+When the native error is a `FILE_REFERENCE_*` / `FILEREF_*` failure, the worker now performs one Telegram-native source-message refresh using the existing `Reference.refresh` implementation, applies the refreshed photo/document reference to the original message, and retries the same native FileLoader request once. Other native failures keep the existing bounded retry behavior; they do not trigger unnecessary reference refreshes. This leaves the native Android/Web `Y` / `a0` overloads, cache mode 3, priority 0, selected PhotoSize, private parent token, single-flight coordination, cache path and media composers unchanged.
+
+The static verifier now checks both APK error callback descriptors and the runtime hook/refresh path. CI compilation and a fresh device log are still required. A device-level success is only established when the log records `download-reference-refresh=REFRESHED` for a stale-reference case or a completed native transfer, followed by `download-complete` and `media-composer-handoff`. If the captured native reason is a non-reference error, that exact reason will guide the next narrow repair rather than guessing at the FileLoader lifecycle.

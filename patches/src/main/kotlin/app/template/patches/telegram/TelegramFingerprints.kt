@@ -690,6 +690,15 @@ val TelegramWebFileLoaderLoadPhotoFingerprint = Fingerprint(
     definingClass = "Lq94;", name = "Y", returnType = "V",
     parameters = listOf("Lfm5;", "Ljava/lang/Object;", "Ljava/lang/String;", "I", "I"),
 )
+// Native FileLoadOperation network-error callbacks; TL_error.text identifies stale file references.
+val TelegramAndroidFileLoadOperationErrorFingerprint = Fingerprint(
+    definingClass = "La94;", name = "n", returnType = "Z",
+    parameters = listOf("Lz84;", "Lorg/telegram/tgnet/TLRPC\$TL_error;"),
+)
+val TelegramWebFileLoadOperationErrorFingerprint = Fingerprint(
+    definingClass = "Lb94;", name = "n", returnType = "Z",
+    parameters = listOf("La94;", "Lorg/telegram/tgnet/TLRPC\$TL_error;"),
+)
 val TelegramAndroidFileLoaderSelectPhotoSizeFingerprint = Fingerprint(
     definingClass = "Lp94;", name = "y", returnType = "Lorg/telegram/tgnet/TLRPC\$PhotoSize;",
     parameters = listOf("Ljava/util/ArrayList;", "I", "Z", "Lorg/telegram/tgnet/TLRPC\$PhotoSize;", "Z"),

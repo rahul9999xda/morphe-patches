@@ -4,8 +4,8 @@ import sys
 
 root=Path(sys.argv[1])
 profiles={
- "android":{"helper":"i5a","message":"Lg27;","account":"Lg5;","params":"Lg5a;","loader":"p94","image":"Lcm5;","chat":"Lnib;","updates":"Lymc;","helper_file":"i5a.smali","account_file":"g5.smali","params_file":"g5a.smali","loader_file":"p94.smali","image_file":"cm5.smali","message_file":"g27.smali","chat_file":"nib.smali","text_runnable":"z2a"},
- "web":{"helper":"h6a","message":"Lh27;","account":"Lh5;","params":"Lf6a;","loader":"q94","image":"Lfm5;","chat":"Lkjb;","updates":"Lwnc;","helper_file":"h6a.smali","account_file":"h5.smali","params_file":"f6a.smali","loader_file":"q94.smali","image_file":"fm5.smali","message_file":"h27.smali","chat_file":"kjb.smali","text_runnable":"w3a"},
+ "android":{"helper":"i5a","message":"Lg27;","account":"Lg5;","params":"Lg5a;","loader":"p94","image":"Lcm5;","chat":"Lnib;","updates":"Lymc;","helper_file":"i5a.smali","account_file":"g5.smali","params_file":"g5a.smali","loader_file":"p94.smali","image_file":"cm5.smali","message_file":"g27.smali","chat_file":"nib.smali","text_runnable":"z2a","file_operation":"a94","file_request":"Lz84;"},
+ "web":{"helper":"h6a","message":"Lh27;","account":"Lh5;","params":"Lf6a;","loader":"q94","image":"Lfm5;","chat":"Lkjb;","updates":"Lwnc;","helper_file":"h6a.smali","account_file":"h5.smali","params_file":"f6a.smali","loader_file":"q94.smali","image_file":"fm5.smali","message_file":"h27.smali","chat_file":"kjb.smali","text_runnable":"w3a","file_operation":"b94","file_request":"La94;"},
 }
 for app,p in profiles.items():
  alias = "a" if app == "android" else "w"
@@ -70,6 +70,8 @@ for app,p in profiles.items():
  params=(classes/p["params_file"]).read_text()
  assert f".method public static c(Ljava/lang/String;J{p['message']}{p['message']}" in params
 
+ file_operation=(classes/(p["file_operation"] + ".smali")).read_text()
+ assert ".method public final n(" + p["file_request"] + "Lorg/telegram/tgnet/TLRPC$TL_error;)Z" in file_operation
  loader=(classes/p["loader_file"]).read_text()
  for sig in (
   f"I(I)L{p['loader']};",
@@ -131,6 +133,16 @@ assert 'findExactMethod(loader.getClass(), "V", false, String.class)' in runtime
 assert 'findExactMethod(loaderClass, "y", true, ArrayList.class, int.class,' in runtime
 assert 'findExactMethod(preferences, "b1", true, boolean.class)' in runtime
 assert 'return active || complete;' in runtime
+assert 'public static void recordFileLoaderFailure(Object operation, Object error)' in runtime
+assert 'DOWNLOAD_FAILURES.put(key, nativeReason)' in runtime
+assert 'telegram.refresh(account(message)' in runtime
+assert '"download-reference-refresh"' in runtime
+assert 'staleReference(nativeFailure)' in runtime
+patch_source = (repo_root / "patches/src/main/kotlin/app/template/patches/telegram/content/TelegramBypassChannelRestrictionsPatch.kt").read_text()
+fingerprints = (repo_root / "patches/src/main/kotlin/app/template/patches/telegram/TelegramFingerprints.kt").read_text()
+assert 'recordFileLoaderFailure(Ljava/lang/Object;Ljava/lang/Object;)V' in patch_source
+assert 'TelegramAndroidFileLoadOperationErrorFingerprint' in fingerprints
+assert 'TelegramWebFileLoadOperationErrorFingerprint' in fingerprints
 assert 'private static Method findExactMethod(Class<?> type, String name, boolean isStatic,' in runtime
 
-print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings, including native photo/document download arguments and FileLoader key parity")
+print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings, FileLoader TL_error capture and one-time stale-reference refresh")
