@@ -23,6 +23,8 @@ import java.lang.reflect.Modifier;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
@@ -202,6 +204,35 @@ public final class MorpheProtectedForward {
         thread.setDaemon(true);
         return thread;
     });
+
+    /**
+     * FileLoader associates cancellation with its parent object. A Telegram cell can cancel the
+     * MessageObject's own preview request while this worker is downloading the same protected media.
+     * Give this queue a stable, private parent token so UI detach/cancel operations cannot cancel
+     * the protected-forward request. The token is reused across retries and look-ahead starts.
+     */
+    private static final Map<Object, Object> DOWNLOAD_PARENTS = new IdentityHashMap<>();
+
+    private static Object downloadParent(Object message) {
+        Object key = owner(message);
+        if (key == null) key = message;
+        synchronized (DOWNLOAD_PARENTS) {
+            Object parent = DOWNLOAD_PARENTS.get(key);
+            if (parent == null) {
+                parent = new Object();
+                DOWNLOAD_PARENTS.put(key, parent);
+            }
+            return parent;
+        }
+    }
+
+    private static void releaseDownloadParent(Object message) {
+        Object key = owner(message);
+        if (key == null) key = message;
+        synchronized (DOWNLOAD_PARENTS) {
+            DOWNLOAD_PARENTS.remove(key);
+        }
+    }
 
     /** How long a photo, video or file may take to download before it's given up on. Tests shorten it. */
     static long waitMs = 2L * 60 * 60 * 1000;
@@ -616,6 +647,7 @@ public final class MorpheProtectedForward {
                         "bytes=" + file.length() + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
                                 + "; activePolls=" + activePolls + "; inactivePolls=" + inactivePolls
                                 + "; retries=" + restarts);
+                releaseDownloadParent(message);
                 return file;
             }
             if (System.currentTimeMillis() >= until) break;
@@ -649,6 +681,7 @@ public final class MorpheProtectedForward {
         }
         progress.loadFailed = true;
         boolean activeAtTimeout = telegram.loading(message);
+        releaseDownloadParent(message);
         MorpheDiagnostics.warning("protected-forward", "download-timeout",
                 "media=" + mediaKind + "; timeoutMs=" + waitMs
                         + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
@@ -1234,7 +1267,7 @@ public final class MorpheProtectedForward {
                 // Match Telegram 13.5.0 SendMessagesHelper's native a0(document, message, 3, 0).
                 findExactMethod(loader.getClass(), "a0", false,
                         Class.forName("org.telegram.tgnet.TLRPC$Document"), Object.class,
-                        int.class, int.class).invoke(loader, document, message, 3, 0);
+                        int.class, int.class).invoke(loader, document, downloadParent(message), 3, 0);
                 boolean active = loading(message);
                 boolean complete = telegram.file(message) != null;
                 MorpheDiagnostics.record("protected-forward", "download-request", active || complete ? "ACCEPTED" : "NOT-REGISTERED",
@@ -1248,7 +1281,7 @@ public final class MorpheProtectedForward {
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
             // Match Telegram 13.5.0 SendMessagesHelper's native Y(location, message, "jpg", 3, 0).
             findExactMethod(loader.getClass(), "Y", false, location.getClass(), Object.class,
-                    String.class, int.class, int.class).invoke(loader, location, message, "jpg", 3, 0);
+                    String.class, int.class, int.class).invoke(loader, location, downloadParent(message), "jpg", 3, 0);
             // FileLoader.Y is void: reaching its return only proves reflection succeeded.
             // Confirm that Telegram registered the exact native cache key or already wrote
             // the complete message file before reporting a successful start.
