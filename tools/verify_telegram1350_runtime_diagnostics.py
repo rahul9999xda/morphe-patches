@@ -52,6 +52,9 @@ assert 'MorpheDiagnostics.failure("anti-disappearing"' in timed
 coordinator = read("extensions/extension/src/main/java/app/template/extension/forwarding/ForwardingCoordinator.java")
 assert 'MorpheDiagnostics.failure("forwarding-coordinator"' in coordinator
 assert 'MorpheDiagnostics.warning("forwarding-coordinator"' in coordinator
+assert '"incoming-event", "RECEIVED"' in coordinator
+assert '"rule-match", "MATCHED"' in coordinator
+assert '"rule-match", "NO_MATCH"' in coordinator
 
 settings = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheSettingsActivity.java")
 assert 'Button exportDiagnostics = button("Export diagnostics log")' in settings
