@@ -30,6 +30,21 @@ for app,p in profiles.items():
  assert f"a0(IIJJJJ{p['account']}" in helper
  assert f"S({p['account']}Ljava/lang/String;Ljava/lang/String;Landroid/net/Uri;Ljava/lang/String;Ljava/lang/String;J{p['message']}{p['message']}" in helper
 
+ # Native 13.5.0 SendMessagesHelper photo path passes cache/priority arguments 3,0.
+ native_photo_start = helper.index(".method public final L(")
+ native_photo_body = helper[native_photo_start:helper.index(".end method", native_photo_start)]
+ assert "const/4 v5, 0x3" in native_photo_body
+ assert "const/4 v6, 0x0" in native_photo_body
+ assert 'const-string v4, "jpg"' in native_photo_body
+ assert f"->{p['loader']};->Y(" in native_photo_body
+ # Native document download paths also pass 3,0 to FileLoader.a0.
+ document_call = f"->{p['loader']};->a0(Lorg/telegram/tgnet/TLRPC$Document;Ljava/lang/Object;II)V"
+ document_pos = helper.find(document_call)
+ assert document_pos >= 0, (app, "native document loader call")
+ document_window = helper[max(0, document_pos - 1800):document_pos]
+ assert "const/4 v3, 0x3" in document_window
+ assert "const/4 v8, 0x0" in document_window
+
  # Y's first ArrayList is caption entities (worker.i); its second ArrayList is sticker data (worker.j).
  y_start = helper.index(".method public static Y(")
  y_body = helper[y_start:helper.index(".end method", y_start)]
@@ -119,4 +134,4 @@ assert 'findExactMethod(preferences, "b1", true, boolean.class)' in runtime
 assert 'return active || complete;' in runtime
 assert 'private static Method findExactMethod(Class<?> type, String name, boolean isStatic,' in runtime
 
-print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings, including native photo cache mode and FileLoader key parity")
+print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings, including native photo/document download arguments and FileLoader key parity")
