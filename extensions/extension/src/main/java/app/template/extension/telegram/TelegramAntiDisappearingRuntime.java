@@ -112,7 +112,8 @@ public final class TelegramAntiDisappearingRuntime {
             }
             rememberRetainedTimedMedia(dialogId, messageId, messageObject.getClass().getClassLoader());
             android.util.Log.i(TAG, "Retained received timed media at " + source
-                    + "; mediaTtl=" + mediaTtl + ", secretViewOnce=" + secretViewOnce);
+                    + "; mediaTtl=" + mediaTtl + ", viewOnceSentinel=" + viewOnceSentinel
+                    + ", secretViewOnce=" + secretViewOnce);
             return true;
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Telegram 13.5.0 timed-media classification failed; preserving stock behavior", error);
