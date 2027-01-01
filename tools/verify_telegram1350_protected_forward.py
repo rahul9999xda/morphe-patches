@@ -72,6 +72,9 @@ for app,p in profiles.items():
 
  file_operation=(classes/(p["file_operation"] + ".smali")).read_text()
  assert ".method public final n(" + p["file_request"] + "Lorg/telegram/tgnet/TLRPC$TL_error;)Z" in file_operation
+ # Both Telegram 13.5.0 variants retain FileLoader's exact parent token in FileLoadOperation.o0.
+ assert ".field public o0:Ljava/lang/Object;" in file_operation
+ assert f"iput-object p2, p0, L{p['file_operation']};->o0:Ljava/lang/Object;" in file_operation
  loader=(classes/p["loader_file"]).read_text()
  for sig in (
   f"I(I)L{p['loader']};",
@@ -134,7 +137,12 @@ assert 'findExactMethod(loaderClass, "y", true, ArrayList.class, int.class,' in 
 assert 'findExactMethod(preferences, "b1", true, boolean.class)' in runtime
 assert 'return active || complete;' in runtime
 assert 'public static void recordFileLoaderFailure(Object operation, Object error)' in runtime
+assert 'field(operation, "o0")' in runtime
+assert 'DOWNLOAD_PARENT_KEYS.get(parent)' in runtime
+assert 'field(operation, "Q")' not in runtime
 assert 'DOWNLOAD_FAILURES.put(key, nativeReason)' in runtime
+assert 'ACTIVE_FORWARD_BATCHES.putIfAbsent(dispatchKey, Boolean.TRUE)' in runtime
+assert 'sendAll(helper, account, dialog, copies, dispatchKey)' in runtime
 assert 'telegram.refresh(account(message)' in runtime
 assert '"download-reference-refresh"' in runtime
 assert 'staleReference(nativeFailure)' in runtime

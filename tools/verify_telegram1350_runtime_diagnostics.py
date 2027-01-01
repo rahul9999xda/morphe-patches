@@ -47,6 +47,22 @@ assert "ConcurrentHashMap<String, FutureTask<File>> MEDIA_DOWNLOADS" in protecte
 assert "private static String mediaDownloadKey(Object message)" in protected
 assert "private static File fetchSingle(Progress progress, Object message)" in protected
 assert '"download-join"' in protected
+# Telegram 13.5.0 FileLoadOperation stores FileLoader's parent token in o0.
+# Q is a datacenter field, not an account id; callback correlation must use parent identity.
+assert 'field(operation, "o0")' in protected
+assert 'DOWNLOAD_PARENT_KEYS.get(parent)' in protected
+assert 'field(operation, "Q")' not in protected
+assert "IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS" in protected
+assert "DOWNLOAD_PARENT_KEYS.put(parent, mediaKey)" in protected
+assert "DOWNLOAD_PARENT_KEYS.remove(parent)" in protected
+# Repeated SendMessagesHelper hook entries for the same account/destination/message batch
+# must not start multiple sendAll workers and multiple native downloads.
+assert "ConcurrentHashMap<String, Boolean> ACTIVE_FORWARD_BATCHES" in protected
+assert "forwardBatchKey(account, dialog, copies)" in protected
+assert "ACTIVE_FORWARD_BATCHES.putIfAbsent(dispatchKey, Boolean.TRUE)" in protected
+assert "sendAll(helper, account, dialog, copies, dispatchKey)" in protected
+assert "ACTIVE_FORWARD_BATCHES.remove(dispatchKey)" in protected
+assert "FileLoader remained inactive without a complete file" in protected
 assert "boolean alreadyLoading = telegram.loading(message);" in protected
 assert 'Class.forName("org.telegram.tgnet.TLRPC$PhotoSize", true, loader)' in protected
 assert 'Class.forName("org.telegram.tgnet.TLRPC$Photo", true, loader)' in protected

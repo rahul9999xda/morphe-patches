@@ -223,27 +223,35 @@ public final class MorpheProtectedForward {
      */
     private static final ConcurrentHashMap<String, FutureTask<File>> MEDIA_DOWNLOADS = new ConcurrentHashMap<>();
 
-    /** Native FileLoader failures for active protected-forward requests, keyed by account/cache name. */
+    /** Reverse lookup of FileLoadOperation.o0 (the exact parent token supplied to FileLoader). */
+    private static final IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS = new IdentityHashMap<>();
+
+    /** Prevent repeated native forward-hook entries from dispatching the same protected batch twice. */
+    private static final ConcurrentHashMap<String, Boolean> ACTIVE_FORWARD_BATCHES = new ConcurrentHashMap<>();
+
+    /** Native FileLoader failures for active protected-forward requests, keyed by our parent token. */
     private static final ConcurrentHashMap<String, String> DOWNLOAD_FAILURES = new ConcurrentHashMap<>();
 
     /**
      * Called from Telegram 13.5.0 FileLoadOperation's exact error callback in both APK variants.
-     * Keep only the symbolic TL_error reason; never persist cache paths, message IDs or raw request data.
+     * The operation does not store an account id: o0 is the parent object passed by FileLoader.Y/a0.
+     * Resolve that object by identity to the active protected-forward cache key.
      */
     public static void recordFileLoaderFailure(Object operation, Object error) {
         try {
-            Object rawName = field(operation, "r");
-            Object rawAccount = field(operation, "Q");
+            Object parent = field(operation, "o0");
             Object rawText = field(error, "text");
-            if (rawName == null || !(rawAccount instanceof Number) || rawText == null) return;
-            String name = String.valueOf(rawName);
-            String key = ((Number) rawAccount).intValue() + ":" + name;
-            if (name.isEmpty() || !MEDIA_DOWNLOADS.containsKey(key)) return;
+            if (parent == null || rawText == null) return;
+            String key;
+            synchronized (DOWNLOAD_PARENTS) {
+                key = DOWNLOAD_PARENT_KEYS.get(parent);
+            }
+            if (key == null || !MEDIA_DOWNLOADS.containsKey(key)) return;
             String nativeReason = reason(String.valueOf(rawText));
             if ("UNKNOWN".equals(nativeReason)) return;
             DOWNLOAD_FAILURES.put(key, nativeReason);
             MorpheDiagnostics.warning("protected-forward", "download-native-failure",
-                    "reason=" + nativeReason + "; mediaKeyMatched=true");
+                    "reason=" + nativeReason + "; parentMatched=true");
         } catch (Throwable ignored) {
             // A diagnostics callback must never interfere with Telegram's native FileLoader error path.
         }
@@ -259,23 +267,26 @@ public final class MorpheProtectedForward {
 
 
     private static Object downloadParent(Object message) {
-        Object key = owner(message);
-        if (key == null) key = message;
+        Object ownerKey = owner(message);
+        if (ownerKey == null) ownerKey = message;
+        String mediaKey = mediaDownloadKey(message);
         synchronized (DOWNLOAD_PARENTS) {
-            Object parent = DOWNLOAD_PARENTS.get(key);
+            Object parent = DOWNLOAD_PARENTS.get(ownerKey);
             if (parent == null) {
                 parent = new Object();
-                DOWNLOAD_PARENTS.put(key, parent);
+                DOWNLOAD_PARENTS.put(ownerKey, parent);
             }
+            DOWNLOAD_PARENT_KEYS.put(parent, mediaKey);
             return parent;
         }
     }
 
     private static void releaseDownloadParent(Object message) {
-        Object key = owner(message);
-        if (key == null) key = message;
+        Object ownerKey = owner(message);
+        if (ownerKey == null) ownerKey = message;
         synchronized (DOWNLOAD_PARENTS) {
-            DOWNLOAD_PARENTS.remove(key);
+            Object parent = DOWNLOAD_PARENTS.remove(ownerKey);
+            if (parent != null) DOWNLOAD_PARENT_KEYS.remove(parent);
         }
     }
 
@@ -355,7 +366,20 @@ public final class MorpheProtectedForward {
                     + ", stockCount=" + rest.size());
             MorpheDiagnostics.record("protected-forward", "batch-classification", "INTERCEPTED",
                     "protectedCount=" + copies.size() + "; stockCount=" + rest.size());
-            work.execute(() -> sendAll(helper, account, dialog, copies));
+            String dispatchKey = forwardBatchKey(account, dialog, copies);
+            if (ACTIVE_FORWARD_BATCHES.putIfAbsent(dispatchKey, Boolean.TRUE) != null) {
+                MorpheDiagnostics.record("protected-forward", "forward-dispatch", "JOINED",
+                        "duplicateProtectedBatch=true; protectedCount=" + copies.size());
+                return rest.isEmpty() ? null : rest;
+            }
+            try {
+                work.execute(() -> sendAll(helper, account, dialog, copies, dispatchKey));
+            } catch (Throwable dispatchFailure) {
+                ACTIVE_FORWARD_BATCHES.remove(dispatchKey);
+                throw dispatchFailure;
+            }
+            MorpheDiagnostics.record("protected-forward", "forward-dispatch", "STARTED",
+                    "protectedCount=" + copies.size() + "; stockCount=" + rest.size());
             HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected forward queued for re-send");
             return rest.isEmpty() ? null : rest;
         } catch (Throwable failure) {
@@ -407,7 +431,21 @@ public final class MorpheProtectedForward {
         }
     }
 
-    private static void sendAll(Object helper, int account, long dialog, List<Copy> copies) {
+    private static String forwardBatchKey(int account, long dialog, List<Copy> copies) {
+        StringBuilder key = new StringBuilder().append(account).append(':').append(dialog);
+        for (Copy copy : copies) {
+            Object messageOwner = owner(copy.message);
+            long source = sourceDialog(messageOwner);
+            long id = number(field(messageOwner, "id"));
+            if (id == 0L) id = System.identityHashCode(messageOwner == null ? copy.message : messageOwner);
+            key.append('|').append(source).append(':').append(id)
+                    .append(':').append(number(field(messageOwner, "grouped_id")))
+                    .append(':').append(copy.kind.ordinal());
+        }
+        return key.toString();
+    }
+
+    private static void sendAll(Object helper, int account, long dialog, List<Copy> copies, String dispatchKey) {
         CURRENT_HELPER.set(helper);
         try {
         Context context = context();
@@ -442,6 +480,7 @@ public final class MorpheProtectedForward {
         else if (progress.tooFast) feedback(context, "Couldn't complete that action. Try again.");
         } finally {
             CURRENT_HELPER.remove();
+            ACTIVE_FORWARD_BATCHES.remove(dispatchKey);
         }
     }
 
@@ -712,6 +751,7 @@ public final class MorpheProtectedForward {
         int activePolls = 0;
         int inactivePolls = 0;
         boolean wasActive = false;
+        boolean requestWasActive = false;
         boolean referenceRefreshed = false;
         boolean restartLimitReached = false;
         while (true) {
@@ -735,6 +775,7 @@ public final class MorpheProtectedForward {
                             "media=" + mediaKind + "; retry=" + restarts);
                 }
                 wasActive = true;
+                requestWasActive = true;
                 idle = 0;
             } else {
                 inactivePolls++;
@@ -751,6 +792,7 @@ public final class MorpheProtectedForward {
                         if (refreshed) {
                             idle = 0;
                             wasActive = false;
+                            requestWasActive = false;
                             boolean restarted = telegram.load(message);
                             MorpheDiagnostics.record("protected-forward", "download-retry",
                                     restarted ? "RESTARTED" : "REJECTED",
@@ -759,14 +801,16 @@ public final class MorpheProtectedForward {
                         }
                     }
                 }
-                if (wasActive) {
-                    MorpheDiagnostics.warning("protected-forward", "download-inactive",
-                            "FileLoader removed the in-flight key before a complete file appeared; media="
-                                    + mediaKind + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
-                                    + "; activePolls=" + activePolls + "; retries=" + restarts);
-                }
                 wasActive = false;
                 if (++idle >= IDLE_POLLS) {
+                    if (requestWasActive) {
+                        MorpheDiagnostics.warning("protected-forward", "download-inactive",
+                                "FileLoader remained inactive without a complete file; media=" + mediaKind
+                                        + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
+                                        + "; activePolls=" + activePolls + "; inactivePolls=" + inactivePolls
+                                        + "; retries=" + restarts);
+                        requestWasActive = false;
+                    }
                     if (restarts++ >= MAX_RESTARTS) {
                         restartLimitReached = true;
                         break;
