@@ -29,6 +29,8 @@ for event in (
     '"batch-classification"',
     '"download-start"',
     '"download-request"',
+    '"download-active"',
+    '"download-inactive"',
     '"download-retry"',
     '"download-complete"',
     '"download-timeout"',
