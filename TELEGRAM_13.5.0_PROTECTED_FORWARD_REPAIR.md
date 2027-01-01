@@ -166,3 +166,8 @@ This preserves the exact 13.5.0 native overloads and 3,0 arguments. It does not 
 ### Validation boundary
 
 The source and static diagnostics verifier were updated on the migration branch. A successful build is still required before device testing, and the parent-token change is a concrete source repair based on the observed cancellation lifecycle—not yet a device-confirmed fix. The next device log should show a sustained download or completed file, then download-complete, then media-composer-handoff. If FileLoader still removes the request, the next diagnostic pass must inspect the native FileLoader cancellation/error callback and cache file state rather than increase the retry count.
+
+
+### Retry-limit reporting correction
+
+The same diagnostic log reports `timeoutMs=7200000` but exits after about 63 seconds. Inspection of the worker shows that the exit is caused by the 20-restart safety limit, not the two-hour elapsed-time deadline. The worker now emits a distinct `download-restart-limit` event with `reason=max-restarts`; `download-timeout` is reserved for the actual elapsed-time deadline. This does not itself repair the transfer, but prevents a misleading timeout diagnosis and makes the next device log more actionable.
