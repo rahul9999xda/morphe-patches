@@ -601,32 +601,60 @@ public final class MorpheProtectedForward {
             progress.toldWaiting = true;
             feedback(progress.context, "Downloading it first. It'll send when it's done.");
         }
-        long until = System.currentTimeMillis() + waitMs;
+        long startedAt = System.currentTimeMillis();
+        long until = startedAt + waitMs;
         int idle = 0;
         int restarts = 0;
+        int activePolls = 0;
+        int inactivePolls = 0;
+        boolean wasActive = false;
         while (true) {
             file = telegram.file(message);
             if (file != null) {
                 Log.d(TAG, "Protected media download completed: bytes=" + file.length());
-                MorpheDiagnostics.record("protected-forward", "download-complete", "OK", "bytes=" + file.length());
+                MorpheDiagnostics.record("protected-forward", "download-complete", "OK",
+                        "bytes=" + file.length() + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
+                                + "; activePolls=" + activePolls + "; inactivePolls=" + inactivePolls
+                                + "; retries=" + restarts);
                 return file;
             }
             if (System.currentTimeMillis() >= until) break;
-            if (telegram.loading(message)) {
+            boolean active = telegram.loading(message);
+            if (active) {
+                activePolls++;
+                if (!wasActive) {
+                    MorpheDiagnostics.record("protected-forward", "download-active", "ACTIVE",
+                            "media=" + mediaKind + "; retry=" + restarts);
+                }
+                wasActive = true;
                 idle = 0;
-            } else if (++idle >= IDLE_POLLS) {
-                if (restarts++ >= MAX_RESTARTS) break;
-                idle = 0;
-                boolean restarted = telegram.load(message);
-                MorpheDiagnostics.record("protected-forward", "download-retry", restarted ? "RESTARTED" : "REJECTED",
-                        "media=" + mediaKind + "; retry=" + (restarts + 1) + "; activeBeforeRetry=false");
+            } else {
+                inactivePolls++;
+                if (wasActive) {
+                    MorpheDiagnostics.warning("protected-forward", "download-inactive",
+                            "FileLoader removed the in-flight key before a complete file appeared; media="
+                                    + mediaKind + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
+                                    + "; activePolls=" + activePolls + "; retries=" + restarts);
+                }
+                wasActive = false;
+                if (++idle >= IDLE_POLLS) {
+                    if (restarts++ >= MAX_RESTARTS) break;
+                    idle = 0;
+                    boolean restarted = telegram.load(message);
+                    MorpheDiagnostics.record("protected-forward", "download-retry", restarted ? "RESTARTED" : "REJECTED",
+                            "media=" + mediaKind + "; retry=" + restarts + "; activeBeforeRetry=false");
+                }
             }
             Thread.sleep(pollMs);
         }
         progress.loadFailed = true;
+        boolean activeAtTimeout = telegram.loading(message);
         MorpheDiagnostics.warning("protected-forward", "download-timeout",
-                "media=" + mediaKind + "; timeoutMs=" + waitMs + "; retries=" + restarts
-                        + "; activeAtTimeout=" + telegram.loading(message) + "; completeFile=false");
+                "media=" + mediaKind + "; timeoutMs=" + waitMs
+                        + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
+                        + "; activeAtTimeout=" + activeAtTimeout + "; activePolls=" + activePolls
+                        + "; inactivePolls=" + inactivePolls + "; retries=" + restarts
+                        + "; completeFile=false");
         return null;
     }
 
