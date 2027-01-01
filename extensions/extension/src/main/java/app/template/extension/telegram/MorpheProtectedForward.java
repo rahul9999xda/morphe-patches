@@ -534,7 +534,8 @@ public final class MorpheProtectedForward {
             if (album != 0 && album == lastAlbum && last.size() < ALBUM_MAX) {
                 last.add(copy);
                 continue;
-            }            last = new ArrayList<>();
+            }
+            last = new ArrayList<>();
             last.add(copy);
             groups.add(last);
             lastAlbum = album;
@@ -816,9 +817,6 @@ public final class MorpheProtectedForward {
                 idle = 0;
             } else {
                 inactivePolls++;
-                // The native operation is no longer registered. Release its lease before any retry,
-                // otherwise look-ahead or a second wrapper can remain stuck behind a dead operation.
-                NATIVE_DOWNLOADS.remove(failureKey);
                 String nativeFailure = DOWNLOAD_FAILURES.remove(failureKey);
                 if (nativeFailure != null) {
                     MorpheDiagnostics.warning("protected-forward", "download-native-failure",
@@ -856,6 +854,9 @@ public final class MorpheProtectedForward {
                         break;
                     }
                     idle = 0;
+                    // The native key has remained absent for the full idle threshold. Only now
+                    // release the lease and allow a fresh FileLoader operation to be registered.
+                    NATIVE_DOWNLOADS.remove(failureKey);
                     boolean restarted = telegram.load(message);
                     MorpheDiagnostics.record("protected-forward", "download-retry", restarted ? "RESTARTED" : "REJECTED",
                             "media=" + mediaKind + "; retry=" + restarts + "; activeBeforeRetry=false");
@@ -1481,7 +1482,11 @@ public final class MorpheProtectedForward {
             }
             Object photo = field(media, "photo");
             Object size = selectedPhotoSize(photo);
-            if (size == null) return false;
+            if (size == null) {
+                NATIVE_DOWNLOADS.remove(mediaKey);
+                releaseDownloadParent(message);
+                return false;
+            }
             Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
             Object location = findImageLocation(imageLocation, size, photo).invoke(null, size, photo);
             // Match Telegram 13.5.0 SendMessagesHelper's native Y(location, message, "jpg", 3, 0).
@@ -1556,7 +1561,8 @@ public final class MorpheProtectedForward {
 
     public static boolean loading(Object message) {
         try {
-            String name = loadingFileName(message);            if (name == null || name.isEmpty()) return false;
+            String name = loadingFileName(message);
+            if (name == null || name.isEmpty()) return false;
             Object loader = fileLoader(account(message));
             return Boolean.TRUE.equals(findExactMethod(loader.getClass(), "V", false, String.class)
                     .invoke(loader, name));
