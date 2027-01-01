@@ -70,6 +70,11 @@ public final class MorpheForwardingRuntime {
         if (profile != PROFILE_TELEGRAM_ANDROID && profile != PROFILE_TELEGRAM_WEB) {
             throw new IllegalArgumentException("Unsupported Telegram profile; expected Android/Web 13.5.0, got " + profile);
         }
+        if (application instanceof Context) {
+            MorpheDiagnostics.install((Context) application, "forwarding-runtime");
+        }
+        MorpheDiagnostics.record("forwarding-runtime", "install-request", "STARTED",
+                "profile=" + (profile == PROFILE_TELEGRAM_ANDROID ? "android" : "web"));
         installInternal(profile, application);
     }
 
@@ -87,7 +92,10 @@ public final class MorpheForwardingRuntime {
         }
         try {
             Context context = applicationContext(profile, application);
-            if (context != null) applicationContextOverride = context;
+            if (context != null) {
+                applicationContextOverride = context;
+                MorpheDiagnostics.install(context, "forwarding-runtime");
+            }
             if (context == null) {
                 updateRuntimeStatus("Waiting for Telegram application context");
                 scheduleInstallRetry(profile);
@@ -136,6 +144,7 @@ public final class MorpheForwardingRuntime {
                     // a healthy listener with fewer accounts and is impossible to diagnose
                     // without ADB/logcat.
                     lastAccountRegistrationError = unwrap(accountError).getClass().getSimpleName();
+                    MorpheDiagnostics.failure("forwarding-runtime", "account-listener-registration", unwrap(accountError));
                 }
             }
             installed = REGISTERED_ACCOUNTS.size() >= maxAccounts;
@@ -148,11 +157,15 @@ public final class MorpheForwardingRuntime {
                 installRetryCount = 0;
                 lastAccountRegistrationError = "";
                 updateRuntimeStatus("Ready — listening on " + REGISTERED_ACCOUNTS.size() + " Telegram accounts");
+                MorpheDiagnostics.record("forwarding-runtime", "listener-registration", "OK",
+                        "profile=" + (profile == PROFILE_TELEGRAM_ANDROID ? "android" : "web")
+                                + "; registeredAccounts=" + REGISTERED_ACCOUNTS.size());
             }
         } catch (Throwable error) {
             // A version mismatch must never be allowed to interrupt Telegram startup.
             installed = false;
             updateRuntimeStatus("Listener setup failed: " + unwrap(error).getClass().getSimpleName());
+            MorpheDiagnostics.failure("forwarding-runtime", "listener-setup", unwrap(error));
             scheduleInstallRetry(profile);
         }
     }
@@ -172,6 +185,7 @@ public final class MorpheForwardingRuntime {
             catch (Throwable error) {
                 updateRuntimeStatus("Could not stop background automation service: "
                         + error.getClass().getSimpleName());
+                MorpheDiagnostics.failure("forwarding-runtime", "keep-alive-stop", error);
             }
         }
     }
@@ -186,6 +200,7 @@ public final class MorpheForwardingRuntime {
                     + error.getClass().getSimpleName()
                     + ". Keep Telegram open and check system background restrictions.");
             Log.e(TAG, "Could not start forwarding keep-alive service", error);
+            MorpheDiagnostics.failure("forwarding-runtime", "keep-alive-start", error);
         }
     }
 
