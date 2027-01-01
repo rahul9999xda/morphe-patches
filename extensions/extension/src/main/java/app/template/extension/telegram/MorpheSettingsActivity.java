@@ -390,6 +390,22 @@ public final class MorpheSettingsActivity extends Activity {
         }
     }
 
+    private void exportDiagnosticsTo(Uri uri) {
+        Thread worker = new Thread(() -> {
+            try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
+                if (out == null) throw new java.io.IOException("Unable to open diagnostics destination");
+                MorpheDiagnostics.copyTo(out);
+                runOnUiThread(() -> Toast.makeText(this, "Diagnostics exported", Toast.LENGTH_SHORT).show());
+            } catch (Throwable error) {
+                MorpheDiagnostics.failure("settings", "write-diagnostics-export", error);
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Diagnostics export failed: " + error.getClass().getSimpleName(),
+                        Toast.LENGTH_LONG).show());
+            }
+        }, "Morphe-Diagnostics-Export");
+        worker.start();
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
@@ -403,11 +419,8 @@ public final class MorpheSettingsActivity extends Activity {
                 }
                 Toast.makeText(this, "All rules exported", Toast.LENGTH_SHORT).show();
             } else if (requestCode == REQUEST_EXPORT_DIAGNOSTICS) {
-                try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
-                    if (out == null) throw new java.io.IOException("Unable to open diagnostics destination");
-                    MorpheDiagnostics.copyTo(out);
-                }
-                Toast.makeText(this, "Diagnostics exported", Toast.LENGTH_SHORT).show();
+                exportDiagnosticsTo(uri);
+                return;
             } else if (requestCode == REQUEST_IMPORT_RULES) {
                 String json;
                 try (InputStream in = getContentResolver().openInputStream(uri); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
