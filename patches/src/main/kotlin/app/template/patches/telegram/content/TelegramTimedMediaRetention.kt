@@ -175,9 +175,9 @@ private fun installViewOnceExpiryGuard(android: Boolean) {
 }
 
 /**
- * Track the actual SecretMediaViewer media-open entry point. Telegram 13.5.0 changed the
- * 13.4.6 MessageObject+boolean timer factory into the viewer's h(MessageObject,...) entry.
- * This is observational only: the viewer open/render implementation remains stock.
+ * Track the SecretMediaViewer media-open entry as a secondary retention signal. The actual
+ * timer start and view-once expiry are intercepted earlier in the chat activity handlers above.
+ * The viewer open/render implementation itself remains stock.
  */
 private fun installViewerOpenTracking(android: Boolean) {
     val messageObject = if (android) "Lg27;" else "Lh27;"
