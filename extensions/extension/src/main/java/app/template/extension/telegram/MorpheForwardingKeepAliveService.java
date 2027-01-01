@@ -23,6 +23,8 @@ public final class MorpheForwardingKeepAliveService extends Service {
 
     @Override public void onCreate() {
         super.onCreate();
+        MorpheDiagnostics.install(this, "keep-alive-service");
+        MorpheDiagnostics.record("keep-alive-service", "on-create", "OK", "Forwarding keep-alive service created");
         createNotificationChannel();
     }
 
@@ -30,6 +32,7 @@ public final class MorpheForwardingKeepAliveService extends Service {
         SharedPreferencesForwardingRuleStore store =
                 new SharedPreferencesForwardingRuleStore(getApplicationContext());
         if (!store.isEnabled()) {
+            MorpheDiagnostics.record("keep-alive-service", "on-start", "DISABLED", "Automation is disabled");
             stopSelf(startId);
             return START_NOT_STICKY;
         }
@@ -43,10 +46,12 @@ public final class MorpheForwardingKeepAliveService extends Service {
                 startForeground(NOTIFICATION_ID, notification);
             }
             Log.i("MorpheForwarding", "Foreground automation service started");
+            MorpheDiagnostics.record("keep-alive-service", "foreground-start", "OK", "Foreground service active");
             store.setRuntimeStatus("Background automation service is running");
             return START_STICKY;
         } catch (Throwable error) {
             Log.e("MorpheForwarding", "Could not enter foreground for automation service", error);
+            MorpheDiagnostics.failure("keep-alive-service", "foreground-start", error);
             store.setRuntimeStatus("Background service failed: "
                     + error.getClass().getSimpleName() + ": " + error.getMessage());
             stopSelf(startId);
