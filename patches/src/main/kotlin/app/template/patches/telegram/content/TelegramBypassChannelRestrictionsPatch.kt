@@ -128,7 +128,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebChatNoForwardsFingerprint.methodOrNull,
         )
         require(protectedForwardRuntimeMethods.size == if (isAndroid) 23 else 22) {
-            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}/22 required API fingerprints"
+            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}; expected ${if (isAndroid) 23 else 22} API fingerprints"
         }
 
         val staticProtectedForwardMethods = if (isAndroid) listOfNotNull(
