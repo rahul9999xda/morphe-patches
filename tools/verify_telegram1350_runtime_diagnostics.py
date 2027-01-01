@@ -34,6 +34,7 @@ for event in (
     '"download-retry"',
     '"download-complete"',
     '"download-timeout"',
+    '"download-restart-limit"',
     '"media-composer-handoff"',
 ):
     assert event in protected, f"Missing protected-forward diagnostic event {event}"
