@@ -1335,7 +1335,7 @@ public final class MorpheProtectedForward {
             Object size = selectedPhotoSize(photo);
             if (size == null) return false;
             Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
-            Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
+            Object location = findImageLocation(imageLocation, size, photo).invoke(null, size, photo);
             // Match Telegram 13.5.0 SendMessagesHelper's native Y(location, message, "jpg", 3, 0).
             findExactMethod(loader.getClass(), "Y", false, location.getClass(), Object.class,
                     String.class, int.class, int.class).invoke(loader, location, downloadParent(message), "jpg", 3, 0);
@@ -1791,10 +1791,18 @@ public final class MorpheProtectedForward {
         catch (Throwable ignored) { return null; }
     }
 
-    private static Method findImageLocation(Class<?> type, Class<?> size, Class<?> photo) throws Exception {
-        // Resolve the native getForPhoto(PhotoSize, Photo) overload exactly. A broad
-        // assignability match can select a different overload after Telegram obfuscation.
-        return findExactMethod(type, "i", true, size, photo);
+    private static Method findImageLocation(Class<?> type, Object size, Object photo) throws Exception {
+        // The selected TLRPC objects are generated subclasses (for example TL_photoSize
+        // and TL_photo), but ImageLocation.i() is declared against their TLRPC base types.
+        // Resolving with size.getClass()/photo.getClass() therefore cannot find the native
+        // method even though both objects are valid instances of its declared parameters.
+        ClassLoader loader = photo.getClass().getClassLoader();
+        Class<?> photoSizeType = Class.forName("org.telegram.tgnet.TLRPC$PhotoSize", true, loader);
+        Class<?> photoType = Class.forName("org.telegram.tgnet.TLRPC$Photo", true, loader);
+        if (!photoSizeType.isInstance(size) || !photoType.isInstance(photo)) {
+            throw new IllegalStateException("Telegram photo objects do not match ImageLocation.i(PhotoSize, Photo)");
+        }
+        return findExactMethod(type, "i", true, photoSizeType, photoType);
     }
 
     private static boolean invokeBoolean(Object receiver, String name, String value) throws Exception {
