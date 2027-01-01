@@ -1379,7 +1379,7 @@ public final class MorpheProtectedForward {
             if (size == null || photo == null) return null;
             try {
                 Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
-                Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass())
+                Object location = findImageLocation(imageLocation, size, photo)
                         .invoke(null, size, photo);
                 target = field(location, "f");
                 if (target == null) target = field(location, "v");
