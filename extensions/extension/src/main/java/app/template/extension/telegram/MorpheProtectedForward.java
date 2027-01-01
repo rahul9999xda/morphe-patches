@@ -1792,8 +1792,14 @@ public final class MorpheProtectedForward {
     }
     private static final class FamilyNames { static final String BYPASS_CHANNEL_RESTRICTIONS = "protected-forward"; }
     private static final class HookStatus {
-        static void counted(String family, String detail) { Log.d(TAG, family + ": " + detail); }
-        static void threw(String family, String detail, Throwable error) { Log.e(TAG, family + ": " + detail, error); }
+        static void counted(String family, String detail) {
+            Log.d(TAG, family + ": " + detail);
+            MorpheDiagnostics.record(family, "hook-status", "OK", detail);
+        }
+        static void threw(String family, String detail, Throwable error) {
+            Log.e(TAG, family + ": " + detail, error);
+            MorpheDiagnostics.failure(family, detail, error);
+        }
     }
     private interface StringSupplier { String get(); }
     private interface ObjIntConsumer<T> { void accept(T value, int account); }
