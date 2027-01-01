@@ -43,6 +43,30 @@ The video composer \`a0(...)\` uses the corresponding caption-source slot \`args
 The existing rich-text/webpage path, protected-content detection, reference-send path, download fallback, album grouping and native send/update processing remain in place. The DEX signatures and list roles were verified in both Android and Web APKs. Device-level delivery still requires testing with the generated MPP.
 
 
+## Automatic photo-download tracking correction — 2027-01-01
+
+The fresh device log showed the protected-forward photo request returning `started=true`, followed by repeated waits/retries and no successful local-file handoff. The Android 74941 and Web 74949 DEX were re-disassembled to trace the exact key used by Telegram's download queue.
+
+Confirmed native behavior in both variants:
+
+- `ImageLocation.i(PhotoSize, Photo)` builds an ImageLocation whose legacy Telegram file-location is stored in field `f` (`TL_fileLocationToBeDeprecated`). The newer location representation is stored in `v`.
+- `FileLoader.Y(ImageLocation, Object, String, int, int)` passes both fields to `FileLoader.Z(...)`.
+- `FileLoader.Z(...)` constructs the active-download key from `ImageLocation.f` first when it is non-null; it only falls back to `ImageLocation.v` when the legacy field is absent.
+- The previous protected-forward `loadingFileName()` implementation inspected only `ImageLocation.v`. For the legacy photo path this is null, so `loading()` incorrectly reported false while the download was active. The waiter then restarted a request that was already in progress and could time out without recognizing completion.
+
+**Repair committed:** `loadingFileName()` now reads `ImageLocation.f` first and falls back to `v`, matching the exact native `Y() → Z()` key-selection order. The existing document key path is unchanged.
+
+The selected photo-size path was also checked against `FileLoader.O(message)`: both now use Telegram's `gm.b1(false)` target and `FileLoader.y(sizes, target, false, null, false)` selection flags. The native photo loader uses the same `"jpg", 3, 0` arguments as the runtime bridge.
+
+The verifier now asserts the Android/Web ImageLocation field and FileLoader key-selection contracts, in addition to the existing method descriptors and composer argument checks. A static APK-level verification does not replace a fresh device download/forward test.
+
+
+## Patcher 2.9.2 compatibility
+
+The migration branch is based on `patcher-2.9.2-migration` (the branch comparison reports 215 commits ahead and zero behind). Its version catalog pins Morphe Patcher 2.9.2. The protected-forward patch continues to use the patch DSL and instruction-extension APIs provided by that migration; the runtime Java extension itself does not call Patcher internals. The migration workflow builds the Android MPP, so its successful CI result is the required compile/artifact check for the 2.9.2 patch integration.
+
+
+
 ## 13.4.6 working baseline carried forward
 
 The protected-forward worker and request/fallback flow are retained from the working 13.4.6 test/main implementation. The 13.5.0 changes are restricted to verified DEX API mappings:
