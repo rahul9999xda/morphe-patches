@@ -1021,14 +1021,28 @@ public final class MorpheProtectedForward {
             }
 
             long source = sourceDialog(messageOwner);
-            if (source == 0 || source > 0) {
-                Log.d(TAG, "Protected restriction check: no message flag and no source chat restriction candidate");
+            if (source == 0L) {
+                Object peer = field(messageOwner, "peer_id");
+                Log.w(TAG, "Protected restriction check: could not resolve source peer; peerClass=" +
+                        (peer == null ? "null" : peer.getClass().getName()));
                 return false;
             }
 
             Object controller = controller(account(message));
-            long chatId = Math.abs(source);
+            if (source > 0L) {
+                // Private user chats carry noforwards in UserFull, not Chat.noforwards.
+                // c2(long) is the 13.5.0 cached UserFull lookup in both supplied APKs.
+                Object userFull = findMethod(controller.getClass(), "c2", 1, false)
+                        .invoke(controller, source);
+                boolean userRestricted = userFull != null &&
+                        (Boolean.TRUE.equals(field(userFull, "noforwards_peer_enabled")) ||
+                         Boolean.TRUE.equals(field(userFull, "noforwards_my_enabled")));
+                Log.d(TAG, "Protected restriction check: private peer=" + source +
+                        ", userFull=" + (userFull != null) + ", restricted=" + userRestricted);
+                return userRestricted;
+            }
 
+            long chatId = -source;
             // O0(Long) returns the original source Chat. y1(long) may instead resolve
             // a linked monoforum Chat, so it must not be used as the primary source lookup.
             Object sourceChat = findMethod(controller.getClass(), "O0", 1, false)
@@ -1050,9 +1064,9 @@ public final class MorpheProtectedForward {
                     .invoke(controller, chatId);
             boolean linkedRestricted = linkedChat != null &&
                     Boolean.TRUE.equals(noForwards.invoke(controller, linkedChat));
-            Log.d(TAG, "Protected restriction check: sourceChat=" + (sourceChat != null) +
-                    ", sourceProtected=" + sourceRestricted + ", linkedChat=" +
-                    (linkedChat != null) + ", linkedProtected=" + linkedRestricted);
+            Log.d(TAG, "Protected restriction check: source=" + source +
+                    ", sourceChat=" + (sourceChat != null) + ", sourceProtected=" + sourceRestricted +
+                    ", linkedChat=" + (linkedChat != null) + ", linkedProtected=" + linkedRestricted);
             return linkedRestricted;
         } catch (Throwable failure) {
             Log.e(TAG, "Protected restriction check", failure);
@@ -1464,22 +1478,21 @@ public final class MorpheProtectedForward {
 
     private static long sourceDialog(Object messageOwner) {
         Object peer = field(messageOwner, "peer_id");
-        if (peer == null) return 0;
-        String name = peer.getClass().getName();
-        Object id;
-        if (name.endsWith("$TL_peerUser")) {
-            id = field(peer, "user_id");
-            return id instanceof Number ? ((Number) id).longValue() : 0;
-        }
-        if (name.endsWith("$TL_peerChat")) {
-            id = field(peer, "chat_id");
-            return id instanceof Number ? -((Number) id).longValue() : 0;
-        }
-        if (name.endsWith("$TL_peerChannel")) {
-            id = field(peer, "channel_id");
-            return id instanceof Number ? -((Number) id).longValue() : 0;
-        }
-        return 0;
+        if (peer == null) return 0L;
+
+        // Telegram 13.5.0 R8-renames the concrete TLRPC.Peer subclasses (for example
+        // the channel peer no longer ends with "$TL_peerChannel"). The protocol fields
+        // remain stable, so read channel_id/chat_id/user_id without class-name matching.
+        long channelId = number(field(peer, "channel_id"));
+        if (channelId != 0L) return -Math.abs(channelId);
+        long chatId = number(field(peer, "chat_id"));
+        if (chatId != 0L) return -Math.abs(chatId);
+        long userId = number(field(peer, "user_id"));
+        return userId > 0L ? userId : 0L;
+    }
+
+    private static long number(Object value) {
+        return value instanceof Number ? ((Number) value).longValue() : 0L;
     }
 
     /**
