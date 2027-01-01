@@ -31,6 +31,7 @@ for event in (
     '"download-request"',
     '"download-active"',
     '"download-inactive"',
+    '"download-cancel-blocked"',
     '"download-retry"',
     '"download-complete"',
     '"download-timeout"',

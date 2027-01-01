@@ -344,7 +344,12 @@ public final class MorpheProtectedForward {
             Map<String, String> files = PROTECTED_FILE_DOWNLOADS.get(loader);
             mediaKey = files == null ? null : files.get(fileName);
         }
-        return mediaKey != null && NATIVE_DOWNLOADS.containsKey(mediaKey);
+        boolean preserve = mediaKey != null && NATIVE_DOWNLOADS.containsKey(mediaKey);
+        if (preserve) {
+            MorpheDiagnostics.record("protected-forward", "download-cancel-blocked", "BLOCKED",
+                    "activeProtectedDownload=true; filename=redacted");
+        }
+        return preserve;
     }
 
     private static Object downloadParent(Object message) {
