@@ -831,6 +831,7 @@ public final class MorpheProtectedForward {
                             idle = 0;
                             wasActive = false;
                             requestWasActive = false;
+                            NATIVE_DOWNLOADS.remove(failureKey);
                             boolean restarted = telegram.load(message);
                             MorpheDiagnostics.record("protected-forward", "download-retry",
                                     restarted ? "RESTARTED" : "REJECTED",
