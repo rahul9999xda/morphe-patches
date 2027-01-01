@@ -127,17 +127,19 @@ public final class MorpheDiagnostics {
         };
         byte[] buffer = new byte[8192];
         boolean found = false;
-        for (File file : files) {
-            if (!file.isFile()) continue;
-            found = true;
-            destination.write(("\n===== " + file.getName() + " =====\n")
-                    .getBytes(StandardCharsets.UTF_8));
-            try (FileInputStream input = new FileInputStream(file)) {
-                int count;
-                while ((count = input.read(buffer)) != -1) destination.write(buffer, 0, count);
+        synchronized (FILE_LOCK) {
+            for (File file : files) {
+                if (!file.isFile()) continue;
+                found = true;
+                destination.write(("\\n===== " + file.getName() + " =====\\n")
+                        .getBytes(StandardCharsets.UTF_8));
+                try (FileInputStream input = new FileInputStream(file)) {
+                    int count;
+                    while ((count = input.read(buffer)) != -1) destination.write(buffer, 0, count);
+                }
             }
         }
-        if (!found) destination.write("No diagnostics have been recorded yet.\n".getBytes(StandardCharsets.UTF_8));
+        if (!found) destination.write("No diagnostics have been recorded yet.\\n".getBytes(StandardCharsets.UTF_8));
         destination.flush();
     }
 
