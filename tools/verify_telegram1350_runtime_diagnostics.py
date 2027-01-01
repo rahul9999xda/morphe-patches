@@ -43,6 +43,13 @@ assert 'invoke(loader, document, downloadParent(message), 3, 0);' in protected
 assert "private static final Map<Object, Object> DOWNLOAD_PARENTS" in protected
 assert "private static Object downloadParent(Object message)" in protected
 assert "private static void releaseDownloadParent(Object message)" in protected
+assert "ConcurrentHashMap<String, FutureTask<File>> MEDIA_DOWNLOADS" in protected
+assert "private static String mediaDownloadKey(Object message)" in protected
+assert "private static File fetchSingle(Progress progress, Object message)" in protected
+assert '"download-join"' in protected
+assert "boolean alreadyLoading = telegram.loading(message);" in protected
+assert "return findExactMethod(type, \"i\", true, size, photo);" in protected
+
 
 forwarding = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheForwardingRuntime.java")
 assert 'MorpheDiagnostics.record("forwarding-runtime", "install-request"' in forwarding
