@@ -80,32 +80,38 @@ val TelegramSendTypingFingerprint = Fingerprint(
 // The CodeSettings class is R8-obfuscated differently per APK; the field semantics
 // and owner are verified from the actual allow_firebase / logout_tokens writes.
 val TelegramAndroidLoginCodeSettingsFingerprint = Fingerprint(
-    definingClass = "Lxf6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
+    // Android 13.5.0 constructs auth.sendCode directly in LaunchActivity.U(...).
+    definingClass = "Lorg/telegram/ui/LaunchActivity;", name = "U", returnType = "Z",
+    parameters = listOf("Landroid/content/Intent;", "Z", "Z", "Z", "Lay0;", "Z", "Z"),
     custom = { method, _ ->
         val instructions = method.implementation?.instructions?.toList().orEmpty()
         val firebaseWrites = instructions.count { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
             instruction.opcode == Opcode.IPUT_BOOLEAN &&
-                field?.name == "allow_firebase" && field.type == "Z"
+                field?.definingClass == "Lflb;" && field.name == "allow_firebase" && field.type == "Z"
         }
-        firebaseWrites == 2 && instructions.any { instruction ->
+        val authCodeSettings = instructions.any { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            field?.name == "logout_tokens" && field.type == "Ljava/util/ArrayList;"
+            instruction.opcode == Opcode.IPUT_OBJECT &&
+                field?.definingClass == "Lbad;" && field.name == "settings" && field.type == "Lflb;"
         }
+        firebaseWrites == 1 && authCodeSettings
     },
 )
 val TelegramWebLoginCodeSettingsFingerprint = Fingerprint(
+    // Web 13.5.0 retains a dedicated builder and a separate CodeSettings owner.
     definingClass = "Lbg6;", name = "h", parameters = listOf("Ljava/lang/String;"), returnType = "V",
     custom = { method, _ ->
         val instructions = method.implementation?.instructions?.toList().orEmpty()
         val firebaseWrites = instructions.count { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
             instruction.opcode == Opcode.IPUT_BOOLEAN &&
-                field?.name == "allow_firebase" && field.type == "Z"
+                field?.definingClass == "Lcmb;" && field.name == "allow_firebase" && field.type == "Z"
         }
         firebaseWrites == 2 && instructions.any { instruction ->
             val field = (instruction as? ReferenceInstruction)?.reference as? FieldReference
-            field?.name == "logout_tokens" && field.type == "Ljava/util/ArrayList;"
+            field?.definingClass == "Lcmb;" && field.name == "logout_tokens" &&
+                field.type == "Ljava/util/ArrayList;"
         }
     },
 )
