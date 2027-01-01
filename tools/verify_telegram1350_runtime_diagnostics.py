@@ -61,5 +61,6 @@ assert '"rule-match", "NO_MATCH"' in coordinator
 settings = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheSettingsActivity.java")
 assert 'Button exportDiagnostics = button("Export diagnostics log")' in settings
 assert "MorpheDiagnostics.copyTo(out)" in settings
+assert '"Morphe-Diagnostics-Export"' in settings
 
 print("PASS persistent diagnostics: bounded queue, rotation, uncaught exceptions, startup, forwarding, protected media, timed media, keep-alive and export")
