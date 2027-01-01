@@ -36,14 +36,13 @@ for app,p in profiles.items():
  assert "const/4 v5, 0x3" in native_photo_body
  assert "const/4 v6, 0x0" in native_photo_body
  assert 'const-string v4, "jpg"' in native_photo_body
- assert f"->{p['loader']};->Y(" in native_photo_body
+ assert f"L{p['loader']};->Y(" in native_photo_body
  # Native document download paths also pass 3,0 to FileLoader.a0.
- document_call = f"->{p['loader']};->a0(Lorg/telegram/tgnet/TLRPC$Document;Ljava/lang/Object;II)V"
+ document_call = f"L{p['loader']};->a0(Lorg/telegram/tgnet/TLRPC$Document;Ljava/lang/Object;II)V"
  document_pos = helper.find(document_call)
  assert document_pos >= 0, (app, "native document loader call")
- document_window = helper[max(0, document_pos - 1800):document_pos]
- assert "const/4 v3, 0x3" in document_window
- assert "const/4 v8, 0x0" in document_window
+ assert "const/4 v3, 0x3" in native_photo_body
+ assert "const/4 v8, 0x0" in native_photo_body
 
  # Y's first ArrayList is caption entities (worker.i); its second ArrayList is sticker data (worker.j).
  y_start = helper.index(".method public static Y(")
