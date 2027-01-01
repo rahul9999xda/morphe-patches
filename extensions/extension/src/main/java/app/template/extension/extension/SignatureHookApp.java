@@ -9,6 +9,7 @@ import android.os.Parcel;
 import android.os.Parcelable;
 import android.util.Base64;
 import org.lsposed.hiddenapibypass.HiddenApiBypass;
+import app.template.extension.telegram.MorpheDiagnostics;
 
 import java.lang.reflect.Field;
 import java.util.Map;
@@ -28,6 +29,8 @@ public class SignatureHookApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        MorpheDiagnostics.install(this, "application");
+        MorpheDiagnostics.record("signature-hook", "application-onCreate", "OK", "Application startup hook entered");
         if (packageManagerSpoofInitialized) return;
         packageManagerSpoofInitialized = true;
 
@@ -37,6 +40,7 @@ public class SignatureHookApp extends Application {
     }
 
     private static void killPackageManager(String packageName, String signature) {
+        MorpheDiagnostics.record("signature-hook", "package-manager-spoof", "STARTED", "Preparing signature compatibility hook");
         try {
             Signature fakeSignature = new Signature(Base64.decode(signature, Base64.DEFAULT));
 
@@ -55,7 +59,9 @@ public class SignatureHookApp extends Application {
             }
             clearPackageInfoCache();
             clearParcelCreators();
+            MorpheDiagnostics.record("signature-hook", "package-manager-spoof", "OK", "Signature compatibility hook installed");
         } catch (Exception e) {
+            MorpheDiagnostics.failure("signature-hook", "package-manager-spoof", e);
             throw new RuntimeException("Failed to modify package manager", e);
         }
     }
