@@ -70,6 +70,16 @@ for app,p in profiles.items():
   assert sig in loader,(app,"FileLoader",sig)
  image=(classes/p["image_file"]).read_text()
  assert f".method public static i(Lorg/telegram/tgnet/TLRPC$PhotoSize;Lorg/telegram/tgnet/TLRPC$Photo;){p['image']}" in image
+ # FileLoader.Y -> Z prefers ImageLocation.f (legacy file location) over ImageLocation.v.
+ assert ".field public f:Lorg/telegram/tgnet/TLRPC$TL_fileLocationToBeDeprecated;" in image
+ y_loader_start = loader.index(".method public final Y(")
+ y_loader_body = loader[y_loader_start:loader.index(".end method", y_loader_start)]
+ assert "->f:Lorg/telegram/tgnet/TLRPC$TL_fileLocationToBeDeprecated;" in y_loader_body
+ assert "->v:" in y_loader_body
+ z_loader_start = loader.index(".method public final Z(")
+ z_loader_body = loader[z_loader_start:loader.index(".end method", z_loader_start)]
+ assert "invoke-static {v8, v5}" in z_loader_body
+ assert "invoke-static {v0, v4}" in z_loader_body
  message=(classes2/p["message_file"]).read_text()
  assert ".field public k:Lorg/telegram/tgnet/TLRPC$Message;" in message
  assert ".field public v:Ljava/lang/CharSequence;" in message
@@ -90,5 +100,7 @@ assert "composer.invoke(null, accountObject, richText, 0L, dialog, false, 0, 0)"
 assert 'Class.forName("org.telegram.messenger.a")' in runtime
 assert 'findField(applicationLoader, "b")' in runtime
 assert "Protected-forward hook reached" in runtime
+assert 'target = field(location, "f");' in runtime
+assert 'if (target == null) target = field(location, "v");' in runtime
 
-print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings")
+print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings, including FileLoader photo-key parity")
