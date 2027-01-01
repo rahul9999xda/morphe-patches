@@ -140,7 +140,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebChatNoForwardsFingerprint.methodOrNull,
         )
         require(protectedForwardRuntimeMethods.size == if (isAndroid) 26 else 25) {
-            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}; expected ${if (isAndroid) 25 else 24} API fingerprints"
+            "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}; expected ${if (isAndroid) 26 else 25} API fingerprints"
         }
 
         val staticProtectedForwardMethods = if (isAndroid) listOfNotNull(
@@ -192,6 +192,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramAndroidMessagesControllerProcessUpdatesFingerprint.methodOrNull,
             TelegramAndroidSendHelperCopySendFingerprint.methodOrNull,
             TelegramAndroidFileLoaderIsLoadingFileFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderCancelFileFingerprint.methodOrNull,
             TelegramAndroidFileLoaderLoadDocumentFingerprint.methodOrNull,
             TelegramAndroidFileLoaderLoadPhotoFingerprint.methodOrNull,
             TelegramAndroidFileLoadOperationErrorFingerprint.methodOrNull,
@@ -203,6 +204,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebMessagesControllerProcessUpdatesFingerprint.methodOrNull,
             TelegramWebSendHelperCopySendFingerprint.methodOrNull,
             TelegramWebFileLoaderIsLoadingFileFingerprint.methodOrNull,
+            TelegramWebFileLoaderCancelFileFingerprint.methodOrNull,
             TelegramWebFileLoaderLoadDocumentFingerprint.methodOrNull,
             TelegramWebFileLoaderLoadPhotoFingerprint.methodOrNull,
             TelegramWebFileLoadOperationErrorFingerprint.methodOrNull,
