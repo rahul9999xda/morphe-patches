@@ -48,7 +48,11 @@ assert "private static String mediaDownloadKey(Object message)" in protected
 assert "private static File fetchSingle(Progress progress, Object message)" in protected
 assert '"download-join"' in protected
 assert "boolean alreadyLoading = telegram.loading(message);" in protected
-assert "return findExactMethod(type, \"i\", true, size, photo);" in protected
+assert 'Class.forName("org.telegram.tgnet.TLRPC$PhotoSize", true, loader)' in protected
+assert 'Class.forName("org.telegram.tgnet.TLRPC$Photo", true, loader)' in protected
+assert 'findExactMethod(type, "i", true, photoSizeType, photoType)' in protected
+assert 'findImageLocation(imageLocation, size, photo)' in protected
+assert 'findImageLocation(imageLocation, size.getClass(), photo.getClass())' not in protected
 
 
 forwarding = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheForwardingRuntime.java")
