@@ -101,3 +101,35 @@ Concrete source repair:
 - A photo load is no longer reported as started merely because the void reflective call returned. The runtime checks whether the exact native download key is active or the complete message file is already available. This avoids treating a no-op/wrong-overload invocation as a successful download request.
 
 The Android/Web DEX verifier now asserts these exact runtime resolution paths. This is a source-level repair plus static verifier update. The new migration CI must still compile it, and a fresh device log must confirm active=true or complete=true, followed by Protected media download completed and native media composer handoff. No device-level success is claimed yet.
+## Native Android/Web 13.5.0 DEX correction — 2027-01-01
+
+The new 01_01-20-14-15_905.log shows repeated protected photo requests with active=true and complete=false, followed by retries and failure to reach the media composer. The repeated "download accepted" entries are emitted by the request-start method; they do not prove that Telegram's FileLoader worker completed the transfer.
+
+The exact Android and Web 13.5.0 APKs supplied in the Library were disassembled and checked independently:
+- Android build 74941: SendMessagesHelper's native photo-loading path calls FileLoader.Y(ImageLocation, Object, "jpg", 3, 0).
+- Web build 74949: the matching native path calls FileLoader.Y(ImageLocation, Object, "jpg", 3, 0).
+- Both variants' native document-loading path calls FileLoader.a0(TLRPC.Document, Object, 3, 0).
+
+The migration runtime had passed 0,0 to both methods. This contradicted the exact native method-call contract in both supplied APKs. The earlier assertion that the native photo path used 0,0 was incorrect and has been superseded by the direct DEX evidence.
+
+Concrete correction:
+- Photo load now invokes the exact Y overload with "jpg", 3, 0.
+- Document load now invokes the exact a0 overload with 3, 0.
+- The DEX verifier now checks the runtime arguments against the native Android and Web SendMessagesHelper call sites, rather than merely checking that the FileLoader methods exist.
+
+## Persistent Morphe diagnostics
+
+Added a bounded persistent diagnostics subsystem:
+- Writes structured events to the app-private morphe-diagnostics directory.
+- Rotates logs at 2 MiB and retains two rotated files.
+- Uses a bounded asynchronous writer so logging does not block Telegram's UI or media workers.
+- Captures uncaught process exceptions and their stack frames, then delegates to Android's original exception handler.
+- Records startup metadata, forwarding listener registration, protected-forward download stages, coordinator failures, anti-disappearing failures and Telegram keep-alive failures.
+- Avoids storing message bodies, chat titles, file contents, credentials or raw message IDs in the persistent diagnostic event details.
+- Adds an Export diagnostics log action in Morphe Settings using Android's document picker. The user explicitly chooses where to save the text log.
+
+The diagnostics subsystem is additive; it does not change Telegram's native forwarding, media, timed-media or rule-storage behavior. It does not claim to capture every Android/system logcat line or every patch fingerprint resolution automatically. Fingerprint/DEX compatibility remains covered by the migration verifier and CI; runtime patches must emit structured events through MorpheDiagnostics to be represented in the persistent log.
+
+## Verification status
+
+Source changes and DEX assertions are committed on telegram-13.5.0-migration. CI compilation and static verification must complete before an APK is suitable for device testing. Device-level confirmation still requires a successful download followed by Protected media download completed and native media composer handoff.
