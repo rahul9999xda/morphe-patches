@@ -566,8 +566,14 @@ public final class MorpheProtectedForward {
             default:
                 sent = telegram.sendFile(account, dialog, path, mimeOf(name), text, copy.message);
         }
-        if (sent) HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media queued with native composer");
-        else progress.refused = true;
+        if (sent) {
+            HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media queued with native composer");
+            MorpheDiagnostics.record("protected-forward", "media-composer-handoff", "QUEUED",
+                    "kind=" + copy.kind.name().toLowerCase(java.util.Locale.ROOT));
+        } else {
+            progress.refused = true;
+            MorpheDiagnostics.warning("protected-forward", "media-composer-handoff", "Native media composer rejected the prepared file");
+        }
     }
 
     /**
@@ -1200,7 +1206,11 @@ public final class MorpheProtectedForward {
                 findExactMethod(loader.getClass(), "a0", false,
                         Class.forName("org.telegram.tgnet.TLRPC$Document"), Object.class,
                         int.class, int.class).invoke(loader, document, message, 3, 0);
-                return true;
+                boolean active = loading(message);
+                boolean complete = telegram.file(message) != null;
+                MorpheDiagnostics.record("protected-forward", "download-request", active || complete ? "ACCEPTED" : "NOT-REGISTERED",
+                        "media=document; nativeCacheMode=3; active=" + active + "; complete=" + complete);
+                return active || complete;
             }
             Object photo = field(media, "photo");
             Object size = selectedPhotoSize(photo);
