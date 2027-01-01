@@ -241,3 +241,25 @@ A second independent issue is now guarded: `held()` dispatched a new asynchronou
 Finally, the `download-inactive` warning is now emitted only after the full idle threshold, not on the first inactive poll. This avoids labelling a brief FileLoader key removal as a definitive failure while the file is still being finalized.
 
 The runtime verifier now checks parent-token correlation, the absence of the invalid `Q` account lookup, duplicate-batch suppression, and delayed inactive reporting. The APK verifier additionally checks the `o0` field and its constructor assignment in both supplied variants. A successful CI build verifies compilation and static mappings; device success still requires the native error reason to be captured (when a native error occurs), or a completed file and composer handoff without duplicate dispatch/restart loops.
+
+
+## File-reference-expired callback integration — 2027-01-02
+
+The latest device trace continues to show accepted photo requests becoming inactive after a short interval, followed by repeated retries. The protected download still does not reach a complete file. The supplied APKs and backsmali were inspected directly rather than assuming that the ordinary `TL_error` callback represented every failure path.
+
+Both Telegram 13.5.0 variants have a separate FileLoadOperation callback:
+- Android: `a94.p(z84): void`.
+- Web: `b94.p(a94): void`.
+
+This is not a speculative method-name match. The disassembly shows the callback is reached from Telegram's CDN file-reference-expiry handling. It terminates the current operation and dispatches the FileRefController notification using the operation's `o0` parent token. Since protected forwarding intentionally supplies a private parent token to isolate its transfer from UI cancellation, Telegram's normal message-object observer is not attached to that token. The native refresh notification therefore cannot refresh the original protected message by itself.
+
+The migration patch now hooks the exact Android and Web `p(request)V` descriptors. The runtime resolves the operation's `o0` token by identity, retrieves the original source message and account retained when the token was created, and schedules Telegram's existing `Reference.refresh` request on a separate executor. The active download worker waits for that refresh result; it does not restart against the stale file reference while refresh is pending. After a successful refresh, the worker releases the old native in-flight lease and starts the same native FileLoader photo/document request again. A failed refresh terminates that media attempt with an explicit diagnostic instead of consuming the generic restart budget against an unchanged reference.
+
+New diagnostics:
+- `download-file-reference-expired=REFRESH_QUEUED/JOINED`
+- `download-reference-refresh=REFRESHED/FAILED`
+- `download-retry` with `reason=refreshed-file-reference`
+
+The APK verifier now checks the exact `p(request)V` callback in both supplied variants, and the runtime verifier checks parent/message/account correlation and the refresh-before-retry ordering.
+
+This repair specifically closes the missing native file-reference-expiry path. CI compilation and a new device log are still needed to prove that Telegram's server returns a fresh reference for the affected media and that the subsequent native download completes. No device-level success is claimed until the log shows `download-reference-refresh=REFRESHED` followed by `download-complete` and `media-composer-handoff`.

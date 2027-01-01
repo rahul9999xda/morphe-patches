@@ -72,6 +72,8 @@ for app,p in profiles.items():
 
  file_operation=(classes/(p["file_operation"] + ".smali")).read_text()
  assert ".method public final n(" + p["file_request"] + "Lorg/telegram/tgnet/TLRPC$TL_error;)Z" in file_operation
+ # Telegram's separate file-reference-expired callback is p(request)V in both APKs.
+ assert ".method public final p(" + p["file_request"] + ")V" in file_operation
  # Both Telegram 13.5.0 variants retain FileLoader's exact parent token in FileLoadOperation.o0.
  assert ".field public o0:Ljava/lang/Object;" in file_operation
  assert f"iput-object p2, p0, L{p['file_operation']};->o0:Ljava/lang/Object;" in file_operation
@@ -140,6 +142,10 @@ assert 'return active || complete;' in runtime
 assert 'shouldPreserveProtectedDownload(Object loader, String fileName)' in runtime
 assert 'PROTECTED_FILE_DOWNLOADS' in runtime
 assert 'public static void recordFileLoaderFailure(Object operation, Object error)' in runtime
+assert 'public static void recordFileReferenceExpired(Object operation)' in runtime
+assert 'DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate)' in runtime
+assert 'Reference.refresh(account, java.util.Collections.singletonList(message))' in runtime
+assert 'recordFileReferenceExpired(Ljava/lang/Object;)V' in (repo_root / "patches/src/main/kotlin/app/template/patches/telegram/content/TelegramBypassChannelRestrictionsPatch.kt").read_text()
 assert 'field(operation, "o0")' in runtime
 assert 'DOWNLOAD_PARENT_KEYS.get(parent)' in runtime
 assert 'field(operation, "Q")' not in runtime

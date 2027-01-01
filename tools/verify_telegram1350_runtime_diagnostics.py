@@ -70,6 +70,15 @@ assert 'field(operation, "Q")' not in protected
 assert "IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS" in protected
 assert "DOWNLOAD_PARENT_KEYS.put(parent, mediaKey)" in protected
 assert "DOWNLOAD_PARENT_KEYS.remove(parent)" in protected
+assert "DOWNLOAD_PARENT_MESSAGES.put(parent, message)" in protected
+assert "DOWNLOAD_PARENT_ACCOUNTS.put(parent, Integer.valueOf(account(message)))" in protected
+assert "recordFileReferenceExpired(Object operation)" in protected
+assert "DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate)" in protected
+assert "Reference.refresh(account, java.util.Collections.singletonList(message))" in protected
+assert '"download-file-reference-expired"' in protected
+assert '"reason=file-reference-expired"' in protected
+assert "referenceRefresh.isDone()" in protected
+assert "never retry with the old reference" in protected
 # Repeated SendMessagesHelper hook entries for the same account/destination/message batch
 # must not start multiple sendAll workers and multiple native downloads.
 assert "ConcurrentHashMap<String, Boolean> ACTIVE_FORWARD_BATCHES" in protected

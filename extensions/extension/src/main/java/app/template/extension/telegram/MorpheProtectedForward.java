@@ -208,6 +208,13 @@ public final class MorpheProtectedForward {
         return thread;
     });
 
+    /** Refresh work must not block Telegram's FileLoader callback or the forwarding worker. */
+    private static final Executor referenceRefreshWork = Executors.newCachedThreadPool(task -> {
+        Thread thread = new Thread(task, "Morphe File Reference Refresh");
+        thread.setDaemon(true);
+        return thread;
+    });
+
     /**
      * FileLoader associates cancellation with its parent object. A Telegram cell can cancel the
      * MessageObject's own preview request while this worker is downloading the same protected media.
@@ -235,6 +242,9 @@ public final class MorpheProtectedForward {
 
     /** Reverse lookup of FileLoadOperation.o0 (the exact parent token supplied to FileLoader). */
     private static final IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS = new IdentityHashMap<>();
+    private static final IdentityHashMap<Object, Object> DOWNLOAD_PARENT_MESSAGES = new IdentityHashMap<>();
+    private static final IdentityHashMap<Object, Integer> DOWNLOAD_PARENT_ACCOUNTS = new IdentityHashMap<>();
+    private static final ConcurrentHashMap<String, FutureTask<Boolean>> DOWNLOAD_REFERENCE_REFRESHES = new ConcurrentHashMap<>();
 
     /** Prevent repeated native forward-hook entries from dispatching the same protected batch twice. */
     private static final ConcurrentHashMap<String, Boolean> ACTIVE_FORWARD_BATCHES = new ConcurrentHashMap<>();
@@ -264,6 +274,42 @@ public final class MorpheProtectedForward {
                     "reason=" + nativeReason + "; parentMatched=true");
         } catch (Throwable ignored) {
             // A diagnostics callback must never interfere with Telegram's native FileLoader error path.
+        }
+    }
+
+    /**
+     * Telegram's FileLoadOperation.p() is the dedicated file-reference-expired callback. The
+     * normal notification is addressed to o0; our isolated parent has no Telegram UI observer.
+     * Refresh the original message explicitly and make the download worker wait before retrying.
+     */
+    public static void recordFileReferenceExpired(Object operation) {
+        try {
+            Object parent = field(operation, "o0");
+            if (parent == null) return;
+            String key;
+            Object message;
+            int account;
+            synchronized (DOWNLOAD_PARENTS) {
+                key = DOWNLOAD_PARENT_KEYS.get(parent);
+                message = DOWNLOAD_PARENT_MESSAGES.get(parent);
+                Integer storedAccount = DOWNLOAD_PARENT_ACCOUNTS.get(parent);
+                account = storedAccount == null ? 0 : storedAccount.intValue();
+            }
+            if (key == null || message == null ||
+                    (!MEDIA_DOWNLOADS.containsKey(key) && !NATIVE_DOWNLOADS.containsKey(key))) return;
+            FutureTask<Boolean> candidate = new FutureTask<>(() ->
+                    Reference.refresh(account, java.util.Collections.singletonList(message)));
+            FutureTask<Boolean> existing = DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate);
+            if (existing == null) {
+                MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "REFRESH_QUEUED",
+                        "media=" + (field(field(owner(message), "media"), "photo") != null ? "photo" : "document"));
+                referenceRefreshWork.execute(candidate);
+            } else {
+                MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "REFRESH_JOINED",
+                        "sharedRefresh=true");
+            }
+        } catch (Throwable failure) {
+            MorpheDiagnostics.failure("protected-forward", "download-file-reference-expired", failure);
         }
     }
 
@@ -363,6 +409,8 @@ public final class MorpheProtectedForward {
                 DOWNLOAD_PARENTS.put(ownerKey, parent);
             }
             DOWNLOAD_PARENT_KEYS.put(parent, mediaKey);
+            DOWNLOAD_PARENT_MESSAGES.put(parent, message);
+            DOWNLOAD_PARENT_ACCOUNTS.put(parent, Integer.valueOf(account(message)));
             return parent;
         }
     }
@@ -372,7 +420,11 @@ public final class MorpheProtectedForward {
         if (ownerKey == null) ownerKey = message;
         synchronized (DOWNLOAD_PARENTS) {
             Object parent = DOWNLOAD_PARENTS.remove(ownerKey);
-            if (parent != null) DOWNLOAD_PARENT_KEYS.remove(parent);
+            if (parent != null) {
+                DOWNLOAD_PARENT_KEYS.remove(parent);
+                DOWNLOAD_PARENT_MESSAGES.remove(parent);
+                DOWNLOAD_PARENT_ACCOUNTS.remove(parent);
+            }
         }
     }
 
@@ -851,6 +903,7 @@ public final class MorpheProtectedForward {
                                 + "; activePolls=" + activePolls + "; inactivePolls=" + inactivePolls
                                 + "; retries=" + restarts);
                 DOWNLOAD_FAILURES.remove(failureKey);
+                DOWNLOAD_REFERENCE_REFRESHES.remove(failureKey);
                 releaseDownloadParent(message);
                 return file;
             }
@@ -867,6 +920,39 @@ public final class MorpheProtectedForward {
                 idle = 0;
             } else {
                 inactivePolls++;
+                FutureTask<Boolean> referenceRefresh = DOWNLOAD_REFERENCE_REFRESHES.get(failureKey);
+                if (referenceRefresh != null) {
+                    if (!referenceRefresh.isDone()) {
+                        // The stale native operation has ended; never retry with its old reference.
+                        Thread.sleep(pollMs);
+                        continue;
+                    }
+                    boolean refreshed = false;
+                    try {
+                        refreshed = referenceRefresh.get();
+                    } catch (ExecutionException refreshFailure) {
+                        MorpheDiagnostics.failure("protected-forward", "download-reference-refresh", refreshFailure.getCause());
+                    }
+                    DOWNLOAD_REFERENCE_REFRESHES.remove(failureKey, referenceRefresh);
+                    MorpheDiagnostics.record("protected-forward", "download-reference-refresh",
+                            refreshed ? "REFRESHED" : "FAILED", "reason=file-reference-expired");
+                    if (!refreshed) {
+                        progress.loadFailed = true;
+                        break;
+                    }
+                    releaseProtectedFile(message, failureKey);
+                    NATIVE_DOWNLOADS.remove(failureKey);
+                    idle = 0;
+                    wasActive = false;
+                    requestWasActive = false;
+                    boolean restarted = telegram.load(message);
+                    MorpheDiagnostics.record("protected-forward", "download-retry",
+                            restarted ? "RESTARTED" : "REJECTED",
+                            "reason=refreshed-file-reference; retry=" + restarts);
+                    if (restarted) continue;
+                    progress.loadFailed = true;
+                    break;
+                }
                 String nativeFailure = DOWNLOAD_FAILURES.remove(failureKey);
                 if (nativeFailure != null) {
                     MorpheDiagnostics.warning("protected-forward", "download-native-failure",
@@ -918,6 +1004,8 @@ public final class MorpheProtectedForward {
             try {
                 Thread.sleep(pollMs);
             } catch (InterruptedException interrupted) {
+                FutureTask<Boolean> pendingRefresh = DOWNLOAD_REFERENCE_REFRESHES.remove(failureKey);
+                if (pendingRefresh != null) pendingRefresh.cancel(false);
                 NATIVE_DOWNLOADS.remove(failureKey);
                 releaseProtectedFile(message, failureKey);
                 releaseDownloadParent(message);
@@ -926,6 +1014,8 @@ public final class MorpheProtectedForward {
         }
         progress.loadFailed = true;
         DOWNLOAD_FAILURES.remove(failureKey);
+        FutureTask<Boolean> pendingRefresh = DOWNLOAD_REFERENCE_REFRESHES.remove(failureKey);
+        if (pendingRefresh != null) pendingRefresh.cancel(false);
         NATIVE_DOWNLOADS.remove(failureKey);
         releaseProtectedFile(message, failureKey);
         boolean activeAtTimeout = telegram.loading(message);

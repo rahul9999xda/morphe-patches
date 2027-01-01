@@ -707,6 +707,14 @@ val TelegramWebFileLoadOperationErrorFingerprint = Fingerprint(
     definingClass = "Lb94;", name = "n", returnType = "Z",
     parameters = listOf("La94;", "Lorg/telegram/tgnet/TLRPC\$TL_error;"),
 )
+// Telegram's dedicated FileLoadOperation file-reference-expired callback.
+val TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint = Fingerprint(
+    definingClass = "La94;", name = "p", returnType = "V", parameters = listOf("Lz84;"),
+)
+val TelegramWebFileLoadOperationFileReferenceExpiredFingerprint = Fingerprint(
+    definingClass = "Lb94;", name = "p", returnType = "V", parameters = listOf("La94;"),
+)
+
 val TelegramAndroidFileLoaderSelectPhotoSizeFingerprint = Fingerprint(
     definingClass = "Lp94;", name = "y", returnType = "Lorg/telegram/tgnet/TLRPC\$PhotoSize;",
     parameters = listOf("Ljava/util/ArrayList;", "I", "Z", "Lorg/telegram/tgnet/TLRPC\$PhotoSize;", "Z"),
