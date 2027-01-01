@@ -47,6 +47,14 @@ assert 'MorpheDiagnostics.failure("forwarding-runtime", "account-listener-regist
 
 keepalive = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheTelegramKeepAlive.java")
 assert 'MorpheDiagnostics.failure("keep-alive"' in keepalive
+service = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheForwardingKeepAliveService.java")
+assert 'MorpheDiagnostics.record("keep-alive-service", "on-create"' in service
+assert 'MorpheDiagnostics.failure("keep-alive-service", "foreground-start"' in service
+
+settings_entry = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheSettingsEntry.java")
+assert 'MorpheDiagnostics.failure("settings-entry", "row-insert"' in settings_entry
+assert 'MorpheDiagnostics.failure("settings-entry", "icon-bind"' in settings_entry
+assert 'MorpheDiagnostics.failure("settings-entry", "open-activity"' in settings_entry
 
 timed = read("extensions/extension/src/main/java/app/template/extension/telegram/TelegramAntiDisappearingRuntime.java")
 assert 'MorpheDiagnostics.failure("anti-disappearing"' in timed
