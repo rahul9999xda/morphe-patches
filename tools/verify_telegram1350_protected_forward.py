@@ -102,5 +102,9 @@ assert 'findField(applicationLoader, "b")' in runtime
 assert "Protected-forward hook reached" in runtime
 assert 'target = field(location, "f");' in runtime
 assert 'if (target == null) target = field(location, "v");' in runtime
+# Telegram's own ImageLocation photo-download call uses cacheType=0 and priority=0.
+# A non-zero cacheType routes the download to a different cache path from FileLoader.O(message).
+assert 'invoke(loader, location, message, "jpg", 0, 0);' in runtime
+assert 'invoke(loader, location, message, "jpg", 3, 0);' not in runtime
 
-print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings, including FileLoader photo-key parity")
+print("PASS Telegram 13.5.0 protected-forward Android/Web runtime mappings, including native photo cache mode and FileLoader key parity")
