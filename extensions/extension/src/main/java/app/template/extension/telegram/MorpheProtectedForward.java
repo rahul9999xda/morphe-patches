@@ -30,6 +30,9 @@ import java.util.List;
 import java.util.Random;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -212,6 +215,22 @@ public final class MorpheProtectedForward {
      * the protected-forward request. The token is reused across retries and look-ahead starts.
      */
     private static final Map<Object, Object> DOWNLOAD_PARENTS = new IdentityHashMap<>();
+
+    /**
+     * A forwarding rule can target several destinations, and Telegram may invoke the native
+     * forward hook once per destination. Share one physical download per account/cache key;
+     * otherwise independent workers repeatedly restart the same FileLoader operation.
+     */
+    private static final ConcurrentHashMap<String, FutureTask<File>> MEDIA_DOWNLOADS = new ConcurrentHashMap<>();
+
+    private static String mediaDownloadKey(Object message) {
+        String name = loadingFileName(message);
+        if (name == null || name.isEmpty()) {
+            return account(message) + ":message@" + System.identityHashCode(owner(message));
+        }
+        return account(message) + ":" + name;
+    }
+
 
     private static Object downloadParent(Object message) {
         Object key = owner(message);
@@ -613,17 +632,43 @@ public final class MorpheProtectedForward {
      * a download that stopped without the file arriving is started again.
      */
     private static File fetch(Progress progress, Object message) throws InterruptedException {
+        String key = mediaDownloadKey(message);
+        FutureTask<File> candidate = new FutureTask<>(() -> fetchSingle(progress, message));
+        FutureTask<File> task = MEDIA_DOWNLOADS.putIfAbsent(key, candidate);
+        if (task == null) {
+            task = candidate;
+            task.run();
+        } else {
+            MorpheDiagnostics.record("protected-forward", "download-join", "WAITING",
+                    "sharedInFlight=true; media=" + (field(field(owner(message), "media"), "photo") != null ? "photo" : "document"));
+        }
+        try {
+            return task.get();
+        } catch (ExecutionException failure) {
+            Throwable cause = failure.getCause();
+            if (cause instanceof InterruptedException) throw (InterruptedException) cause;
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            throw new IllegalStateException("Protected media download worker failed", cause);
+        } finally {
+            if (task.isDone()) MEDIA_DOWNLOADS.remove(key, task);
+        }
+    }
+
+    private static File fetchSingle(Progress progress, Object message) throws InterruptedException {
         File file = telegram.file(message);
         if (file != null) {
             Log.d(TAG, "Protected media cache hit: complete local file, bytes=" + file.length());
             MorpheDiagnostics.record("protected-forward", "download-cache", "HIT", "bytes=" + file.length());
             return file;
         }
-        boolean started = telegram.load(message);
+        boolean alreadyLoading = telegram.loading(message);
+        boolean started = alreadyLoading || telegram.load(message);
         String mediaKind = field(field(owner(message), "media"), "photo") != null ? "photo" : "document";
-        Log.d(TAG, "Protected media download request: started=" + started + ", mediaKind=" + mediaKind);
-        MorpheDiagnostics.record("protected-forward", "download-start", started ? "STARTED" : "REJECTED",
-                "media=" + mediaKind + "; nativeCacheMode=3");
+        Log.d(TAG, "Protected media download request: started=" + started + ", alreadyLoading=" + alreadyLoading
+                + ", mediaKind=" + mediaKind);
+        MorpheDiagnostics.record("protected-forward", "download-start",
+                alreadyLoading ? "ALREADY_ACTIVE" : (started ? "STARTED" : "REJECTED"),
+                "media=" + mediaKind + "; nativeCacheMode=3; skippedDuplicateStart=" + alreadyLoading);
         if (!started) {
             progress.nothingToLoad = true;
             return null;
@@ -1747,15 +1792,9 @@ public final class MorpheProtectedForward {
     }
 
     private static Method findImageLocation(Class<?> type, Class<?> size, Class<?> photo) throws Exception {
-        for (Method method : type.getDeclaredMethods()) {
-            Class<?>[] p = method.getParameterTypes();
-            if (method.getName().equals("i") && Modifier.isStatic(method.getModifiers()) &&
-                    p.length == 2 && p[0].isAssignableFrom(size) && p[1].isAssignableFrom(photo)) {
-                method.setAccessible(true);
-                return method;
-            }
-        }
-        throw new NoSuchMethodException("ImageLocation.getForPhoto");
+        // Resolve the native getForPhoto(PhotoSize, Photo) overload exactly. A broad
+        // assignability match can select a different overload after Telegram obfuscation.
+        return findExactMethod(type, "i", true, size, photo);
     }
 
     private static boolean invokeBoolean(Object receiver, String name, String value) throws Exception {
