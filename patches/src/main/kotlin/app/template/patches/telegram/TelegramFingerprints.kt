@@ -626,6 +626,12 @@ val TelegramWebMessagesControllerGetChatDirectFingerprint = Fingerprint(
     definingClass = "Lra7;", name = "O0", returnType = "Lkjb;",
     parameters = listOf("Ljava/lang/Long;"),
 )
+val TelegramAndroidMessagesControllerGetUserFullFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "c2", returnType = "Llnc;", parameters = listOf("J"),
+)
+val TelegramWebMessagesControllerGetUserFullFingerprint = Fingerprint(
+    definingClass = "Lra7;", name = "c2", returnType = "Ljoc;", parameters = listOf("J"),
+)
 val TelegramAndroidMessagesControllerProcessUpdatesFingerprint = Fingerprint(
     definingClass = "Lra7;", name = "f4", returnType = "V", parameters = listOf("Lymc;", "Z"),
 )
