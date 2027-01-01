@@ -681,7 +681,12 @@ public final class MorpheProtectedForward {
                             "media=" + mediaKind + "; retry=" + restarts + "; activeBeforeRetry=false");
                 }
             }
-            Thread.sleep(pollMs);
+            try {
+                Thread.sleep(pollMs);
+            } catch (InterruptedException interrupted) {
+                releaseDownloadParent(message);
+                throw interrupted;
+            }
         }
         progress.loadFailed = true;
         boolean activeAtTimeout = telegram.loading(message);
