@@ -67,6 +67,7 @@ public final class MorpheSettingsActivity extends Activity {
     private Switch showSenderSwitch;
     private static final int REQUEST_EXPORT_RULES = 73151;
     private static final int REQUEST_IMPORT_RULES = 73152;
+    private static final int REQUEST_EXPORT_DIAGNOSTICS = 73153;
     private Button saveRuleButton;
     private Button cancelEditButton;
     private int colorBackground;
@@ -270,7 +271,11 @@ public final class MorpheSettingsActivity extends Activity {
         LinearLayout.LayoutParams importParams = params(-1, dp(44)); importParams.topMargin = dp(6);
         preferencesCard.addView(importRules, importParams);
         importRules.setOnClickListener(v -> importRules());
-        TextView backupNote = label("Manual export creates a portable JSON backup that can be restored later.", secondary);
+        Button exportDiagnostics = button("Export diagnostics log");
+        LinearLayout.LayoutParams diagnosticsParams = params(-1, dp(44)); diagnosticsParams.topMargin = dp(6);
+        preferencesCard.addView(exportDiagnostics, diagnosticsParams);
+        exportDiagnostics.setOnClickListener(v -> exportDiagnostics());
+        TextView backupNote = label("Manual export creates a portable JSON backup that can be restored later. Diagnostics export includes bounded runtime events and crash stack traces, but not message contents.", secondary);
         backupNote.setTextSize(12);
         LinearLayout.LayoutParams noteParams = params(-1, -2); noteParams.topMargin = dp(6);
         preferencesCard.addView(backupNote, noteParams);
@@ -372,6 +377,19 @@ public final class MorpheSettingsActivity extends Activity {
         } catch (Throwable error) { Toast.makeText(this, "Could not open backup picker: " + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show(); }
     }
 
+    private void exportDiagnostics() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            intent.addCategory(Intent.CATEGORY_OPENABLE);
+            intent.setType("text/plain");
+            intent.putExtra(Intent.EXTRA_TITLE, "morphe-diagnostics.txt");
+            startActivityForResult(intent, REQUEST_EXPORT_DIAGNOSTICS);
+        } catch (Throwable error) {
+            MorpheDiagnostics.failure("settings", "open-diagnostics-export", error);
+            Toast.makeText(this, "Could not open diagnostics export: " + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
+    }
+
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
@@ -384,6 +402,12 @@ public final class MorpheSettingsActivity extends Activity {
                     out.write(json.getBytes(StandardCharsets.UTF_8)); out.flush();
                 }
                 Toast.makeText(this, "All rules exported", Toast.LENGTH_SHORT).show();
+            } else if (requestCode == REQUEST_EXPORT_DIAGNOSTICS) {
+                try (OutputStream out = getContentResolver().openOutputStream(uri, "w")) {
+                    if (out == null) throw new java.io.IOException("Unable to open diagnostics destination");
+                    MorpheDiagnostics.copyTo(out);
+                }
+                Toast.makeText(this, "Diagnostics exported", Toast.LENGTH_SHORT).show();
             } else if (requestCode == REQUEST_IMPORT_RULES) {
                 String json;
                 try (InputStream in = getContentResolver().openInputStream(uri); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
@@ -406,7 +430,10 @@ public final class MorpheSettingsActivity extends Activity {
                             } catch (Throwable error) { Toast.makeText(this, "Restore failed; current rules were preserved. " + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show(); }
                         }).show();
             }
-        } catch (Throwable error) { Toast.makeText(this, "Backup operation failed; existing rules were preserved. " + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show(); }
+        } catch (Throwable error) {
+            MorpheDiagnostics.failure("settings", "backup-or-diagnostics-export", error);
+            Toast.makeText(this, "Backup operation failed; existing rules were preserved. " + error.getClass().getSimpleName(), Toast.LENGTH_LONG).show();
+        }
     }
 
     private void showChatPicker(final boolean sources) {
