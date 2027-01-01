@@ -46,6 +46,17 @@ for app, profile in profiles.items():
     assert "->B5()Z" in viewer_open
     assert "->r1:Ljava/lang/Runnable;" in viewer_open
 
+    chat_path = classes2 / ("or1.smali" if app == "android" else "pr1.smali")
+    timer_open_signature = "Qb(Lg27;Z)Lhj1;" if app == "android" else "Pb(Lh27;Z)Ljj1;"
+    view_once_signature = "Pb(Lg27;)Lfc2;" if app == "android" else "Ob(Lh27;)Lgc2;"
+    timer_open = method(chat_path, timer_open_signature)
+    assert "->destroyTime:I" in timer_open and "->ttl:I" in timer_open
+    assert "Lra7;->D3(" in timer_open
+    view_once = method(chat_path, view_once_signature)
+    assert f"L{profile['message']};->I0:Z" in view_once
+    assert "Lra7;->T(IJ)J" in view_once
+    assert f"L{profile['message']};->x4()Z" in view_once
+
     expiry_path = classes / "m97.smali"
     expiry = method(expiry_path, "run()V")
     assert f"SecretMediaViewer;->j0:L{profile['message']};" in expiry
@@ -90,6 +101,6 @@ for app, profile in profiles.items():
     first_v22 = next(i for i, line in enumerate(worker.splitlines()) if re.search(r"\bv22\b", line))
     assert register_count == 24
     assert "const/16 v22, 0x1" in worker.splitlines()[first_v22]
-    print(f"PASS {app}: viewer-open tracking target, active-viewer expiry branch, E3 read path, UI teardown, scoped storage cleanup")
+    print(f"PASS {app}: timer-start suppression, view-once expiry suppression, viewer-open tracking, active-viewer expiry, E3 read path, UI teardown, scoped storage cleanup")
 
 print("PASS Telegram 13.5.0 timed-media retention Android/Web DEX mappings")
