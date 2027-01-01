@@ -20,10 +20,10 @@ assert "diagnostics.2.log" in diagnostics and "diagnostics.1.log" in diagnostics
 application = read("extensions/extension/src/main/java/app/template/extension/extension/SignatureHookApp.java")
 assert 'MorpheDiagnostics.install(this, "application")' in application
 assert 'MorpheDiagnostics.failure("signature-hook", "package-manager-spoof", e)' in application
+protected = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheProtectedForward.java")
 assert 'MorpheDiagnostics.record(family, "hook-status", "OK", detail)' in protected
 assert 'MorpheDiagnostics.failure(family, detail, error)' in protected
 
-protected = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheProtectedForward.java")
 for event in (
     '"hook-entry"',
     '"batch-classification"',
