@@ -135,3 +135,34 @@ The diagnostics subsystem is additive; it does not change Telegram's native forw
 Source changes and DEX assertions are committed on telegram-13.5.0-migration. CI compilation and static verification must complete before an APK is suitable for device testing. Device-level confirmation still requires a successful download followed by Protected media download completed and native media composer handoff.
 
 Main-branch comparison: the current main-branch protected-forward source is the Telegram 13.4.6 baseline and uses its older FileLoader.X photo-loading path with 0,0. That source is useful for preserving established forwarding behavior, but its obfuscated loader method and arguments are not the Telegram 13.5.0 contract. The 13.5.0 Android/Web APKs both use Y/a0 and pass 3,0. The migration preserves the main-branch workflow semantics while adapting version-specific loader calls to the actual 13.5.0 DEX.
+
+
+## Device diagnosis and isolated FileLoader parent repair — 2027-01-01
+
+The latest exported morphe-diagnostics.txt (Telegram Web 13.5.0, API 37) records this sequence:
+
+- The protected-forward hook and rule match succeed.
+- The photo request starts and FileLoader reports the exact request as active.
+- Within roughly 0.5–1.0 seconds, the in-flight key disappears while no complete file is visible.
+- The worker restarts the request repeatedly; other protected messages can start their own workers at the same time.
+- No photo download-complete or media-composer-handoff event is recorded.
+- Text-only protected messages do reach the native rich-text composer, isolating this failure to the photo download lifecycle.
+
+This is not evidence that the native 3,0 cache/priority arguments are wrong. The exact Android and Web 13.5.0 DEX call sites remain the source of truth for those arguments.
+
+### New source-level repair
+
+FileLoader.Y(...) and FileLoader.a0(...) accept a generic Object parentObject. The runtime previously passed Telegram's original MessageObject as that parent. Telegram UI cells and previews can independently cancel FileLoader work associated with the same message parent when their view lifecycle changes. That is consistent with a request that briefly becomes active and then disappears before a complete cache file is visible.
+
+The download path now assigns each source message a stable, private parent token:
+- The token is separate from Telegram's UI MessageObject.
+- It is reused across retries and look-ahead requests for the same message.
+- Both native photo and document FileLoader calls use that token as their parent object.
+- A completed, rejected or expired request releases its token from the identity map.
+- Telegram's normal UI cancellation for its own MessageObject no longer targets the protected-forward request's private token.
+
+This preserves the exact 13.5.0 native overloads and 3,0 arguments. It does not alter the message's media object, selected PhotoSize, file naming, cache path, composer parameters, album grouping, rich-text entities or server-side by-reference path.
+
+### Validation boundary
+
+The source and static diagnostics verifier were updated on the migration branch. A successful build is still required before device testing, and the parent-token change is a concrete source repair based on the observed cancellation lifecycle—not yet a device-confirmed fix. The next device log should show a sustained download or completed file, then download-complete, then media-composer-handoff. If FileLoader still removes the request, the next diagnostic pass must inspect the native FileLoader cancellation/error callback and cache file state rather than increase the retry count.
