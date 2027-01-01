@@ -55,6 +55,16 @@ public final class TelegramAntiDisappearingRuntime {
         return retainReceivedTimedMedia1350(messageObject, "read-content");
     }
 
+    /** Prevents Telegram from starting the timed-media destroy timer or sending its opened mark. */
+    public static boolean shouldSuppressTimedMediaOpen1350(Object messageObject) {
+        return retainReceivedTimedMedia1350(messageObject, "timer-open");
+    }
+
+    /** Prevents the separate view-once path from setting forceExpired and queuing deletion. */
+    public static boolean shouldSuppressViewOnceExpiry1350(Object messageObject) {
+        return retainReceivedTimedMedia1350(messageObject, "view-once-expiry");
+    }
+
     private static boolean retainReceivedTimedMedia1350(Object messageObject, String source) {
         if (messageObject == null) return false;
         try {
@@ -72,17 +82,32 @@ public final class TelegramAntiDisappearingRuntime {
 
             // g6 is Telegram 13.5.0's MessageObject timed/view-once classifier. It explicitly
             // excludes paid media and the MAX_VALUE no-expiry sentinel.
-            boolean telegramTimed = invokeStaticBoolean(messageObject.getClass(), "g6", message);
-            boolean mediaTtl = hasMediaOwnedTtl(message);
-            long messageTtl = readLong(message, "ttl");
-            boolean secretViewOnce = message.getClass().getName().endsWith("$TL_message_secret")
-                    && messageTtl > 0L && messageTtl <= 60L && telegramTimed;
-            if ((!mediaTtl && !secretViewOnce) || !telegramTimed) return false;
-
             long dialogId = invokeStaticLong(messageObject.getClass(), "E0", message);
             long messageId = readLong(message, "id");
             if (dialogId == 0L || messageId == 0L) {
                 android.util.Log.w(TAG, "Timed-media retention has no stable dialog/message IDs; preserving stock behavior");
+                return false;
+            }
+            // Keep secret chats stock. Their encrypted-media lifecycle is separate from ordinary
+            // cloud-chat TTL and view-once messages.
+            if ((int) dialogId == 0) {
+                android.util.Log.d(TAG, "Timed-media retention skipped secret chat; dialog=" + dialogId);
+                return false;
+            }
+
+            boolean telegramTimed = invokeStaticBoolean(messageObject.getClass(), "g6", message);
+            boolean mediaTtl = hasMediaOwnedTtl(message);
+            long messageTtl = readLong(message, "ttl");
+            // Telegram's view-once path uses Integer.MAX_VALUE as a sentinel and is intentionally
+            // excluded by g6(). The actual open handler identifies it through MessageObject.x4().
+            boolean viewOnceSentinel = messageTtl == Integer.MAX_VALUE &&
+                    invokeInstanceBooleanNoArg(messageObject, "x4");
+            boolean secretViewOnce = message.getClass().getName().endsWith("$TL_message_secret")
+                    && messageTtl > 0L && messageTtl <= 60L && telegramTimed;
+            boolean eligible = (mediaTtl && telegramTimed) || viewOnceSentinel || secretViewOnce;
+            if (!eligible) {
+                android.util.Log.d(TAG, "Timed-media retention not eligible; mediaTtl=" + mediaTtl +
+                        ", classifier=" + telegramTimed + ", messageTtl=" + messageTtl);
                 return false;
             }
             rememberRetainedTimedMedia(dialogId, messageId, messageObject.getClass().getClassLoader());
@@ -209,6 +234,19 @@ public final class TelegramAntiDisappearingRuntime {
         }
         Object result = method.invoke(null, argument);
         return result instanceof Number ? ((Number) result).longValue() : 0L;
+    }
+
+    private static boolean invokeInstanceBooleanNoArg(Object owner, String name) throws Exception {
+        for (Class<?> current = owner.getClass(); current != null && current != Object.class;
+             current = current.getSuperclass()) {
+            for (Method method : current.getDeclaredMethods()) {
+                if (!method.getName().equals(name) || method.getParameterTypes().length != 0 ||
+                        method.getReturnType() != boolean.class || Modifier.isStatic(method.getModifiers())) continue;
+                method.setAccessible(true);
+                return Boolean.TRUE.equals(method.invoke(owner));
+            }
+        }
+        throw new NoSuchMethodException(owner.getClass().getName() + "." + name + "()Z");
     }
 
     private static Method findSingleArgumentMethod(Class<?> owner, String name, Class<?> argumentType) {
