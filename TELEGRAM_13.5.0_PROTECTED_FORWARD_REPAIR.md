@@ -133,3 +133,5 @@ The diagnostics subsystem is additive; it does not change Telegram's native forw
 ## Verification status
 
 Source changes and DEX assertions are committed on telegram-13.5.0-migration. CI compilation and static verification must complete before an APK is suitable for device testing. Device-level confirmation still requires a successful download followed by Protected media download completed and native media composer handoff.
+
+Main-branch comparison: the current main-branch protected-forward source is the Telegram 13.4.6 baseline and uses its older FileLoader.X photo-loading path with 0,0. That source is useful for preserving established forwarding behavior, but its obfuscated loader method and arguments are not the Telegram 13.5.0 contract. The 13.5.0 Android/Web APKs both use Y/a0 and pass 3,0. The migration preserves the main-branch workflow semantics while adapting version-specific loader calls to the actual 13.5.0 DEX.
