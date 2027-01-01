@@ -639,6 +639,7 @@ public final class MorpheProtectedForward {
         int activePolls = 0;
         int inactivePolls = 0;
         boolean wasActive = false;
+        boolean restartLimitReached = false;
         while (true) {
             file = telegram.file(message);
             if (file != null) {
@@ -670,7 +671,10 @@ public final class MorpheProtectedForward {
                 }
                 wasActive = false;
                 if (++idle >= IDLE_POLLS) {
-                    if (restarts++ >= MAX_RESTARTS) break;
+                    if (restarts++ >= MAX_RESTARTS) {
+                        restartLimitReached = true;
+                        break;
+                    }
                     idle = 0;
                     boolean restarted = telegram.load(message);
                     MorpheDiagnostics.record("protected-forward", "download-retry", restarted ? "RESTARTED" : "REJECTED",
@@ -682,10 +686,12 @@ public final class MorpheProtectedForward {
         progress.loadFailed = true;
         boolean activeAtTimeout = telegram.loading(message);
         releaseDownloadParent(message);
-        MorpheDiagnostics.warning("protected-forward", "download-timeout",
-                "media=" + mediaKind + "; timeoutMs=" + waitMs
+        MorpheDiagnostics.warning("protected-forward",
+                restartLimitReached ? "download-restart-limit" : "download-timeout",
+                "media=" + mediaKind + "; reason=" + (restartLimitReached ? "max-restarts" : "elapsed-time")
+                        + "; timeoutMs=" + waitMs
                         + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
-                        + "; activeAtTimeout=" + activeAtTimeout + "; activePolls=" + activePolls
+                        + "; activeAtExit=" + activeAtTimeout + "; activePolls=" + activePolls
                         + "; inactivePolls=" + inactivePolls + "; retries=" + restarts
                         + "; completeFile=false");
         return null;
