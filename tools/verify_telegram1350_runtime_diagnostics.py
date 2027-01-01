@@ -37,8 +37,11 @@ for event in (
     '"media-composer-handoff"',
 ):
     assert event in protected, f"Missing protected-forward diagnostic event {event}"
-assert 'invoke(loader, location, message, "jpg", 3, 0);' in protected
-assert 'invoke(loader, document, message, 3, 0);' in protected
+assert 'invoke(loader, location, downloadParent(message), "jpg", 3, 0);' in protected
+assert 'invoke(loader, document, downloadParent(message), 3, 0);' in protected
+assert "private static final Map<Object, Object> DOWNLOAD_PARENTS" in protected
+assert "private static Object downloadParent(Object message)" in protected
+assert "private static void releaseDownloadParent(Object message)" in protected
 
 forwarding = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheForwardingRuntime.java")
 assert 'MorpheDiagnostics.record("forwarding-runtime", "install-request"' in forwarding
