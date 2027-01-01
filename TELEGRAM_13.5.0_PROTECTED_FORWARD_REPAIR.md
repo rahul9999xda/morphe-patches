@@ -171,3 +171,28 @@ The source and static diagnostics verifier were updated on the migration branch.
 ### Retry-limit reporting correction
 
 The same diagnostic log reports `timeoutMs=7200000` but exits after about 63 seconds. Inspection of the worker shows that the exit is caused by the 20-restart safety limit, not the two-hour elapsed-time deadline. The worker now emits a distinct `download-restart-limit` event with `reason=max-restarts`; `download-timeout` is reserved for the actual elapsed-time deadline. This does not itself repair the transfer, but prevents a misleading timeout diagnosis and makes the next device log more actionable.
+
+
+## Follow-up diagnosis — duplicate download workers and active-request restart — 2027-01-01
+
+The newest `morphe-diagnostics.txt` was captured on Telegram Web 13.5.0 / API 37. It shows that the isolated-parent change did not stop the early FileLoader in-flight removal. That hypothesis is therefore not confirmed and must not be treated as the final root cause.
+
+The new trace also exposes a second concrete defect in the forwarding orchestration:
+- The same protected message is intercepted more than once while a rule has multiple destinations.
+- Multiple `Morphe Protected Forward` workers operate on the same photo/cache key at the same time; one worker was still polling for about 90 seconds while another had its own retry cycle.
+- The `startEarly()` look-ahead path starts a download, but `fetch()` previously called `telegram.load(message)` unconditionally when the message reached its turn—even if that same FileLoader key was already active.
+- The result was redundant native load requests, overlapping retry loops and ambiguous ownership of a single cache transfer.
+
+### Unified orchestration repair
+
+The migration branch now:
+1. Uses a per-account, per-FileLoader-cache-key `FutureTask<File>` single-flight registry. Concurrent forwards to multiple destinations share one physical download and the resulting file, while each destination still runs its own send operation.
+2. Checks `telegram.loading(message)` before starting a request. A look-ahead request already in progress is awaited rather than started again.
+3. Resolves the `ImageLocation.getForPhoto(PhotoSize, Photo)` method by its exact parameter signature rather than first-match assignability.
+4. Emits `download-join` and `ALREADY_ACTIVE` diagnostics, so the next trace can prove that duplicate starts have been removed.
+
+The existing native Telegram 13.5.0 FileLoader overloads and `3,0` arguments, file-completeness validation, retry limits, and media composer path remain in place. This change does not alter protected-text composition or the native by-reference send path.
+
+### Remaining verification boundary
+
+The latest log does not expose FileLoader's underlying network failure reason; it only shows that its in-flight key disappears before a complete file is visible. The new single-flight and no-duplicate-start changes repair the concurrency/restart defects evidenced by this trace, but a device-confirmed successful photo transfer is still required. If a single isolated request still fails after these changes, the next necessary evidence is Telegram's `fileDidFailToLoad`/FileLoader failure reason and final cache-file state. Do not increase retry counts or claim the media path fixed solely from a source commit.
