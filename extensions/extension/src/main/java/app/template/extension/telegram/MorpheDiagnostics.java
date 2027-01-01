@@ -131,7 +131,7 @@ public final class MorpheDiagnostics {
             for (File file : files) {
                 if (!file.isFile()) continue;
                 found = true;
-                destination.write(("\\n===== " + file.getName() + " =====\\n")
+                destination.write(("\n===== " + file.getName() + " =====\n")
                         .getBytes(StandardCharsets.UTF_8));
                 try (FileInputStream input = new FileInputStream(file)) {
                     int count;
@@ -139,7 +139,7 @@ public final class MorpheDiagnostics {
                 }
             }
         }
-        if (!found) destination.write("No diagnostics have been recorded yet.\\n".getBytes(StandardCharsets.UTF_8));
+        if (!found) destination.write("No diagnostics have been recorded yet.\n".getBytes(StandardCharsets.UTF_8));
         destination.flush();
     }
 
