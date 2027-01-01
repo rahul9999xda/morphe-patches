@@ -1033,26 +1033,25 @@ public final class MorpheProtectedForward {
             // a linked monoforum Chat, so it must not be used as the primary source lookup.
             Object sourceChat = findMethod(controller.getClass(), "O0", 1, false)
                     .invoke(controller, Long.valueOf(chatId));
-            if (sourceChat == null) {
-                Log.d(TAG, "Protected restriction check: source Chat is not cached");
-                return false;
-            }
 
             // BypassContentRestrictions gates q2(Chat) behind isStockQuery(). The caller
             // enters through telegram.restricted(), which sets STOCK_ANSWERS for this check.
             Method noForwards = findMethod(controller.getClass(), "q2", 1, false);
-            boolean sourceRestricted = Boolean.TRUE.equals(noForwards.invoke(controller, sourceChat));
+            boolean sourceRestricted = sourceChat != null &&
+                    Boolean.TRUE.equals(noForwards.invoke(controller, sourceChat));
             if (sourceRestricted) {
                 Log.d(TAG, "Protected restriction check: source Chat is protected");
                 return true;
             }
 
             // Preserve linked-monoforum behavior without substituting it for the source Chat.
+            // Keep this fallback even when O0 has no direct cached Chat entry.
             Object linkedChat = findMethod(controller.getClass(), "y1", 1, false)
                     .invoke(controller, chatId);
             boolean linkedRestricted = linkedChat != null &&
                     Boolean.TRUE.equals(noForwards.invoke(controller, linkedChat));
-            Log.d(TAG, "Protected restriction check: sourceProtected=false, linkedChat=" +
+            Log.d(TAG, "Protected restriction check: sourceChat=" + (sourceChat != null) +
+                    ", sourceProtected=" + sourceRestricted + ", linkedChat=" +
                     (linkedChat != null) + ", linkedProtected=" + linkedRestricted);
             return linkedRestricted;
         } catch (Throwable failure) {
