@@ -196,3 +196,16 @@ The existing native Telegram 13.5.0 FileLoader overloads and `3,0` arguments, fi
 ### Remaining verification boundary
 
 The latest log does not expose FileLoader's underlying network failure reason; it only shows that its in-flight key disappears before a complete file is visible. The new single-flight and no-duplicate-start changes repair the concurrency/restart defects evidenced by this trace, but a device-confirmed successful photo transfer is still required. If a single isolated request still fails after these changes, the next necessary evidence is Telegram's `fileDidFailToLoad`/FileLoader failure reason and final cache-file state. Do not increase retry counts or claim the media path fixed solely from a source commit.
+
+
+## Generated TLRPC subclass resolution correction — 2027-01-01
+
+The latest device export reaches the protected-forward hook but records a concrete exception at `findImageLocation()`:
+
+`java.lang.NoSuchMethodException` from `findExactMethod()`, before the photo FileLoader request is issued. The worker therefore returns `false`, sets `progress.nothingToLoad`, and displays Telegram's “Open it first to download it” feedback. This explains why opening the message does not lead to a protected-forward media handoff: the native photo-location factory was never invoked.
+
+The defect was introduced when the previous repair changed the ImageLocation resolver from broad assignability matching to exact parameter matching, but passed `size.getClass()` and `photo.getClass()`. Telegram's generated TLRPC instances are concrete subclasses (such as `TL_photoSize` and `TL_photo`); the native `ImageLocation.i` method is declared with the base `TLRPC.PhotoSize` and `TLRPC.Photo` parameter types. Exact reflection against the generated subclass types cannot find that base-signature method.
+
+**Concrete correction:** resolve the declared `TLRPC$PhotoSize` and `TLRPC$Photo` classes from the photo object's class loader, validate both runtime objects with `isInstance()`, then resolve `ImageLocation.i(PhotoSize, Photo)` using those declared base types. This retains exact method matching and does not fall back to an ambiguous overload. The runtime verifier now asserts this base-type resolution and rejects the old runtime-subclass lookup.
+
+The current log establishes this reflection-resolution failure. It does not establish whether the subsequent native FileLoader transfer will complete after this correction; that still requires CI compilation and a fresh device test showing `download-complete` and `media-composer-handoff`.
