@@ -1183,7 +1183,7 @@ public final class MorpheProtectedForward {
             if (document != null) {
                 findExactMethod(loader.getClass(), "a0", false,
                         Class.forName("org.telegram.tgnet.TLRPC$Document"), Object.class,
-                        int.class, int.class).invoke(loader, document, message, 0, 0);
+                        int.class, int.class).invoke(loader, document, message, 3, 0);
                 return true;
             }
             Object photo = field(media, "photo");
@@ -1192,7 +1192,7 @@ public final class MorpheProtectedForward {
             Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
             findExactMethod(loader.getClass(), "Y", false, location.getClass(), Object.class,
-                    String.class, int.class, int.class).invoke(loader, location, message, "jpg", 0, 0);
+                    String.class, int.class, int.class).invoke(loader, location, message, "jpg", 3, 0);
             // FileLoader.Y is void: reaching its return only proves reflection succeeded.
             // Confirm that Telegram registered the exact native cache key or already wrote
             // the complete message file before reporting a successful start.
