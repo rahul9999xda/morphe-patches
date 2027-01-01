@@ -223,6 +223,13 @@ public final class MorpheProtectedForward {
      */
     private static final ConcurrentHashMap<String, FutureTask<File>> MEDIA_DOWNLOADS = new ConcurrentHashMap<>();
 
+    /**
+     * Native starts initiated by look-ahead and by the foreground worker must also be single-flight.
+     * MEDIA_DOWNLOADS protects waiters; this lease protects the underlying FileLoader operation.
+     * It is released whenever polling proves that the native operation has gone idle.
+     */
+    private static final ConcurrentHashMap<String, Boolean> NATIVE_DOWNLOADS = new ConcurrentHashMap<>();
+
     /** Reverse lookup of FileLoadOperation.o0 (the exact parent token supplied to FileLoader). */
     private static final IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS = new IdentityHashMap<>();
 
@@ -257,12 +264,42 @@ public final class MorpheProtectedForward {
         }
     }
 
+    /**
+     * A FileLoader cache filename is a location-derived value, not a stable media identity.
+     * Different MessageObject/ImageLocation wrappers for the same Telegram photo can therefore
+     * produce different Java single-flight keys while FileLoader ultimately targets the same media.
+     * Prefer the protocol object's id/access_hash/dc_id; use the native cache name only as fallback.
+     */
     private static String mediaDownloadKey(Object message) {
-        String name = loadingFileName(message);
-        if (name == null || name.isEmpty()) {
-            return account(message) + ":message@" + System.identityHashCode(owner(message));
+        int account = account(message);
+        Object media = field(owner(message), "media");
+        Object document = field(media, "document");
+        Object photo = field(media, "photo");
+        Object identity = document != null ? document : photo;
+        long id = number(field(identity, "id"));
+        if (identity != null && id != 0L) {
+            long accessHash = number(field(identity, "access_hash"));
+            long dcId = number(field(identity, "dc_id"));
+            return account + (document != null ? ":document:" : ":photo:")
+                    + id + ":" + accessHash + ":" + dcId;
         }
-        return account(message) + ":" + name;
+        String name = loadingFileName(message);
+        if (name != null && !name.isEmpty()) return account + ":cache:" + name;
+        Object messageOwner = owner(message);
+        return account + ":message@" + System.identityHashCode(messageOwner == null ? message : messageOwner);
+    }
+
+    /** A privacy-safe label for diagnostics; never logs the underlying Telegram media id. */
+    private static String mediaDownloadIdentitySource(Object message) {
+        Object media = field(owner(message), "media");
+        Object document = field(media, "document");
+        Object photo = field(media, "photo");
+        Object identity = document != null ? document : photo;
+        if (identity != null && number(field(identity, "id")) != 0L) {
+            return document != null ? "document-id" : "photo-id";
+        }
+        String name = loadingFileName(message);
+        return name != null && !name.isEmpty() ? "cache-name" : "message-identity";
     }
 
 
@@ -497,8 +534,7 @@ public final class MorpheProtectedForward {
             if (album != 0 && album == lastAlbum && last.size() < ALBUM_MAX) {
                 last.add(copy);
                 continue;
-            }
-            last = new ArrayList<>();
+            }            last = new ArrayList<>();
             last.add(copy);
             groups.add(last);
             lastAlbum = album;
@@ -757,6 +793,7 @@ public final class MorpheProtectedForward {
         while (true) {
             file = telegram.file(message);
             if (file != null) {
+                NATIVE_DOWNLOADS.remove(failureKey);
                 Log.d(TAG, "Protected media download completed: bytes=" + file.length());
                 MorpheDiagnostics.record("protected-forward", "download-complete", "OK",
                         "bytes=" + file.length() + "; elapsedMs=" + (System.currentTimeMillis() - startedAt)
@@ -779,6 +816,9 @@ public final class MorpheProtectedForward {
                 idle = 0;
             } else {
                 inactivePolls++;
+                // The native operation is no longer registered. Release its lease before any retry,
+                // otherwise look-ahead or a second wrapper can remain stuck behind a dead operation.
+                NATIVE_DOWNLOADS.remove(failureKey);
                 String nativeFailure = DOWNLOAD_FAILURES.remove(failureKey);
                 if (nativeFailure != null) {
                     MorpheDiagnostics.warning("protected-forward", "download-native-failure",
@@ -824,12 +864,14 @@ public final class MorpheProtectedForward {
             try {
                 Thread.sleep(pollMs);
             } catch (InterruptedException interrupted) {
+                NATIVE_DOWNLOADS.remove(failureKey);
                 releaseDownloadParent(message);
                 throw interrupted;
             }
         }
         progress.loadFailed = true;
         DOWNLOAD_FAILURES.remove(failureKey);
+        NATIVE_DOWNLOADS.remove(failureKey);
         boolean activeAtTimeout = telegram.loading(message);
         releaseDownloadParent(message);
         MorpheDiagnostics.warning("protected-forward",
@@ -998,7 +1040,6 @@ public final class MorpheProtectedForward {
             }
             return false;
         }
-
         /** {@link Telegram#sendByReference} with Telegram's classes. */
         static String send(int account, long dialog, List<Object> messages) throws InterruptedException {
             Object request;
@@ -1410,7 +1451,12 @@ public final class MorpheProtectedForward {
     }
 
     public static boolean load(Object message) {
+        String mediaKey = mediaDownloadKey(message);
         try {
+            // Reuse Telegram's existing operation before taking a native-start lease.
+            if (telegram.file(message) != null || telegram.loading(message)) return true;
+            // startEarly() does not create a FutureTask, so it must share this native lease too.
+            if (NATIVE_DOWNLOADS.putIfAbsent(mediaKey, Boolean.TRUE) != null) return true;
             Object messageOwner = owner(message);
             Object media = field(messageOwner, "media");
             Object document = field(media, "document");
@@ -1423,8 +1469,14 @@ public final class MorpheProtectedForward {
                 boolean active = loading(message);
                 boolean complete = telegram.file(message) != null;
                 MorpheDiagnostics.record("protected-forward", "download-request", active || complete ? "ACCEPTED" : "NOT-REGISTERED",
-                        "media=document; nativeCacheMode=3; parent=isolated; active=" + active + "; complete=" + complete);
-                if (!active && !complete) releaseDownloadParent(message);
+                        "media=document; nativeCacheMode=3; parent=isolated; identity=" + mediaDownloadIdentitySource(message)
+                                + "; active=" + active + "; complete=" + complete);
+                if (!active && !complete) {
+                    NATIVE_DOWNLOADS.remove(mediaKey);
+                    releaseDownloadParent(message);
+                } else if (complete) {
+                    NATIVE_DOWNLOADS.remove(mediaKey);
+                }
                 return active || complete;
             }
             Object photo = field(media, "photo");
@@ -1442,10 +1494,17 @@ public final class MorpheProtectedForward {
             boolean complete = telegram.file(message) != null;
             Log.d(TAG, "Protected media download accepted: active=" + active + ", complete=" + complete);
             MorpheDiagnostics.record("protected-forward", "download-request", active || complete ? "ACCEPTED" : "NOT-REGISTERED",
-                    "media=photo; nativeCacheMode=3; parent=isolated; active=" + active + "; complete=" + complete);
-            if (!active && !complete) releaseDownloadParent(message);
+                    "media=photo; nativeCacheMode=3; parent=isolated; identity=" + mediaDownloadIdentitySource(message)
+                            + "; active=" + active + "; complete=" + complete);
+            if (!active && !complete) {
+                NATIVE_DOWNLOADS.remove(mediaKey);
+                releaseDownloadParent(message);
+            } else if (complete) {
+                NATIVE_DOWNLOADS.remove(mediaKey);
+            }
             return active || complete;
         } catch (Throwable failure) {
+            NATIVE_DOWNLOADS.remove(mediaKey);
             releaseDownloadParent(message);
             Log.e(TAG, "Protected media download", failure);
             MorpheDiagnostics.failure("protected-forward", "download-request", failure);
@@ -1497,8 +1556,7 @@ public final class MorpheProtectedForward {
 
     public static boolean loading(Object message) {
         try {
-            String name = loadingFileName(message);
-            if (name == null || name.isEmpty()) return false;
+            String name = loadingFileName(message);            if (name == null || name.isEmpty()) return false;
             Object loader = fileLoader(account(message));
             return Boolean.TRUE.equals(findExactMethod(loader.getClass(), "V", false, String.class)
                     .invoke(loader, name));

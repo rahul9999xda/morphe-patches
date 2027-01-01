@@ -45,6 +45,14 @@ assert "private static Object downloadParent(Object message)" in protected
 assert "private static void releaseDownloadParent(Object message)" in protected
 assert "ConcurrentHashMap<String, FutureTask<File>> MEDIA_DOWNLOADS" in protected
 assert "private static String mediaDownloadKey(Object message)" in protected
+assert 'field(identity, "id")' in protected
+assert 'field(identity, "access_hash")' in protected
+assert 'field(identity, "dc_id")' in protected
+assert 'return account + (document != null ? ":document:" : ":photo:")' in protected
+assert "mediaDownloadIdentitySource(Object message)" in protected
+assert "ConcurrentHashMap<String, Boolean> NATIVE_DOWNLOADS" in protected
+assert "NATIVE_DOWNLOADS.putIfAbsent(mediaKey, Boolean.TRUE)" in protected
+assert "NATIVE_DOWNLOADS.remove(failureKey)" in protected
 assert "private static File fetchSingle(Progress progress, Object message)" in protected
 assert '"download-join"' in protected
 # Telegram 13.5.0 FileLoadOperation stores FileLoader's parent token in o0.
