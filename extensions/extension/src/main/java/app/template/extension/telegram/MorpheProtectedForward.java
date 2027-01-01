@@ -1208,10 +1208,11 @@ public final class MorpheProtectedForward {
         Object media = field(messageOwner, "media");
         Object target = field(media, "document");
         if (target == null) {
-            // FileLoader.Y() does not track a photo under PhotoSize itself. It builds the
-            // in-flight key from ImageLocation's internal file-location object (fm5.v / cm5.v).
-            // Passing PhotoSize to FileLoader.u() produces a different key, so loading()
-            // falsely reports "not downloading" and the queue repeatedly restarts the request.
+            // Match FileLoader.Z() exactly. For a legacy PhotoSize location,
+            // ImageLocation.i() stores the TL_fileLocationToBeDeprecated in field "f";
+            // FileLoader.Z() uses that field first when building the in-flight key.
+            // Only newer location variants use field "v". Looking at "v" alone returns
+            // null for the legacy path, making loading() report false while Y() is active.
             Object photo = field(media, "photo");
             Object size = selectedPhotoSizeQuietly(photo);
             if (size == null || photo == null) return null;
@@ -1219,7 +1220,8 @@ public final class MorpheProtectedForward {
                 Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
                 Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass())
                         .invoke(null, size, photo);
-                target = field(location, "v");
+                target = field(location, "f");
+                if (target == null) target = field(location, "v");
             } catch (Throwable failure) {
                 Log.e(TAG, "Protected photo download key", failure);
                 return null;
