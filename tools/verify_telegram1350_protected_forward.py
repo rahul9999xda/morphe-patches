@@ -82,6 +82,7 @@ for app,p in profiles.items():
   "N(Lorg/telegram/tgnet/TLObject;Z)Ljava/io/File;",
   "u(Lorg/telegram/tgnet/TLObject;)Ljava/lang/String;",
   "V(Ljava/lang/String;)Z",
+  "b(Ljava/lang/String;Z)V",
   "a0(Lorg/telegram/tgnet/TLRPC$Document;Ljava/lang/Object;II)V",
   f"Y({p['image']}Ljava/lang/Object;Ljava/lang/String;II)V",
   "y(Ljava/util/ArrayList;IZLorg/telegram/tgnet/TLRPC$PhotoSize;Z)Lorg/telegram/tgnet/TLRPC$PhotoSize;",
@@ -136,6 +137,8 @@ assert 'findExactMethod(loader.getClass(), "V", false, String.class)' in runtime
 assert 'findExactMethod(loaderClass, "y", true, ArrayList.class, int.class,' in runtime
 assert 'findExactMethod(preferences, "b1", true, boolean.class)' in runtime
 assert 'return active || complete;' in runtime
+assert 'shouldPreserveProtectedDownload(Object loader, String fileName)' in runtime
+assert 'PROTECTED_FILE_DOWNLOADS' in runtime
 assert 'public static void recordFileLoaderFailure(Object operation, Object error)' in runtime
 assert 'field(operation, "o0")' in runtime
 assert 'DOWNLOAD_PARENT_KEYS.get(parent)' in runtime

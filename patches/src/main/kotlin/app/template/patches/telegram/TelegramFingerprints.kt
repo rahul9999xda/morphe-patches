@@ -674,6 +674,14 @@ val TelegramAndroidFileLoaderIsLoadingFileFingerprint = Fingerprint(
 val TelegramWebFileLoaderIsLoadingFileFingerprint = Fingerprint(
     definingClass = "Lq94;", name = "V", returnType = "Z", parameters = listOf("Ljava/lang/String;"),
 )
+val TelegramAndroidFileLoaderCancelFileFingerprint = Fingerprint(
+    definingClass = "Lp94;", name = "b", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Z"),
+)
+val TelegramWebFileLoaderCancelFileFingerprint = Fingerprint(
+    definingClass = "Lq94;", name = "b", returnType = "V",
+    parameters = listOf("Ljava/lang/String;", "Z"),
+)
 val TelegramAndroidFileLoaderLoadDocumentFingerprint = Fingerprint(
     definingClass = "Lp94;", name = "a0", returnType = "V",
     parameters = listOf("Lorg/telegram/tgnet/TLRPC\$Document;", "Ljava/lang/Object;", "I", "I"),

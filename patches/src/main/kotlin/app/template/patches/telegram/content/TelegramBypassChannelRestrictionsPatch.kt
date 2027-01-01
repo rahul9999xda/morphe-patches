@@ -32,6 +32,8 @@ import app.template.patches.telegram.TelegramAndroidFileLoaderGetAttachFileNameF
 import app.template.patches.telegram.TelegramWebFileLoaderGetAttachFileNameFingerprint
 import app.template.patches.telegram.TelegramAndroidFileLoaderIsLoadingFileFingerprint
 import app.template.patches.telegram.TelegramWebFileLoaderIsLoadingFileFingerprint
+import app.template.patches.telegram.TelegramAndroidFileLoaderCancelFileFingerprint
+import app.template.patches.telegram.TelegramWebFileLoaderCancelFileFingerprint
 import app.template.patches.telegram.TelegramAndroidFileLoaderLoadDocumentFingerprint
 import app.template.patches.telegram.TelegramWebFileLoaderLoadDocumentFingerprint
 import app.template.patches.telegram.TelegramAndroidFileLoaderLoadPhotoFingerprint
@@ -99,6 +101,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramAndroidFileLoaderGetAttachPathFingerprint.methodOrNull,
             TelegramAndroidFileLoaderGetAttachFileNameFingerprint.methodOrNull,
             TelegramAndroidFileLoaderIsLoadingFileFingerprint.methodOrNull,
+            TelegramAndroidFileLoaderCancelFileFingerprint.methodOrNull,
             TelegramAndroidFileLoaderLoadDocumentFingerprint.methodOrNull,
             TelegramAndroidFileLoaderLoadPhotoFingerprint.methodOrNull,
             TelegramAndroidFileLoadOperationErrorFingerprint.methodOrNull,
@@ -124,6 +127,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebFileLoaderGetAttachPathFingerprint.methodOrNull,
             TelegramWebFileLoaderGetAttachFileNameFingerprint.methodOrNull,
             TelegramWebFileLoaderIsLoadingFileFingerprint.methodOrNull,
+            TelegramWebFileLoaderCancelFileFingerprint.methodOrNull,
             TelegramWebFileLoaderLoadDocumentFingerprint.methodOrNull,
             TelegramWebFileLoaderLoadPhotoFingerprint.methodOrNull,
             TelegramWebFileLoadOperationErrorFingerprint.methodOrNull,
@@ -135,7 +139,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebSendHelperStoryFingerprint.methodOrNull,
             TelegramWebChatNoForwardsFingerprint.methodOrNull,
         )
-        require(protectedForwardRuntimeMethods.size == if (isAndroid) 25 else 24) {
+        require(protectedForwardRuntimeMethods.size == if (isAndroid) 26 else 25) {
             "Telegram 13.5.0 protected-forward runtime mapping is incomplete: found ${protectedForwardRuntimeMethods.size}; expected ${if (isAndroid) 25 else 24} API fingerprints"
         }
 
@@ -204,7 +208,7 @@ val telegramBypassChannelRestrictionsPatch = patch(
             TelegramWebFileLoadOperationErrorFingerprint.methodOrNull,
             TelegramWebChatNoForwardsFingerprint.methodOrNull,
         )
-        require(instanceProtectedForwardMethods.size == 10) {
+        require(instanceProtectedForwardMethods.size == 11) {
             "Telegram 13.5.0 protected-forward instance API mapping is incomplete"
         }
         instanceProtectedForwardMethods.forEach { method ->
@@ -224,6 +228,23 @@ val telegramBypassChannelRestrictionsPatch = patch(
             move-object/from16 v0, p0
             move-object/from16 v1, p2
             invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheProtectedForward;->recordFileLoaderFailure(Ljava/lang/Object;Ljava/lang/Object;)V
+        """)
+
+        val cancelFileLoad = requireNotNull(
+            if (isAndroid) TelegramAndroidFileLoaderCancelFileFingerprint.methodOrNull
+            else TelegramWebFileLoaderCancelFileFingerprint.methodOrNull,
+        ) { "Telegram 13.5.0 FileLoader filename-cancellation method was not found" }
+        require(cancelFileLoad.accessFlags and 0x8 == 0) {
+            "Telegram 13.5.0 FileLoader filename-cancellation method must be an instance method"
+        }
+        cancelFileLoad.addInstructions(0, """
+            move-object/from16 v0, p0
+            move-object/from16 v1, p1
+            invoke-static {v0, v1}, Lapp/template/extension/telegram/MorpheProtectedForward;->shouldPreserveProtectedDownload(Ljava/lang/Object;Ljava/lang/String;)Z
+            move-result v0
+            if-eqz v0, :morphe_allow_file_cancel
+            return-void
+            :morphe_allow_file_cancel
         """)
 
         val startup = requireNotNull(TelegramApplicationOnCreateFingerprint.methodOrNull) {

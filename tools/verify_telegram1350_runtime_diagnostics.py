@@ -53,6 +53,10 @@ assert "mediaDownloadIdentitySource(Object message)" in protected
 assert "ConcurrentHashMap<String, Boolean> NATIVE_DOWNLOADS" in protected
 assert "NATIVE_DOWNLOADS.putIfAbsent(mediaKey, Boolean.TRUE)" in protected
 assert "NATIVE_DOWNLOADS.remove(failureKey)" in protected
+assert "PROTECTED_FILE_DOWNLOADS" in protected
+assert "shouldPreserveProtectedDownload(Object loader, String fileName)" in protected
+assert "trackProtectedFile(loader, nativeFileName, mediaKey)" in protected
+assert "releaseProtectedFile(message, failureKey)" in protected
 assert '(!MEDIA_DOWNLOADS.containsKey(key) && !NATIVE_DOWNLOADS.containsKey(key))' in protected
 assert 'NATIVE_DOWNLOADS.remove(failureKey);\n                            boolean restarted = telegram.load(message);' in protected
 assert "private static File fetchSingle(Progress progress, Object message)" in protected
