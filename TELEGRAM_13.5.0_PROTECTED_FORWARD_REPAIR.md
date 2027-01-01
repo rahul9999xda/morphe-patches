@@ -45,7 +45,7 @@ The existing rich-text/webpage path, protected-content detection, reference-send
 
 ## Automatic photo-download tracking correction — 2027-01-01
 
-The fresh device log showed the protected-forward photo request returning `started=true`, followed by repeated waits/retries and no successful local-file handoff. The Android 74941 and Web 74949 DEX were re-disassembled to trace the exact key used by Telegram's download queue.
+The fresh device log (Web package, Android API 37) records three protected-photo attempts. Each reaches the worker and reports `started=true`, but none records `Protected media download completed` or a media-send composer handoff. The attempts are separated by roughly 45 seconds, so the log does not prove a single waiter is repeatedly restarting the same request. This shifts the focus from the loading-state poller alone to whether the download is written to the cache path that `FileLoader.O(message)` subsequently resolves.
 
 Confirmed native behavior in both variants:
 
@@ -56,9 +56,14 @@ Confirmed native behavior in both variants:
 
 **Repair committed:** `loadingFileName()` now reads `ImageLocation.f` first and falls back to `v`, matching the exact native `Y() → Z()` key-selection order. The existing document key path is unchanged.
 
-The selected photo-size path was also checked against `FileLoader.O(message)`: both now use Telegram's `gm.b1(false)` target and `FileLoader.y(sizes, target, false, null, false)` selection flags. The native photo loader uses the same `"jpg", 3, 0` arguments as the runtime bridge.
+The selected photo-size path was also checked against `FileLoader.O(message)`: both now use Telegram's `gm.b1(false)` target and `FileLoader.y(sizes, target, false, null, false)` selection flags. The native photo loader uses `"jpg", 0, 0`. The previous runtime used `"jpg", 3, 0`, selecting a different FileLoader cache mode from the native message-photo path. That mismatch explains why Telegram accepts the request (`started=true`) while the protected-forward worker cannot retrieve the completed photo through `FileLoader.O(message)` / `N(...)`.
 
 The verifier now asserts the Android/Web ImageLocation field and FileLoader key-selection contracts, in addition to the existing method descriptors and composer argument checks. A static APK-level verification does not replace a fresh device download/forward test.
+
+
+**Second repair committed:** the protected photo request now invokes `FileLoader.Y(location, message, "jpg", 0, 0)`, matching Telegram's native `loadFile(ImageLocation, Object, String, int, int)` call. The prior non-zero cache-type argument was not justified by the native call evidence and could direct the file to a cache path different from the path used by the message lookup. The document/photo loading paths and native media composer are otherwise unchanged.
+
+The static verifier now asserts that the runtime uses cache type 0 and priority 0, and rejects the previous cache-type 3 invocation. The first cache-key repair is retained as an independent correction.
 
 
 ## Patcher 2.9.2 compatibility
