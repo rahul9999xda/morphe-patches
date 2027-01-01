@@ -78,7 +78,7 @@ assert "Reference.refresh(account, java.util.Collections.singletonList(message))
 assert '"download-file-reference-expired"' in protected
 assert '"reason=file-reference-expired"' in protected
 assert "referenceRefresh.isDone()" in protected
-assert "never retry with the old reference" in protected
+assert "never retry with the old file_reference" in protected
 # Repeated SendMessagesHelper hook entries for the same account/destination/message batch
 # must not start multiple sendAll workers and multiple native downloads.
 assert "ConcurrentHashMap<String, Boolean> ACTIVE_FORWARD_BATCHES" in protected
