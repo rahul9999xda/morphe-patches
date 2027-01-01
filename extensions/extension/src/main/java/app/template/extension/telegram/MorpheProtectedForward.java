@@ -1203,6 +1203,7 @@ public final class MorpheProtectedForward {
             Object document = field(media, "document");
             Object loader = fileLoader(account(message));
             if (document != null) {
+                // Match Telegram 13.5.0 SendMessagesHelper's native a0(document, message, 3, 0).
                 findExactMethod(loader.getClass(), "a0", false,
                         Class.forName("org.telegram.tgnet.TLRPC$Document"), Object.class,
                         int.class, int.class).invoke(loader, document, message, 3, 0);
@@ -1217,6 +1218,7 @@ public final class MorpheProtectedForward {
             if (size == null) return false;
             Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
             Object location = findImageLocation(imageLocation, size.getClass(), photo.getClass()).invoke(null, size, photo);
+            // Match Telegram 13.5.0 SendMessagesHelper's native Y(location, message, "jpg", 3, 0).
             findExactMethod(loader.getClass(), "Y", false, location.getClass(), Object.class,
                     String.class, int.class, int.class).invoke(loader, location, message, "jpg", 3, 0);
             // FileLoader.Y is void: reaching its return only proves reflection succeeded.
