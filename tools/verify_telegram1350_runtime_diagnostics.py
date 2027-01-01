@@ -1,0 +1,58 @@
+#!/usr/bin/env python3
+"""Static coverage checks for the persistent Morphe runtime diagnostics path."""
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+def read(relative):
+    path = ROOT / relative
+    assert path.is_file(), f"Missing diagnostics source: {relative}"
+    return path.read_text(encoding="utf-8")
+
+diagnostics = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheDiagnostics.java")
+assert "ArrayBlockingQueue<>(MAX_QUEUE)" in diagnostics
+assert "MAX_FILE_BYTES" in diagnostics and "rotate(directory)" in diagnostics
+assert "setDefaultUncaughtExceptionHandler" in diagnostics
+assert "public static void copyTo(OutputStream destination)" in diagnostics
+assert "getFilesDir(), \"morphe-diagnostics\"" in diagnostics
+assert "diagnostics.2.log" in diagnostics and "diagnostics.1.log" in diagnostics
+
+application = read("extensions/extension/src/main/java/app/template/extension/extension/SignatureHookApp.java")
+assert 'MorpheDiagnostics.install(this, "application")' in application
+assert 'MorpheDiagnostics.failure("signature-hook", "package-manager-spoof", e)' in application
+
+protected = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheProtectedForward.java")
+for event in (
+    '"hook-entry"',
+    '"batch-classification"',
+    '"download-start"',
+    '"download-request"',
+    '"download-retry"',
+    '"download-complete"',
+    '"download-timeout"',
+    '"media-composer-handoff"',
+):
+    assert event in protected, f"Missing protected-forward diagnostic event {event}"
+assert 'invoke(loader, location, message, "jpg", 3, 0);' in protected
+assert 'invoke(loader, document, message, 3, 0);' in protected
+
+forwarding = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheForwardingRuntime.java")
+assert 'MorpheDiagnostics.record("forwarding-runtime", "install-request"' in forwarding
+assert 'MorpheDiagnostics.failure("forwarding-runtime", "listener-setup"' in forwarding
+assert 'MorpheDiagnostics.failure("forwarding-runtime", "account-listener-registration"' in forwarding
+
+keepalive = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheTelegramKeepAlive.java")
+assert 'MorpheDiagnostics.failure("keep-alive"' in keepalive
+
+timed = read("extensions/extension/src/main/java/app/template/extension/telegram/TelegramAntiDisappearingRuntime.java")
+assert 'MorpheDiagnostics.failure("anti-disappearing"' in timed
+
+coordinator = read("extensions/extension/src/main/java/app/template/extension/forwarding/ForwardingCoordinator.java")
+assert 'MorpheDiagnostics.failure("forwarding-coordinator"' in coordinator
+assert 'MorpheDiagnostics.warning("forwarding-coordinator"' in coordinator
+
+settings = read("extensions/extension/src/main/java/app/template/extension/telegram/MorpheSettingsActivity.java")
+assert 'Button exportDiagnostics = button("Export diagnostics log")' in settings
+assert "MorpheDiagnostics.copyTo(out)" in settings
+
+print("PASS persistent diagnostics: bounded queue, rotation, uncaught exceptions, startup, forwarding, protected media, timed media, keep-alive and export")
