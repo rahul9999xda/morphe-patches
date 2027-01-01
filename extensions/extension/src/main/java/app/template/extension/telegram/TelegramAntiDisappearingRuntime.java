@@ -134,9 +134,19 @@ public final class TelegramAntiDisappearingRuntime {
             long messageId = readLong(message, "id");
             if (dialogId == 0L || messageId == 0L) return false;
             String key = dialogId + ":" + messageId;
-            if (RETAINED_TIMED_MEDIA.contains(key)) return true;
+            if (RETAINED_TIMED_MEDIA.contains(key)) {
+                android.util.Log.i(TAG, "Suppressed active-viewer expiry for retained media; dialog=" +
+                        dialogId + ", message=" + messageId);
+                return true;
+            }
             SharedPreferences preferences = retentionPreferences(messageObject.getClass().getClassLoader());
-            return preferences != null && preferences.getBoolean(key, false);
+            boolean retained = preferences != null && preferences.getBoolean(key, false);
+            if (retained) {
+                RETAINED_TIMED_MEDIA.add(key);
+                android.util.Log.i(TAG, "Suppressed active-viewer expiry from persistent retention; dialog=" +
+                        dialogId + ", message=" + messageId);
+            }
+            return retained;
         } catch (Throwable error) {
             android.util.Log.w(TAG, "Telegram 13.5.0 active expiry lookup failed; preserving stock expiry", error);
             return false;
