@@ -102,10 +102,13 @@ assert 'findField(applicationLoader, "b")' in runtime
 assert "Protected-forward hook reached" in runtime
 assert 'target = field(location, "f");' in runtime
 assert 'if (target == null) target = field(location, "v");' in runtime
-# Telegram's own ImageLocation photo-download call uses cacheType=0 and priority=0.
-# A non-zero cacheType routes the download to a different cache path from FileLoader.O(message).
-assert 'invoke(loader, location, message, "jpg", 0, 0);' in runtime
-assert 'invoke(loader, location, message, "jpg", 3, 0);' not in runtime
+# Native Telegram 13.5.0 Android and Web SendMessagesHelper paths both use
+# FileLoader.Y(ImageLocation, message, "jpg", 3, 0) and FileLoader.a0(Document, message, 3, 0).
+# Keep both cache/priority arguments identical to the inspected APK DEX call sites.
+assert 'int.class, int.class).invoke(loader, document, message, 3, 0);' in runtime
+assert 'String.class, int.class, int.class).invoke(loader, location, message, "jpg", 3, 0);' in runtime
+assert 'invoke(loader, location, message, "jpg", 0, 0);' not in runtime
+assert 'invoke(loader, document, message, 0, 0);' not in runtime
 # The runtime must not select same-name/same-arity overloads by reflection order.
 assert 'findExactMethod(loader.getClass(), "Y", false, location.getClass(), Object.class,' in runtime
 assert 'findExactMethod(loader.getClass(), "a0", false,' in runtime
