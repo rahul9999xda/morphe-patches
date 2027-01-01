@@ -85,8 +85,8 @@ private fun installTimedMediaOpenGuard(android: Boolean) {
             val channel = if (android) "Lbqb;" else "Lyqb;"
             val startsServerTimer = instructions.any { instruction ->
                 val reference = (instruction as? ReferenceInstruction)?.reference as? MethodReference
-                instruction.opcode == Opcode.INVOKE_VIRTUAL && reference?.definingClass == "Lra7;" &&
-                    reference.name == "D3" &&
+                instruction.opcode in setOf(Opcode.INVOKE_VIRTUAL, Opcode.INVOKE_VIRTUAL_RANGE) &&
+                    reference?.definingClass == "Lra7;" && reference.name == "D3" &&
                     reference.parameterTypes == listOf("J", "I", channel, "I", "J", "Z") &&
                     reference.returnType == "V"
             }
