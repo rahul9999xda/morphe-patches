@@ -285,7 +285,11 @@ public final class MorpheProtectedForward {
     public static void recordFileReferenceExpired(Object operation) {
         try {
             Object parent = field(operation, "o0");
-            if (parent == null) return;
+            if (parent == null) {
+                MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "UNMATCHED",
+                        "parentPresent=false");
+                return;
+            }
             String key;
             Object message;
             int account;
@@ -295,8 +299,13 @@ public final class MorpheProtectedForward {
                 Integer storedAccount = DOWNLOAD_PARENT_ACCOUNTS.get(parent);
                 account = storedAccount == null ? 0 : storedAccount.intValue();
             }
-            if (key == null || message == null ||
-                    (!MEDIA_DOWNLOADS.containsKey(key) && !NATIVE_DOWNLOADS.containsKey(key))) return;
+            boolean active = key != null && (MEDIA_DOWNLOADS.containsKey(key) || NATIVE_DOWNLOADS.containsKey(key));
+            if (key == null || message == null || !active) {
+                MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "UNMATCHED",
+                        "parentMatched=" + (key != null) + "; messageMatched=" + (message != null)
+                                + "; activeProtectedDownload=" + active);
+                return;
+            }
             FutureTask<Boolean> candidate = new FutureTask<>(() ->
                     Reference.refresh(account, java.util.Collections.singletonList(message)));
             FutureTask<Boolean> existing = DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate);
