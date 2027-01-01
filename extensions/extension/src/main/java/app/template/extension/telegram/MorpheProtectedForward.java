@@ -1239,7 +1239,8 @@ public final class MorpheProtectedForward {
         }
         if (target == null) return null;
         try {
-            Method name = findMethod(Class.forName(fileLoaderClassName()), "u", 1, true);
+            Method name = findExactMethod(Class.forName(fileLoaderClassName()), "u", true,
+                    Class.forName("org.telegram.tgnet.TLObject"));
             Object value = name.invoke(null, target);
             return value == null ? null : String.valueOf(value);
         } catch (Throwable ignored) {
