@@ -244,6 +244,9 @@ public final class MorpheProtectedForward {
     private static final IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS = new IdentityHashMap<>();
     private static final IdentityHashMap<Object, Object> DOWNLOAD_PARENT_MESSAGES = new IdentityHashMap<>();
     private static final IdentityHashMap<Object, Integer> DOWNLOAD_PARENT_ACCOUNTS = new IdentityHashMap<>();
+    /** Cache-key fallback for callbacks whose native parent is not our isolated token. */
+    private static final ConcurrentHashMap<String, Object> DOWNLOAD_KEY_MESSAGES = new ConcurrentHashMap<>();
+    private static final ConcurrentHashMap<String, Integer> DOWNLOAD_KEY_ACCOUNTS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, FutureTask<Boolean>> DOWNLOAD_REFERENCE_REFRESHES = new ConcurrentHashMap<>();
 
     /** Prevent repeated native forward-hook entries from dispatching the same protected batch twice. */
@@ -292,18 +295,33 @@ public final class MorpheProtectedForward {
             }
             String key;
             Object message;
-            int account;
+            Integer storedAccount;
             synchronized (DOWNLOAD_PARENTS) {
                 key = DOWNLOAD_PARENT_KEYS.get(parent);
                 message = DOWNLOAD_PARENT_MESSAGES.get(parent);
-                Integer storedAccount = DOWNLOAD_PARENT_ACCOUNTS.get(parent);
-                account = storedAccount == null ? 0 : storedAccount.intValue();
+                storedAccount = DOWNLOAD_PARENT_ACCOUNTS.get(parent);
             }
-            boolean active = key != null && (MEDIA_DOWNLOADS.containsKey(key) || NATIVE_DOWNLOADS.containsKey(key));
+            boolean parentMatched = key != null;
+            String correlation = parentMatched ? "parent" : "none";
+            // Telegram may dispatch this callback for a sibling/native operation whose o0 is
+            // not the isolated token. I0 is the exact target File used by FileLoadOperation;
+            // correlate it against the filename registered for protected FileLoader requests.
+            if (key == null) {
+                String fileName = operationFileName(operation);
+                key = protectedMediaKeyForFileName(fileName);
+                if (key != null) {
+                    correlation = "file-name";
+                    message = DOWNLOAD_KEY_MESSAGES.get(key);
+                    storedAccount = DOWNLOAD_KEY_ACCOUNTS.get(key);
+                }
+            }
+            int account = storedAccount == null ? 0 : storedAccount.intValue();
+            boolean active = key != null && (MEDIA_DOWNLOADS.containsKey(key)
+                    || NATIVE_DOWNLOADS.containsKey(key) || isProtectedFileKeyTracked(key));
             if (key == null || message == null || !active) {
                 MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "UNMATCHED",
-                        "parentMatched=" + (key != null) + "; messageMatched=" + (message != null)
-                                + "; activeProtectedDownload=" + active);
+                        "parentMatched=" + parentMatched + "; fileNameMatched=" + "file-name".equals(correlation)
+                                + "; messageMatched=" + (message != null) + "; activeProtectedDownload=" + active);
                 return;
             }
             FutureTask<Boolean> candidate = new FutureTask<>(() ->
@@ -373,6 +391,32 @@ public final class MorpheProtectedForward {
         }
     }
 
+    private static String operationFileName(Object operation) {
+        Object target = field(operation, "I0");
+        return target instanceof File ? ((File) target).getName() : null;
+    }
+
+    private static String protectedMediaKeyForFileName(String fileName) {
+        if (fileName == null || fileName.isEmpty()) return null;
+        Set<String> matches = new HashSet<>();
+        synchronized (PROTECTED_FILE_DOWNLOADS) {
+            for (Map<String, String> files : PROTECTED_FILE_DOWNLOADS.values()) {
+                String key = files.get(fileName);
+                if (key != null) matches.add(key);
+            }
+        }
+        return matches.size() == 1 ? matches.iterator().next() : null;
+    }
+
+    private static boolean isProtectedFileKeyTracked(String mediaKey) {
+        synchronized (PROTECTED_FILE_DOWNLOADS) {
+            for (Map<String, String> files : PROTECTED_FILE_DOWNLOADS.values()) {
+                if (files.containsValue(mediaKey)) return true;
+            }
+        }
+        return false;
+    }
+
     private static void releaseProtectedFile(Object loader, String fileName, String mediaKey) {
         if (loader == null || fileName == null || fileName.isEmpty()) return;
         synchronized (PROTECTED_FILE_DOWNLOADS) {
@@ -420,6 +464,8 @@ public final class MorpheProtectedForward {
             DOWNLOAD_PARENT_KEYS.put(parent, mediaKey);
             DOWNLOAD_PARENT_MESSAGES.put(parent, message);
             DOWNLOAD_PARENT_ACCOUNTS.put(parent, Integer.valueOf(account(message)));
+            DOWNLOAD_KEY_MESSAGES.put(mediaKey, message);
+            DOWNLOAD_KEY_ACCOUNTS.put(mediaKey, Integer.valueOf(account(message)));
             return parent;
         }
     }
@@ -430,9 +476,13 @@ public final class MorpheProtectedForward {
         synchronized (DOWNLOAD_PARENTS) {
             Object parent = DOWNLOAD_PARENTS.remove(ownerKey);
             if (parent != null) {
-                DOWNLOAD_PARENT_KEYS.remove(parent);
-                DOWNLOAD_PARENT_MESSAGES.remove(parent);
+                String mediaKey = DOWNLOAD_PARENT_KEYS.remove(parent);
+                Object trackedMessage = DOWNLOAD_PARENT_MESSAGES.remove(parent);
                 DOWNLOAD_PARENT_ACCOUNTS.remove(parent);
+                if (mediaKey != null && trackedMessage != null) {
+                    DOWNLOAD_KEY_MESSAGES.remove(mediaKey, trackedMessage);
+                    DOWNLOAD_KEY_ACCOUNTS.remove(mediaKey);
+                }
             }
         }
     }
@@ -1672,6 +1722,7 @@ public final class MorpheProtectedForward {
                             + "; active=" + active + "; complete=" + complete);
             if (!active && !complete) {
                 NATIVE_DOWNLOADS.remove(mediaKey);
+                releaseProtectedFile(loader, nativeFileName, mediaKey);
                 releaseDownloadParent(message);
             } else if (complete) {
                 NATIVE_DOWNLOADS.remove(mediaKey);
