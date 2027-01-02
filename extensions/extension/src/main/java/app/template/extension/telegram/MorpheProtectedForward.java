@@ -238,6 +238,7 @@ public final class MorpheProtectedForward {
     /** Cache-key fallback for callbacks whose native parent could not be correlated by identity. */
     private static final ConcurrentHashMap<String, Object> DOWNLOAD_KEY_MESSAGES = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, FutureTask<Boolean>> DOWNLOAD_REFERENCE_REFRESHES = new ConcurrentHashMap<>();
+    private static final Set<String> NATIVE_REFERENCE_REFRESHED = ConcurrentHashMap.newKeySet();
 
     /** Prevent repeated native forward-hook entries from dispatching the same protected batch twice. */
     private static final ConcurrentHashMap<String, Boolean> ACTIVE_FORWARD_BATCHES = new ConcurrentHashMap<>();
@@ -378,23 +379,66 @@ public final class MorpheProtectedForward {
         return reference instanceof byte[] ? ((byte[]) reference).clone() : null;
     }
 
-    private static boolean awaitNativeReferenceRefresh(Object message, byte[] previous) throws InterruptedException {
+    private static boolean awaitNativeResume(Object message, boolean requireNativeResume) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + 5_000L;
+        while (System.currentTimeMillis() < deadline) {
+            if (telegram.file(message) != null || telegram.loading(message)) return true;
+            Thread.sleep(100L);
+        }
+        // A changed MessageObject reference can safely be used for a fresh request. When the
+        // native FileLoadOperation.s() callback signalled resume, however, we must not guess.
+        return !requireNativeResume;
+    }
+
+    private static boolean awaitNativeReferenceRefresh(String key, Object message, byte[] previous) throws InterruptedException {
         long deadline = System.currentTimeMillis() + NATIVE_REFERENCE_REFRESH_TIMEOUT_MS;
         while (System.currentTimeMillis() < deadline) {
             if (telegram.file(message) != null) return true;
+            if (NATIVE_REFERENCE_REFRESHED.remove(key)) return awaitNativeResume(message, true);
             byte[] current = currentMediaFileReference(message);
             if (current != null && current.length > 0
-                    && (previous == null || !java.util.Arrays.equals(previous, current))) return true;
+                    && (previous == null || !java.util.Arrays.equals(previous, current))) {
+                return awaitNativeResume(message, false);
+            }
             Thread.sleep(Math.max(100L, Math.min(pollMs, 500L)));
         }
         return false;
     }
 
+    /**
+     * FileRefController invokes FileLoadOperation.s(int) after replacing the operation's
+     * InputFileLocation reference. This is the native refresh/resume confirmation in both APKs.
+     */
+    public static void recordFileReferenceRefreshCompleted(Object operation) {
+        try {
+            Object parent = field(operation, "o0");
+            String key;
+            synchronized (DOWNLOAD_PARENTS) {
+                key = DOWNLOAD_PARENT_KEYS.get(parent);
+            }
+            if (key == null) {
+                key = protectedMediaKeyForFileName(operationFileName(operation));
+            }
+            if (key == null || !DOWNLOAD_REFERENCE_REFRESHES.containsKey(key)) return;
+            NATIVE_REFERENCE_REFRESHED.add(key);
+            MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "NATIVE_REFRESH_APPLIED",
+                    "parentMatched=" + (parent != null));
+        } catch (Throwable failure) {
+            MorpheDiagnostics.failure("protected-forward", "download-reference-resume", failure);
+        }
+    }
+
     private static void queueNativeReferenceRefresh(String key, Object message, String reason) {
         if (key == null || message == null) return;
+        FutureTask<Boolean> existing = DOWNLOAD_REFERENCE_REFRESHES.get(key);
+        if (existing != null && existing.isDone()) {
+            DOWNLOAD_REFERENCE_REFRESHES.remove(key, existing);
+            NATIVE_REFERENCE_REFRESHED.remove(key);
+        }
         byte[] previous = currentMediaFileReference(message);
-        FutureTask<Boolean> candidate = new FutureTask<>(() -> awaitNativeReferenceRefresh(message, previous));
-        FutureTask<Boolean> existing = DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate);
+        NATIVE_REFERENCE_REFRESHED.remove(key);
+        FutureTask<Boolean> candidate = new FutureTask<>(() -> awaitNativeReferenceRefresh(key, message, previous));
+        existing = DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate);
         if (existing != null) {
             MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "REFRESH_JOINED",
                     "source=telegram-file-ref-controller; reason=" + reason);
@@ -976,6 +1020,7 @@ public final class MorpheProtectedForward {
                                 + "; retries=" + restarts);
                 DOWNLOAD_FAILURES.remove(failureKey);
                 DOWNLOAD_REFERENCE_REFRESHES.remove(failureKey);
+                NATIVE_REFERENCE_REFRESHED.remove(failureKey);
                 releaseDownloadParent(message);
                 return file;
             }
@@ -1068,6 +1113,7 @@ public final class MorpheProtectedForward {
             } catch (InterruptedException interrupted) {
                 FutureTask<Boolean> pendingRefresh = DOWNLOAD_REFERENCE_REFRESHES.remove(failureKey);
                 if (pendingRefresh != null) pendingRefresh.cancel(false);
+                NATIVE_REFERENCE_REFRESHED.remove(failureKey);
                 NATIVE_DOWNLOADS.remove(failureKey);
                 releaseProtectedFile(message, failureKey);
                 releaseDownloadParent(message);
@@ -1078,6 +1124,7 @@ public final class MorpheProtectedForward {
         DOWNLOAD_FAILURES.remove(failureKey);
         FutureTask<Boolean> pendingRefresh = DOWNLOAD_REFERENCE_REFRESHES.remove(failureKey);
         if (pendingRefresh != null) pendingRefresh.cancel(false);
+        NATIVE_REFERENCE_REFRESHED.remove(failureKey);
         NATIVE_DOWNLOADS.remove(failureKey);
         releaseProtectedFile(message, failureKey);
         boolean activeAtTimeout = telegram.loading(message);
