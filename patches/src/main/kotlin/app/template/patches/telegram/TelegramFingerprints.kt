@@ -714,6 +714,13 @@ val TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint = Fingerprin
 val TelegramWebFileLoadOperationFileReferenceExpiredFingerprint = Fingerprint(
     definingClass = "Lb94;", name = "p", returnType = "V", parameters = listOf("La94;"),
 )
+// FileRefController resumes the same FileLoadOperation through s(int) after refreshing its input location.
+val TelegramAndroidFileLoadOperationReferenceRefreshCompletedFingerprint = Fingerprint(
+    definingClass = "La94;", name = "s", returnType = "V", parameters = listOf("I"),
+)
+val TelegramWebFileLoadOperationReferenceRefreshCompletedFingerprint = Fingerprint(
+    definingClass = "Lb94;", name = "s", returnType = "V", parameters = listOf("I"),
+)
 
 val TelegramAndroidFileLoaderSelectPhotoSizeFingerprint = Fingerprint(
     definingClass = "Lp94;", name = "y", returnType = "Lorg/telegram/tgnet/TLRPC\$PhotoSize;",
