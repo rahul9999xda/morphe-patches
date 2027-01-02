@@ -82,7 +82,11 @@ assert "isProtectedFileKeyTracked(key)" in protected
 assert 'correlation = "file-name"' in protected
 assert "recordFileReferenceExpired(Object operation)" in protected
 assert "DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate)" in protected
-assert "Reference.refresh(account, java.util.Collections.singletonList(message))" in protected
+# Refresh runs asynchronously using immutable snapshots of the callback-resolved values.
+# This prevents Java lambda-capture regressions when filename fallback reassigns message/account.
+assert "final Object refreshMessage = message;" in protected
+assert "final int refreshAccount = account;" in protected
+assert "Reference.refresh(refreshAccount, java.util.Collections.singletonList(refreshMessage))" in protected
 assert '"download-file-reference-expired"' in protected
 assert '"reason=file-reference-expired"' in protected
 assert "referenceRefresh.isDone()" in protected
