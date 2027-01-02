@@ -995,7 +995,7 @@ public final class MorpheProtectedForward {
                 FutureTask<Boolean> referenceRefresh = DOWNLOAD_REFERENCE_REFRESHES.get(failureKey);
                 if (referenceRefresh != null) {
                     if (!referenceRefresh.isDone()) {
-                        // The stale native operation has ended; never retry with its old reference.
+                        // Wait for FileRefController to apply a fresh reference; never retry with the stale one.
                         Thread.sleep(pollMs);
                         continue;
                     }
