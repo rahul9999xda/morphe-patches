@@ -275,32 +275,31 @@ public final class MorpheProtectedForward {
             DOWNLOAD_FAILURES.put(key, nativeReason);
             MorpheDiagnostics.warning("protected-forward", "download-native-failure",
                     "reason=" + nativeReason + "; parentMatched=true");
+            if (staleReference(nativeReason)) {
+                queueNativeReferenceRefresh(key, parent, "native-file-loader-error");
+            }
         } catch (Throwable ignored) {
             // A diagnostics callback must never interfere with Telegram's native FileLoader error path.
         }
     }
 
     /**
-     * Telegram's FileLoadOperation.p() is the dedicated file-reference-expired callback. The
-     * normal notification is addressed to o0; our isolated parent has no Telegram UI observer.
-     * Refresh the original message explicitly and make the download worker wait before retrying.
+     * FileLoadOperation.p() is Telegram's native file-reference-expired callback. It forwards
+     * its o0 parent to FileRefController.u(), which rebuilds the correct messages.getMessages or
+     * channels.getMessages request for the real MessageObject and applies the fresh reference.
+     * We only observe that native refresh and let the download worker wait for its result.
      */
     public static void recordFileReferenceExpired(Object operation) {
         try {
             Object parent = field(operation, "o0");
             String key;
             Object message;
-            Integer storedAccount;
             synchronized (DOWNLOAD_PARENTS) {
                 key = DOWNLOAD_PARENT_KEYS.get(parent);
                 message = DOWNLOAD_PARENT_MESSAGES.get(parent);
-                storedAccount = DOWNLOAD_PARENT_ACCOUNTS.get(parent);
             }
             boolean parentMatched = key != null;
             String correlation = parentMatched ? "parent" : "none";
-            // Telegram may dispatch this callback for a sibling/native operation whose o0 is
-            // not the isolated token. I0 is the exact target File used by FileLoadOperation;
-            // correlate it against the filename registered for protected FileLoader requests.
             if (key == null || message == null) {
                 String fileName = operationFileName(operation);
                 String fileNameKey = protectedMediaKeyForFileName(fileName);
@@ -308,10 +307,8 @@ public final class MorpheProtectedForward {
                     key = fileNameKey;
                     correlation = "file-name";
                     message = DOWNLOAD_KEY_MESSAGES.get(key);
-                    storedAccount = DOWNLOAD_KEY_ACCOUNTS.get(key);
                 }
             }
-            int account = storedAccount == null ? 0 : storedAccount.intValue();
             boolean active = key != null && (MEDIA_DOWNLOADS.containsKey(key)
                     || NATIVE_DOWNLOADS.containsKey(key) || isProtectedFileKeyTracked(key));
             if (key == null || message == null || !active) {
@@ -320,21 +317,7 @@ public final class MorpheProtectedForward {
                                 + "; messageMatched=" + (message != null) + "; activeProtectedDownload=" + active);
                 return;
             }
-            // The callback may resolve message/account through either parent identity or
-            // filename fallback above. Capture the resolved values once for the async worker.
-            final Object refreshMessage = message;
-            final int refreshAccount = account;
-            FutureTask<Boolean> candidate = new FutureTask<>(() ->
-                    Reference.refresh(refreshAccount, java.util.Collections.singletonList(refreshMessage)));
-            FutureTask<Boolean> existing = DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate);
-            if (existing == null) {
-                MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "REFRESH_QUEUED",
-                        "media=" + (field(field(owner(message), "media"), "photo") != null ? "photo" : "document"));
-                referenceRefreshWork.execute(candidate);
-            } else {
-                MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "REFRESH_JOINED",
-                        "sharedRefresh=true");
-            }
+            queueNativeReferenceRefresh(key, message, "file-reference-expired");
         } catch (Throwable failure) {
             MorpheDiagnostics.failure("protected-forward", "download-file-reference-expired", failure);
         }
@@ -394,6 +377,48 @@ public final class MorpheProtectedForward {
     private static String operationFileName(Object operation) {
         Object target = field(operation, "I0");
         return target instanceof File ? ((File) target).getName() : null;
+    }
+
+    private static byte[] currentMediaFileReference(Object message) {
+        Object media = field(owner(message), "media");
+        Object document = field(media, "document");
+        Object photo = field(media, "photo");
+        Object target = document != null ? document : photo;
+        Object reference = field(target, "file_reference");
+        return reference instanceof byte[] ? ((byte[]) reference).clone() : null;
+    }
+
+    private static boolean awaitNativeReferenceRefresh(Object message, byte[] previous) throws InterruptedException {
+        long deadline = System.currentTimeMillis() + NATIVE_REFERENCE_REFRESH_TIMEOUT_MS;
+        while (System.currentTimeMillis() < deadline) {
+            if (telegram.file(message) != null) return true;
+            byte[] current = currentMediaFileReference(message);
+            if (current != null && current.length > 0
+                    && (previous == null || !java.util.Arrays.equals(previous, current))) return true;
+            Thread.sleep(Math.max(100L, Math.min(pollMs, 500L)));
+        }
+        return false;
+    }
+
+    private static void queueNativeReferenceRefresh(String key, Object message, String reason) {
+        if (key == null || message == null) return;
+        byte[] previous = currentMediaFileReference(message);
+        FutureTask<Boolean> candidate = new FutureTask<>(() -> awaitNativeReferenceRefresh(message, previous));
+        FutureTask<Boolean> existing = DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate);
+        if (existing != null) {
+            MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "REFRESH_JOINED",
+                    "source=telegram-file-ref-controller; reason=" + reason);
+            return;
+        }
+        MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "REFRESH_QUEUED",
+                "source=telegram-file-ref-controller; reason=" + reason);
+        try {
+            referenceRefreshWork.execute(candidate);
+        } catch (Throwable failure) {
+            DOWNLOAD_REFERENCE_REFRESHES.remove(key, candidate);
+            candidate.cancel(false);
+            throw failure;
+        }
     }
 
     private static String protectedMediaKeyForFileName(String fileName) {
@@ -458,13 +483,15 @@ public final class MorpheProtectedForward {
         synchronized (DOWNLOAD_PARENTS) {
             Object parent = DOWNLOAD_PARENTS.get(ownerKey);
             if (parent == null) {
-                parent = new Object();
+                // FileLoadOperation.p() forwards this object to Telegram's FileRefController.
+                // It must be the real MessageObject (Lg27 Android / Lh27 Web), not a private token.
+                parent = message;
                 DOWNLOAD_PARENTS.put(ownerKey, parent);
             }
             DOWNLOAD_PARENT_KEYS.put(parent, mediaKey);
-            DOWNLOAD_PARENT_MESSAGES.put(parent, message);
+            DOWNLOAD_PARENT_MESSAGES.put(parent, parent);
             DOWNLOAD_PARENT_ACCOUNTS.put(parent, Integer.valueOf(account(message)));
-            DOWNLOAD_KEY_MESSAGES.put(mediaKey, message);
+            DOWNLOAD_KEY_MESSAGES.put(mediaKey, parent);
             DOWNLOAD_KEY_ACCOUNTS.put(mediaKey, Integer.valueOf(account(message)));
             return parent;
         }
@@ -486,6 +513,9 @@ public final class MorpheProtectedForward {
             }
         }
     }
+
+    /** How long Telegram's native FileRefController may take to replace an expired file reference. */
+    static long NATIVE_REFERENCE_REFRESH_TIMEOUT_MS = 60_000L;
 
     /** How long a photo, video or file may take to download before it's given up on. Tests shorten it. */
     static long waitMs = 2L * 60 * 60 * 1000;
@@ -994,10 +1024,18 @@ public final class MorpheProtectedForward {
                     }
                     DOWNLOAD_REFERENCE_REFRESHES.remove(failureKey, referenceRefresh);
                     MorpheDiagnostics.record("protected-forward", "download-reference-refresh",
-                            refreshed ? "REFRESHED" : "FAILED", "reason=file-reference-expired");
+                            refreshed ? "REFRESHED" : "FAILED", "source=telegram-file-ref-controller");
                     if (!refreshed) {
                         progress.loadFailed = true;
                         break;
+                    }
+                    // FileRefController may have restarted FileLoader itself. Do not cancel or
+                    // duplicate that operation; only start a new one if it left the file idle.
+                    if (telegram.loading(message)) {
+                        idle = 0;
+                        wasActive = true;
+                        requestWasActive = true;
+                        continue;
                     }
                     releaseProtectedFile(message, failureKey);
                     NATIVE_DOWNLOADS.remove(failureKey);
@@ -1007,7 +1045,7 @@ public final class MorpheProtectedForward {
                     boolean restarted = telegram.load(message);
                     MorpheDiagnostics.record("protected-forward", "download-retry",
                             restarted ? "RESTARTED" : "REJECTED",
-                            "reason=refreshed-file-reference; retry=" + restarts);
+                            "reason=native-refreshed-file-reference; retry=" + restarts);
                     if (restarted) continue;
                     progress.loadFailed = true;
                     break;
@@ -1015,26 +1053,8 @@ public final class MorpheProtectedForward {
                 String nativeFailure = DOWNLOAD_FAILURES.remove(failureKey);
                 if (nativeFailure != null) {
                     MorpheDiagnostics.warning("protected-forward", "download-native-failure",
-                            "reason=" + nativeFailure + "; media=" + mediaKind);
-                    if (!referenceRefreshed && staleReference(nativeFailure)) {
-                        referenceRefreshed = true;
-                        boolean refreshed = telegram.refresh(account(message),
-                                java.util.Collections.singletonList(message));
-                        MorpheDiagnostics.record("protected-forward", "download-reference-refresh",
-                                refreshed ? "REFRESHED" : "FAILED", "reason=" + nativeFailure);
-                        if (refreshed) {
-                            idle = 0;
-                            wasActive = false;
-                            requestWasActive = false;
-                            releaseProtectedFile(message, failureKey);
-                            NATIVE_DOWNLOADS.remove(failureKey);
-                            boolean restarted = telegram.load(message);
-                            MorpheDiagnostics.record("protected-forward", "download-retry",
-                                    restarted ? "RESTARTED" : "REJECTED",
-                                    "reason=refreshed-file-reference; retry=" + restarts);
-                            if (restarted) continue;
-                        }
-                    }
+                            "reason=" + nativeFailure + "; media=" + mediaKind
+                                    + (staleReference(nativeFailure) ? "; awaiting=telegram-file-ref-controller" : ""));
                 }
                 wasActive = false;
                 if (++idle >= IDLE_POLLS) {
@@ -1679,14 +1699,15 @@ public final class MorpheProtectedForward {
             Object media = field(messageOwner, "media");
             Object document = field(media, "document");
             if (document != null) {
-                // Match Telegram 13.5.0 SendMessagesHelper's native a0(document, message, 3, 0).
+                // Match Telegram's message-owned FileLoader path. Passing the real MessageObject
+                // lets FileLoadOperation notify FileRefController when its file reference expires.
                 findExactMethod(loader.getClass(), "a0", false,
                         Class.forName("org.telegram.tgnet.TLRPC$Document"), Object.class,
-                        int.class, int.class).invoke(loader, document, downloadParent(message), 3, 0);
+                        int.class, int.class).invoke(loader, document, downloadParent(message), 0, 1);
                 boolean active = loading(message);
                 boolean complete = telegram.file(message) != null;
                 MorpheDiagnostics.record("protected-forward", "download-request", active || complete ? "ACCEPTED" : "NOT-REGISTERED",
-                        "media=document; nativeCacheMode=3; parent=isolated; identity=" + mediaDownloadIdentitySource(message)
+                        "media=document; nativeMode=0,1; parent=message-object; identity=" + mediaDownloadIdentitySource(message)
                                 + "; active=" + active + "; complete=" + complete);
                 if (!active && !complete) {
                     NATIVE_DOWNLOADS.remove(mediaKey);
@@ -1708,9 +1729,9 @@ public final class MorpheProtectedForward {
             }
             Class<?> imageLocation = Class.forName(androidVariant ? "cm5" : "fm5");
             Object location = findImageLocation(imageLocation, size, photo).invoke(null, size, photo);
-            // Match Telegram 13.5.0 SendMessagesHelper's native Y(location, message, "jpg", 3, 0).
+            // Match Telegram 13.5.0's message-cell photo download: Y(location, MessageObject, "jpg", 0, 1).
             findExactMethod(loader.getClass(), "Y", false, location.getClass(), Object.class,
-                    String.class, int.class, int.class).invoke(loader, location, downloadParent(message), "jpg", 3, 0);
+                    String.class, int.class, int.class).invoke(loader, location, downloadParent(message), "jpg", 0, 1);
             // FileLoader.Y is void: reaching its return only proves reflection succeeded.
             // Confirm that Telegram registered the exact native cache key or already wrote
             // the complete message file before reporting a successful start.
@@ -1718,7 +1739,7 @@ public final class MorpheProtectedForward {
             boolean complete = telegram.file(message) != null;
             Log.d(TAG, "Protected media download accepted: active=" + active + ", complete=" + complete);
             MorpheDiagnostics.record("protected-forward", "download-request", active || complete ? "ACCEPTED" : "NOT-REGISTERED",
-                    "media=photo; nativeCacheMode=3; parent=isolated; identity=" + mediaDownloadIdentitySource(message)
+                    "media=photo; nativeMode=0,1; parent=message-object; identity=" + mediaDownloadIdentitySource(message)
                             + "; active=" + active + "; complete=" + complete);
             if (!active && !complete) {
                 NATIVE_DOWNLOADS.remove(mediaKey);
