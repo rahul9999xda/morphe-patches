@@ -232,10 +232,10 @@ public final class MorpheProtectedForward {
     /** Active protected media keyed by the exact FileLoader instance and native filename. */
     private static final IdentityHashMap<Object, Map<String, String>> PROTECTED_FILE_DOWNLOADS = new IdentityHashMap<>();
 
-    /** Reverse lookup of FileLoadOperation.o0 (the exact parent token supplied to FileLoader). */
+    /** Reverse lookup of FileLoadOperation.o0 (the real MessageObject supplied to FileLoader). */
     private static final IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS = new IdentityHashMap<>();
     private static final IdentityHashMap<Object, Object> DOWNLOAD_PARENT_MESSAGES = new IdentityHashMap<>();
-    /** Cache-key fallback for callbacks whose native parent is not our isolated token. */
+    /** Cache-key fallback for callbacks whose native parent could not be correlated by identity. */
     private static final ConcurrentHashMap<String, Object> DOWNLOAD_KEY_MESSAGES = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, FutureTask<Boolean>> DOWNLOAD_REFERENCE_REFRESHES = new ConcurrentHashMap<>();
 
@@ -736,7 +736,6 @@ public final class MorpheProtectedForward {
         }
         List<Object> messages = new ArrayList<>(group.size());
         for (Copy copy : group) messages.add(copy.message);
-        boolean refreshed = false;
         int waits = 0;
         while (true) {
             String answer = telegram.sendByReference(account, dialog, messages);
@@ -772,13 +771,12 @@ public final class MorpheProtectedForward {
                 progress.refused = true;
                 return true;
             }
-            if (!refreshed && staleReference(answer)) {
-                refreshed = true;
-                if (telegram.refresh(account, messages)) {
-                    HookStatus.counted(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media file reference refreshed");
-                    continue;
-                }
-                fellBack(group, "the server answered " + label(answer), "the server answered " + reason + " and fresh file references didn't come");
+            if (staleReference(answer)) {
+                // This RPC is not a FileLoadOperation, so Telegram's FileRefController cannot
+                // refresh it here. Fall back to a real FileLoader request whose parent is the
+                // MessageObject; its native expiry callback will refresh the source message.
+                fellBack(group, "the source file reference expired",
+                        "using Telegram FileLoader and its native FileRefController refresh");
                 return false;
             }
             if (answer.startsWith(FORWARDS_RESTRICTED) && source != 0) {
@@ -948,7 +946,7 @@ public final class MorpheProtectedForward {
                 + ", mediaKind=" + mediaKind);
         MorpheDiagnostics.record("protected-forward", "download-start",
                 alreadyLoading ? "ALREADY_ACTIVE" : (started ? "STARTED" : "REJECTED"),
-                "media=" + mediaKind + "; nativeCacheMode=3; skippedDuplicateStart=" + alreadyLoading);
+                "media=" + mediaKind + "; nativeMode=0,1; parent=message-object; skippedDuplicateStart=" + alreadyLoading);
         if (!started) {
             progress.nothingToLoad = true;
             return null;
