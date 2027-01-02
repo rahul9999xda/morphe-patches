@@ -267,6 +267,18 @@ val telegramBypassChannelRestrictionsPatch = patch(
             invoke-static {v0}, Lapp/template/extension/telegram/MorpheProtectedForward;->recordFileReferenceExpired(Ljava/lang/Object;)V
         """)
 
+        val fileReferenceRefreshCompleted = requireNotNull(
+            if (isAndroid) TelegramAndroidFileLoadOperationReferenceRefreshCompletedFingerprint.methodOrNull
+            else TelegramWebFileLoadOperationReferenceRefreshCompletedFingerprint.methodOrNull,
+        ) { "Telegram 13.5.0 FileLoadOperation native reference-resume callback was not found" }
+        require(fileReferenceRefreshCompleted.accessFlags and 0x8 == 0) {
+            "Telegram 13.5.0 FileLoadOperation reference-resume callback must be an instance method"
+        }
+        fileReferenceRefreshCompleted.addInstructions(0, """
+            move-object/from16 v0, p0
+            invoke-static {v0}, Lapp/template/extension/telegram/MorpheProtectedForward;->recordFileReferenceRefreshCompleted(Ljava/lang/Object;)V
+        """)
+
         val startup = requireNotNull(TelegramApplicationOnCreateFingerprint.methodOrNull) {
             "Telegram 13.5.0 Application.onCreate()V was not found"
         }
