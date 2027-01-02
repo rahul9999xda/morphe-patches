@@ -87,7 +87,7 @@ assert "recordFileReferenceExpired(Object operation)" in protected
 assert "queueNativeReferenceRefresh(key, message, " in protected
 assert "DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate)" in protected
 assert "currentMediaFileReference(Object message)" in protected
-assert "awaitNativeReferenceRefresh(Object message, byte[] previous)" in protected
+assert "awaitNativeReferenceRefresh(String key, Object message, byte[] previous)" in protected
 assert "NATIVE_REFERENCE_REFRESH_TIMEOUT_MS" in protected
 assert "NATIVE_REFERENCE_REFRESHED" in protected
 assert "awaitNativeResume(Object message, boolean requireNativeResume)" in protected
