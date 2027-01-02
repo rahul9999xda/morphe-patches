@@ -123,11 +123,6 @@ public final class MorpheProtectedForward {
         /** The chat the message was posted in, as Telegram's dialog id, 0 when it can't be told. */
         long source(Object message);
 
-        /**
-         * Asks the server for the messages again and puts their fresh file references on their photos
-         * and documents. False when that didn't work.
-         */
-        boolean refresh(int account, List<Object> messages) throws InterruptedException;
     }
 
     static Telegram telegram = new Telegram() {
@@ -192,9 +187,6 @@ public final class MorpheProtectedForward {
             return byReference() ? Reference.source(owner(message)) : 0;
         }
 
-        @Override public boolean refresh(int account, List<Object> messages) throws InterruptedException {
-            return byReference() && Reference.refresh(account, messages);
-        }
     };
 
     /**
@@ -208,7 +200,7 @@ public final class MorpheProtectedForward {
         return thread;
     });
 
-    /** Refresh work must not block Telegram's FileLoader callback or the forwarding worker. */
+    /** Observes Telegram's asynchronous FileRefController refresh without blocking its callback. */
     private static final Executor referenceRefreshWork = Executors.newCachedThreadPool(task -> {
         Thread thread = new Thread(task, "Morphe File Reference Refresh");
         thread.setDaemon(true);
@@ -243,10 +235,8 @@ public final class MorpheProtectedForward {
     /** Reverse lookup of FileLoadOperation.o0 (the exact parent token supplied to FileLoader). */
     private static final IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS = new IdentityHashMap<>();
     private static final IdentityHashMap<Object, Object> DOWNLOAD_PARENT_MESSAGES = new IdentityHashMap<>();
-    private static final IdentityHashMap<Object, Integer> DOWNLOAD_PARENT_ACCOUNTS = new IdentityHashMap<>();
     /** Cache-key fallback for callbacks whose native parent is not our isolated token. */
     private static final ConcurrentHashMap<String, Object> DOWNLOAD_KEY_MESSAGES = new ConcurrentHashMap<>();
-    private static final ConcurrentHashMap<String, Integer> DOWNLOAD_KEY_ACCOUNTS = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, FutureTask<Boolean>> DOWNLOAD_REFERENCE_REFRESHES = new ConcurrentHashMap<>();
 
     /** Prevent repeated native forward-hook entries from dispatching the same protected batch twice. */
@@ -414,7 +404,7 @@ public final class MorpheProtectedForward {
                 "source=telegram-file-ref-controller; reason=" + reason);
         try {
             referenceRefreshWork.execute(candidate);
-        } catch (Throwable failure) {
+        } catch (RuntimeException failure) {
             DOWNLOAD_REFERENCE_REFRESHES.remove(key, candidate);
             candidate.cancel(false);
             throw failure;
@@ -490,9 +480,7 @@ public final class MorpheProtectedForward {
             }
             DOWNLOAD_PARENT_KEYS.put(parent, mediaKey);
             DOWNLOAD_PARENT_MESSAGES.put(parent, parent);
-            DOWNLOAD_PARENT_ACCOUNTS.put(parent, Integer.valueOf(account(message)));
             DOWNLOAD_KEY_MESSAGES.put(mediaKey, parent);
-            DOWNLOAD_KEY_ACCOUNTS.put(mediaKey, Integer.valueOf(account(message)));
             return parent;
         }
     }
@@ -505,10 +493,8 @@ public final class MorpheProtectedForward {
             if (parent != null) {
                 String mediaKey = DOWNLOAD_PARENT_KEYS.remove(parent);
                 Object trackedMessage = DOWNLOAD_PARENT_MESSAGES.remove(parent);
-                DOWNLOAD_PARENT_ACCOUNTS.remove(parent);
                 if (mediaKey != null && trackedMessage != null) {
                     DOWNLOAD_KEY_MESSAGES.remove(mediaKey, trackedMessage);
-                    DOWNLOAD_KEY_ACCOUNTS.remove(mediaKey);
                 }
             }
         }
@@ -979,7 +965,6 @@ public final class MorpheProtectedForward {
         int inactivePolls = 0;
         boolean wasActive = false;
         boolean requestWasActive = false;
-        boolean referenceRefreshed = false;
         boolean restartLimitReached = false;
         while (true) {
             file = telegram.file(message);
@@ -1159,112 +1144,6 @@ public final class MorpheProtectedForward {
             }
         }
 
-        /** {@link Telegram#refresh} with Telegram's classes, the way Telegram's own FileRefController asks. */
-        static boolean refresh(int account, List<Object> messages) throws InterruptedException {
-            List<Object> owners = new ArrayList<>(messages.size());
-            Object request;
-            try {
-                for (Object message : messages) {
-                    Object owner = owner(message);
-                    if (owner == null) return false;
-                    owners.add(owner);
-                }
-                long channel = channel(owners.get(0));
-                for (Object owner : owners) {
-                    if (channel(owner) != channel) return false;
-                }
-                Object peer = null;
-                if (channel != 0) {
-                    peer = inputPeer(account, -channel);
-                    if (peer == null) return false;
-                }
-                request = refreshRequest(peer, owners);
-            } catch (ReflectiveOperationException | RuntimeException unfit) {
-                HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media refresh request", unfit);
-                return false;
-            }
-            Answer answer = post(account, request);
-            if (answer == null || !"".equals(answer.await())) return false;
-            try {
-                return applyFresh(owners, answer.response);
-            } catch (ReflectiveOperationException | RuntimeException unfit) {
-                HookStatus.threw(FamilyNames.BYPASS_CHANNEL_RESTRICTIONS, "protected media refresh", unfit);
-                return false;
-            }
-        }
-
-        /** The channel the TLRPC.Message was posted in, 0 when it wasn't a channel or supergroup. */
-        private static long channel(Object owner) throws ReflectiveOperationException {
-            Object peer = get(owner, "peer_id");
-            return peer == null ? 0 : peer.getClass().getField("channel_id").getLong(peer);
-        }
-
-        /**
-         * The request for the owners (TLRPC.Messages) again: channels.getMessages when [channel] is
-         * their channel's InputPeer, messages.getMessages when it's null.
-         */
-        static Object refreshRequest(Object channel, List<?> owners) throws ReflectiveOperationException {
-            ClassLoader loader = owners.get(0).getClass().getClassLoader();
-            Object request;
-            if (channel != null) {
-                request = make(loader, "TL_channels_getMessages");
-                Object input = make(loader, "TL_inputChannel");
-                input.getClass().getField("channel_id").setLong(input, channel.getClass().getField("channel_id").getLong(channel));
-                input.getClass().getField("access_hash").setLong(input, hash(channel));
-                set(request, "channel", input);
-            } else {
-                request = make(loader, "TL_messages_getMessages");
-            }
-            @SuppressWarnings("unchecked")
-            List<Object> ids = (List<Object>) get(request, "id");
-            if (ids == null) {
-                ids = new ArrayList<>();
-                set(request, "id", ids);
-            }
-            for (Object owner : owners) ids.add(owner.getClass().getField("id").getInt(owner));
-            return request;
-        }
-
-        /**
-         * Puts the file references of the server's fresh copies (a messages.Messages) on the owners'
-         * photos and documents, as Telegram's FileRefController does. False when one of them didn't
-         * come back with the same file.
-         */
-        static boolean applyFresh(List<?> owners, Object response) throws ReflectiveOperationException {
-            if (response == null) return false;
-            List<?> fresh = (List<?>) get(response, "messages");
-            if (fresh == null) return false;
-            for (Object owner : owners) {
-                int id = owner.getClass().getField("id").getInt(owner);
-                Object match = null;
-                for (Object message : fresh) {
-                    if (message != null && message.getClass().getField("id").getInt(message) == id) {
-                        match = message;
-                        break;
-                    }
-                }
-                if (match == null || !freshReference(owner, match)) return false;
-            }
-            return true;
-        }
-
-        /** Copies the fresh message's file reference onto the owner's photo or document when it's the same file. */
-        private static boolean freshReference(Object owner, Object fresh) throws ReflectiveOperationException {
-            Object media = get(owner, "media");
-            Object freshMedia = get(fresh, "media");
-            if (media == null || freshMedia == null) return false;
-            for (String field : new String[] {"photo", "document"}) {
-                Object file = get(media, field);
-                Object freshFile = get(freshMedia, field);
-                if (file == null || freshFile == null) continue;
-                if (file.getClass().getField("id").getLong(file) != freshFile.getClass().getField("id").getLong(freshFile)) return false;
-                byte[] reference = (byte[]) get(freshFile, "file_reference");
-                if (reference == null || reference.length == 0) return false;
-                set(file, "file_reference", reference);
-                return true;
-            }
-            return false;
-        }
         /** {@link Telegram#sendByReference} with Telegram's classes. */
         static String send(int account, long dialog, List<Object> messages) throws InterruptedException {
             Object request;
