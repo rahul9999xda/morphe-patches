@@ -39,11 +39,15 @@ for event in (
     '"media-composer-handoff"',
 ):
     assert event in protected, f"Missing protected-forward diagnostic event {event}"
-assert 'invoke(loader, location, downloadParent(message), "jpg", 3, 0);' in protected
-assert 'invoke(loader, document, downloadParent(message), 3, 0);' in protected
+assert '.invoke(loader, location, downloadParent(message), "jpg", 0, 1);' in protected
+assert '.invoke(loader, document, downloadParent(message), 0, 1);' in protected
 assert "private static final Map<Object, Object> DOWNLOAD_PARENTS" in protected
 assert "private static Object downloadParent(Object message)" in protected
 assert "private static void releaseDownloadParent(Object message)" in protected
+assert "parent = message;" in protected
+assert "parent = new Object();" not in protected
+assert "DOWNLOAD_PARENT_MESSAGES.put(parent, parent)" in protected
+assert "DOWNLOAD_KEY_MESSAGES.put(mediaKey, parent)" in protected
 assert "ConcurrentHashMap<String, FutureTask<File>> MEDIA_DOWNLOADS" in protected
 assert "private static String mediaDownloadKey(Object message)" in protected
 assert 'field(identity, "id")' in protected
@@ -59,21 +63,20 @@ assert "shouldPreserveProtectedDownload(Object loader, String fileName)" in prot
 assert "trackProtectedFile(loader, nativeFileName, mediaKey)" in protected
 assert "releaseProtectedFile(message, failureKey)" in protected
 assert '(!MEDIA_DOWNLOADS.containsKey(key) && !NATIVE_DOWNLOADS.containsKey(key))' in protected
-assert 'NATIVE_DOWNLOADS.remove(failureKey);\n                            boolean restarted = telegram.load(message);' in protected
+assert 'NATIVE_DOWNLOADS.remove(failureKey);\n                    idle = 0;' in protected
 assert "private static File fetchSingle(Progress progress, Object message)" in protected
 assert '"download-join"' in protected
-# Telegram 13.5.0 FileLoadOperation stores FileLoader's parent token in o0.
-# Q is a datacenter field, not an account id; callback correlation must use parent identity.
+# FileLoadOperation.o0 must be the real MessageObject so Telegram's native FileRefController
+# can resolve the source chat/message and build the correctly obfuscated getMessages request.
 assert 'field(operation, "o0")' in protected
 assert 'DOWNLOAD_PARENT_KEYS.get(parent)' in protected
 assert 'field(operation, "Q")' not in protected
 assert "IdentityHashMap<Object, String> DOWNLOAD_PARENT_KEYS" in protected
 assert "DOWNLOAD_PARENT_KEYS.put(parent, mediaKey)" in protected
 assert "DOWNLOAD_PARENT_KEYS.remove(parent)" in protected
-assert "DOWNLOAD_PARENT_MESSAGES.put(parent, message)" in protected
-assert "DOWNLOAD_PARENT_ACCOUNTS.put(parent, Integer.valueOf(account(message)))" in protected
-assert "DOWNLOAD_KEY_MESSAGES.put(mediaKey, message)" in protected
-assert "DOWNLOAD_KEY_ACCOUNTS.put(mediaKey, Integer.valueOf(account(message)))" in protected
+assert "DOWNLOAD_PARENT_MESSAGES.put(parent, parent)" in protected
+assert "DOWNLOAD_PARENT_ACCOUNTS" not in protected
+assert "DOWNLOAD_KEY_ACCOUNTS" not in protected
 assert "private static String operationFileName(Object operation)" in protected
 assert 'field(operation, "I0")' in protected
 assert "protectedMediaKeyForFileName(fileName)" in protected
@@ -81,16 +84,22 @@ assert "matches.size() == 1 ? matches.iterator().next() : null" in protected
 assert "isProtectedFileKeyTracked(key)" in protected
 assert 'correlation = "file-name"' in protected
 assert "recordFileReferenceExpired(Object operation)" in protected
+assert "queueNativeReferenceRefresh(key, message, " in protected
 assert "DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate)" in protected
-# Refresh runs asynchronously using immutable snapshots of the callback-resolved values.
-# This prevents Java lambda-capture regressions when filename fallback reassigns message/account.
-assert "final Object refreshMessage = message;" in protected
-assert "final int refreshAccount = account;" in protected
-assert "Reference.refresh(refreshAccount, java.util.Collections.singletonList(refreshMessage))" in protected
-assert '"download-file-reference-expired"' in protected
-assert '"reason=file-reference-expired"' in protected
+assert "currentMediaFileReference(Object message)" in protected
+assert "awaitNativeReferenceRefresh(Object message, byte[] previous)" in protected
+assert "NATIVE_REFERENCE_REFRESH_TIMEOUT_MS" in protected
+assert "source=telegram-file-ref-controller" in protected
 assert "referenceRefresh.isDone()" in protected
-assert "The stale native operation has ended" in protected
+assert "Reference.refresh(" not in protected
+assert "telegram.refresh(" not in protected
+assert "TL_messages_getMessages" not in protected
+assert "TL_channels_getMessages" not in protected
+assert "if (staleReference(answer))" in protected
+assert "using Telegram FileLoader and its native FileRefController refresh" in protected
+assert '"download-file-reference-expired"' in protected
+assert "FileRefController may have restarted FileLoader itself" in protected
+
 patch_source = read("patches/src/main/kotlin/app/template/patches/telegram/content/TelegramBypassChannelRestrictionsPatch.kt")
 fingerprints = read("patches/src/main/kotlin/app/template/patches/telegram/TelegramFingerprints.kt")
 assert 'recordFileReferenceExpired(Ljava/lang/Object;)V' in patch_source
