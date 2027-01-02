@@ -89,6 +89,9 @@ assert "DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate)" in protected
 assert "currentMediaFileReference(Object message)" in protected
 assert "awaitNativeReferenceRefresh(Object message, byte[] previous)" in protected
 assert "NATIVE_REFERENCE_REFRESH_TIMEOUT_MS" in protected
+assert "NATIVE_REFERENCE_REFRESHED" in protected
+assert "awaitNativeResume(Object message, boolean requireNativeResume)" in protected
+assert "recordFileReferenceRefreshCompleted(Object operation)" in protected
 assert "source=telegram-file-ref-controller" in protected
 assert "referenceRefresh.isDone()" in protected
 assert "Reference.refresh(" not in protected
@@ -107,6 +110,11 @@ assert "TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint" in patc
 assert "TelegramWebFileLoadOperationFileReferenceExpiredFingerprint" in patch_source
 assert "TelegramAndroidFileLoadOperationFileReferenceExpiredFingerprint" in fingerprints
 assert "TelegramWebFileLoadOperationFileReferenceExpiredFingerprint" in fingerprints
+assert "TelegramAndroidFileLoadOperationReferenceRefreshCompletedFingerprint" in patch_source
+assert "TelegramWebFileLoadOperationReferenceRefreshCompletedFingerprint" in patch_source
+assert "TelegramAndroidFileLoadOperationReferenceRefreshCompletedFingerprint" in fingerprints
+assert "TelegramWebFileLoadOperationReferenceRefreshCompletedFingerprint" in fingerprints
+assert "recordFileReferenceRefreshCompleted(Ljava/lang/Object;)V" in patch_source
 # Repeated SendMessagesHelper hook entries for the same account/destination/message batch
 # must not start multiple sendAll workers and multiple native downloads.
 assert "ConcurrentHashMap<String, Boolean> ACTIVE_FORWARD_BATCHES" in protected
