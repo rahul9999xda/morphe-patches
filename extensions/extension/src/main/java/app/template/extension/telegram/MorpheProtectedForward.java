@@ -320,8 +320,12 @@ public final class MorpheProtectedForward {
                                 + "; messageMatched=" + (message != null) + "; activeProtectedDownload=" + active);
                 return;
             }
+            // The callback may resolve message/account through either parent identity or
+            // filename fallback above. Capture the resolved values once for the async worker.
+            final Object refreshMessage = message;
+            final int refreshAccount = account;
             FutureTask<Boolean> candidate = new FutureTask<>(() ->
-                    Reference.refresh(account, java.util.Collections.singletonList(message)));
+                    Reference.refresh(refreshAccount, java.util.Collections.singletonList(refreshMessage)));
             FutureTask<Boolean> existing = DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate);
             if (existing == null) {
                 MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "REFRESH_QUEUED",
