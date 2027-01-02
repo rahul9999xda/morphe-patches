@@ -288,11 +288,6 @@ public final class MorpheProtectedForward {
     public static void recordFileReferenceExpired(Object operation) {
         try {
             Object parent = field(operation, "o0");
-            if (parent == null) {
-                MorpheDiagnostics.record("protected-forward", "download-file-reference-expired", "UNMATCHED",
-                        "parentPresent=false");
-                return;
-            }
             String key;
             Object message;
             Integer storedAccount;
@@ -306,10 +301,11 @@ public final class MorpheProtectedForward {
             // Telegram may dispatch this callback for a sibling/native operation whose o0 is
             // not the isolated token. I0 is the exact target File used by FileLoadOperation;
             // correlate it against the filename registered for protected FileLoader requests.
-            if (key == null) {
+            if (key == null || message == null) {
                 String fileName = operationFileName(operation);
-                key = protectedMediaKeyForFileName(fileName);
-                if (key != null) {
+                String fileNameKey = protectedMediaKeyForFileName(fileName);
+                if (fileNameKey != null) {
+                    key = fileNameKey;
                     correlation = "file-name";
                     message = DOWNLOAD_KEY_MESSAGES.get(key);
                     storedAccount = DOWNLOAD_KEY_ACCOUNTS.get(key);
