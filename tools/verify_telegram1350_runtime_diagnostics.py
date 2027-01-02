@@ -72,6 +72,14 @@ assert "DOWNLOAD_PARENT_KEYS.put(parent, mediaKey)" in protected
 assert "DOWNLOAD_PARENT_KEYS.remove(parent)" in protected
 assert "DOWNLOAD_PARENT_MESSAGES.put(parent, message)" in protected
 assert "DOWNLOAD_PARENT_ACCOUNTS.put(parent, Integer.valueOf(account(message)))" in protected
+assert "DOWNLOAD_KEY_MESSAGES.put(mediaKey, message)" in protected
+assert "DOWNLOAD_KEY_ACCOUNTS.put(mediaKey, Integer.valueOf(account(message)))" in protected
+assert "private static String operationFileName(Object operation)" in protected
+assert 'field(operation, "I0")' in protected
+assert "protectedMediaKeyForFileName(fileName)" in protected
+assert "matches.size() == 1 ? matches.iterator().next() : null" in protected
+assert "isProtectedFileKeyTracked(key)" in protected
+assert 'correlation = "file-name"' in protected
 assert "recordFileReferenceExpired(Object operation)" in protected
 assert "DOWNLOAD_REFERENCE_REFRESHES.putIfAbsent(key, candidate)" in protected
 assert "Reference.refresh(account, java.util.Collections.singletonList(message))" in protected
